@@ -115,13 +115,13 @@ export default function PractitionerBookingsTab({
           <span className="app-badge badge-success">{tx('Live Radar Active')}</span>
         </div>
       ) : (
-        <div className="app-card rounded-none border-rose-300 p-4 space-y-3">
-          <div className="border-b border-rose-200 pb-2.5 flex items-center justify-between">
-            <h3 className="text-xs font-black text-rose-700 uppercase tracking-wider flex items-center gap-1.5">
-              <Ambulance className="h-4 w-4 text-rose-600" />
+        <div className="app-card rounded-none border-red-300 p-4 space-y-3">
+          <div className="border-b border-red-200 pb-2.5 flex items-center justify-between">
+            <h3 className="text-xs font-black text-red-800 uppercase tracking-wider flex items-center gap-1.5">
+              <Ambulance className="h-4 w-4 text-red-700" />
               {tx('Urgent On-Call Emergency Center')} ({activeDispatches.length})
             </h3>
-            <span className="bg-rose-50 text-rose-700 border border-rose-200 tag-pill font-bold px-2 py-0.5 rounded-none uppercase tracking-wider animate-pulse">{tx('Live Radar Active')}</span>
+            <span className="bg-red-50 text-red-800 border border-red-300 tag-pill font-bold px-2 py-0.5 rounded-none uppercase tracking-wider animate-pulse">{tx('Live Radar Active')}</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {activeDispatches.map(dispatch => {
@@ -130,7 +130,7 @@ export default function PractitionerBookingsTab({
 
               return (
                 <div key={dispatch.id} className={`border p-4 rounded-none space-y-3 transition-colors ${
-                  isClaimedByMe ? 'border-[color:var(--t-600)] bg-[color:var(--t-50)]/50' : 'border-rose-200 bg-white'
+                  isClaimedByMe ? 'border-[color:var(--t-600)] bg-[color:var(--t-50)]/50' : 'border-red-200 bg-white'
                 }`}>
                   <div className="flex justify-between items-start gap-2">
                     <div>
@@ -149,7 +149,7 @@ export default function PractitionerBookingsTab({
                     <p><strong className="text-slate-800">{tx('Dispatch Location:')}</strong> {(dispatch as any).address}</p>
                   </div>
                   <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-rose-600">
+                    <span className="font-bold text-red-700">
                       {(dispatch as any).fee != null ? `${tx('Compensation:')} ${formatMoney((dispatch as any).fee)}` : tx('Standard Emergency Tariff')}
                     </span>
                     {dispatch.etaMinutes ? <span className="text-xs text-slate-400 tabular-nums font-bold">ETA: {dispatch.etaMinutes} mins</span> : null}
@@ -183,13 +183,13 @@ export default function PractitionerBookingsTab({
 
       {/* Compact Command Bar for Consultations */}
       <div className="app-card rounded-none p-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 border border-[color:var(--t-200)] rounded-none bg-[color:var(--t-bg)] px-3 h-10 flex-1 min-w-[220px] max-w-md focus-within:border-[color:var(--t-600)] focus-within:bg-white transition-colors">
-          <Search className="h-4 w-4 text-slate-400 shrink-0" />
+        <div className="relative flex-1 min-w-[220px] max-w-md">
+          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
           <input
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={tx('Search patient name, ID, or symptoms...')}
-            className="flex-1 min-w-0 bg-transparent text-xs text-[color:var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 placeholder-slate-400 font-medium"
+            className="w-full pl-9 pr-3 h-10 bg-white border border-slate-300 rounded-none text-xs text-[color:var(--ink)] outline-none focus:border-[color:var(--t-600)] focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 placeholder-slate-400 font-medium transition-colors"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -200,17 +200,17 @@ export default function PractitionerBookingsTab({
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`px-2.5 py-1 rounded-none text-xs font-bold border transition-colors ${
+                className={`h-10 px-3 rounded-none text-xs font-bold border transition-colors cursor-pointer inline-flex items-center ${
                   statusFilter === st
                     ? 'bg-[color:var(--t-600)] text-white border-[color:var(--t-700)]'
-                    : 'bg-white text-slate-700 border-[color:var(--t-200)] hover:border-[color:var(--t-600)]'
+                    : 'bg-white text-slate-700 border-slate-300 hover:border-[color:var(--t-600)]'
                 }`}
               >
                 {st === 'all' ? tx('All') : tx(st)} ({count})
               </button>
             );
           })}
-          <span className="text-2xs font-bold text-[color:var(--t-700)] tabular-nums bg-[color:var(--t-50)] border border-[color:var(--t-200)] px-2.5 py-1 rounded-none ml-1">
+          <span className="h-10 inline-flex items-center text-xs font-bold text-[color:var(--t-700)] tabular-nums bg-[color:var(--t-50)] border border-[color:var(--t-200)] px-3 rounded-none ml-1">
             {filteredBookings.length} {filteredBookings.length === 1 ? tx('patient') : tx('patients')}
           </span>
         </div>

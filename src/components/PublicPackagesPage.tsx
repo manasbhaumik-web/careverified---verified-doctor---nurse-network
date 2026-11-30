@@ -302,8 +302,8 @@ function UniversalEnquiryDialog({ target, onClose }: { target: EnquiryTarget; on
           {target.kind === 'package' && (
             <div className="bg-white border-2 border-[color:var(--t-600)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs">
               <div>
-                <span className="text-2xs font-mono font-black uppercase tracking-wider text-[color:var(--t-700)] block">Reserve with 10% Deposit</span>
-                <p className="text-xs text-slate-700 font-medium">Lock in this transparent package price with hospital confirmation.</p>
+                <span className="text-2xs font-mono font-black uppercase tracking-wider text-[color:var(--t-700)] block">Request this package</span>
+                <p className="text-xs text-slate-700 font-medium">No payment is taken here. The hospital confirms your request and tells you how any deposit is paid.</p>
               </div>
               <button
                 type="button"
@@ -313,7 +313,7 @@ function UniversalEnquiryDialog({ target, onClose }: { target: EnquiryTarget; on
                 }}
                 className="px-3 py-1.5 bg-[color:var(--t-700)] hover:bg-[color:var(--t-800)] text-white text-xs font-bold whitespace-nowrap cursor-pointer transition-colors shadow-2xs shrink-0"
               >
-                Lock Package &rarr;
+                Request Package &rarr;
               </button>
             </div>
           )}
@@ -497,12 +497,12 @@ function Detail({ p, signedIn, onEnquire, more, facilityOffers }: { p: Pkg; sign
               </div>
             )}
             <button type="button" onClick={reserve} className={`${primaryBtn} w-full`}>
-              {signedIn ? 'Open my account to reserve' : 'Create a free account to reserve'}
+              {signedIn ? 'Open my account to request' : 'Create a free account to request'}
             </button>
             <button type="button" onClick={onEnquire} className={`${ghostBtn} w-full`}>
               Ask the hospital a question
             </button>
-            <p className="text-xs text-slate-600">Prices are published directly by the facility. Enquiries do not require an account.</p>
+            <p className="text-xs text-slate-600">No payment is taken here. The hospital confirms your request and tells you how any deposit is paid. Prices are set by the facility and may change.</p>
           </aside>
 
           {(more.length > 0 || facilityOffers.length > 0) && (

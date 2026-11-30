@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, AlertTriangle, BarChart3, CheckCircle2, Clock, Download, Inbox, KeyRound, LifeBuoy, Lock, Pill, Scale, Search, ShieldAlert, Snowflake, StickyNote, Store, Truck, UserRound, Users } from 'lucide-react';
+import { Activity, AlertTriangle, BarChart3, CheckCircle2, Clock, Download, Inbox, KeyRound, LayoutDashboard, LifeBuoy, Lock, Pill, Scale, Search, ShieldAlert, Snowflake, StickyNote, Store, Truck, UserRound, Users } from 'lucide-react';
 import { useTr } from '../locale';
-import DashboardHeader, { BannerRow, BannerIdentity, BannerBadge, BannerKpis, FilterSelect, DashboardTab, bannerPrimaryBtn, bannerSecondaryBtn } from '../shared/ui/DashboardHeader';
+import { BannerBadge, FilterSelect, type DashboardTab, bannerPrimaryBtn, bannerSecondaryBtn } from '../shared/ui/DashboardHeader';
+import WorkspaceOverviewHero from '../shared/ui/WorkspaceOverviewHero';
 import { btnDanger, btnPlain, btnPrimary, fmtDate, fmtTime, jfetch } from './pharmacy/shared';
 import { useLiveAlerts } from './pharmacy/useLiveAlerts';
 import SecurityCard from './pharmacy/SecurityCard';
 import TeamTab from './pharmacy/TeamTab';
 import DeliveryActionModal from './pharmacy/DeliveryActionModal';
+import PharmacyOverviewTab from './pharmacy/PharmacyOverviewTab';
 import WorkspaceHeader from '../shared/ui/WorkspaceHeader';
 
-export type PharmacyTab = 'inbox' | 'activity' | 'reports' | 'team' | 'profile';
+export type PharmacyTab = 'overview' | 'inbox' | 'activity' | 'reports' | 'team' | 'profile';
 export type PharmacyTabGroup = 'dispensing' | 'operations';
 
 export const PHARMACY_GROUPS: Record<PharmacyTabGroup, {
@@ -20,9 +22,10 @@ export const PHARMACY_GROUPS: Record<PharmacyTabGroup, {
 }> = {
   dispensing: {
     name: 'Dispensing',
-    summary: 'Process incoming e-prescriptions, verify fills, and track dispensing history.',
-    defaultTab: 'inbox',
+    summary: 'Dispensary overview, incoming e-prescriptions, fills, and dispensing history.',
+    defaultTab: 'overview',
     tabs: [
+      { id: 'overview', label: 'Overview', description: 'Dispensary queue summary, SLA status & recent audit activity', icon: LayoutDashboard },
       { id: 'inbox', label: 'Rx Inbox', description: 'New e-prescriptions, preparation queue & pickup', icon: Inbox },
       { id: 'activity', label: 'Dispensing Log', description: 'Completed fills, cold-chain dispatches & audit trail', icon: Activity },
     ],
@@ -81,9 +84,9 @@ const ALL = 'all';
 const BUCKET_LABEL: Record<Bucket, string> = { new: 'New', in_progress: 'In progress', ready: 'Ready', cannot_fill: "Can't fill", dispensed: 'Dispensed', closed: 'Expired / cancelled' };
 const BUCKET_STYLE: Record<Bucket, string> = {
   new: 'text-teal-800 bg-teal-50 border-teal-200 font-bold uppercase tracking-wider rounded-none',
-  in_progress: 'text-amber-850 bg-amber-50 border-amber-300 font-bold uppercase tracking-wider rounded-none',
-  ready: 'text-emerald-850 bg-emerald-50 border-emerald-300 font-bold uppercase tracking-wider rounded-none',
-  cannot_fill: 'text-rose-800 bg-rose-50 border-rose-300 font-bold uppercase tracking-wider rounded-none',
+  in_progress: 'text-amber-900 bg-amber-50 border-amber-300 font-bold uppercase tracking-wider rounded-none',
+  ready: 'text-emerald-900 bg-emerald-50 border-emerald-300 font-bold uppercase tracking-wider rounded-none',
+  cannot_fill: 'text-red-900 bg-red-50 border-red-300 font-bold uppercase tracking-wider rounded-none',
   dispensed: 'text-slate-800 bg-slate-100 border-slate-300 font-bold uppercase tracking-wider rounded-none',
   closed: 'text-slate-600 bg-slate-50 border-slate-200 font-bold uppercase tracking-wider rounded-none',
 };
@@ -135,25 +138,21 @@ export default function PharmacyWorkspace({ activeGroup, initialTab, currentUser
     });
 
   if (error && !me) {
-    return <div className="bg-white border border-rose-200 p-8 text-center text-xs font-semibold text-rose-700" role="alert">{error}</div>;
+    return <div className="bg-white border border-red-300 p-8 text-center text-xs font-semibold text-red-900" role="alert">{error}</div>;
   }
 
   if (gated && me) {
     return (
       <div className="w-full space-y-5">
-        <DashboardHeader fullWidth={true}>
-          <BannerRow
-            identity={
-              <BannerIdentity
-                as="h1"
-                icon={Store}
-                name={me.pharmacy.name}
-                badges={<BannerBadge>{tx('Pharmacy workspace')}</BannerBadge>}
-                description={tx('One more step before you can open your inbox.')}
-              />
-            }
-          />
-        </DashboardHeader>
+        <WorkspaceOverviewHero
+          badgeText={tx('Pharmacy workspace')}
+          badgeDotClass="bg-amber-500"
+          title={me.pharmacy.name}
+          avatarRole="pharmacy"
+          avatarIcon={Store}
+          heroImage="/assets/hero_pharmacy_bg.jpg"
+          subtitle={tx('One more step before you can open your inbox.')}
+        />
         <div className="page-w mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
           <div role="alert" className="bg-amber-50 border border-amber-200 text-amber-900 p-4 flex items-center gap-3 text-xs font-semibold rounded-none">
             <ShieldAlert className="h-5 w-5 shrink-0" />
@@ -165,27 +164,39 @@ export default function PharmacyWorkspace({ activeGroup, initialTab, currentUser
     );
   }
 
-  const pharmacyHelpTab = (
-    <div className="flex items-center pl-2 ml-auto">
-      <div className="h-5 w-px bg-slate-200 mr-2 hidden sm:block" aria-hidden="true" />
-      <button
-        type="button"
-        onClick={() => {
-          window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'help' }));
-        }}
-        className="shrink-0 min-h-[40px] px-3.5 text-xs flex items-center gap-2 cursor-pointer transition-colors font-medium text-slate-600 hover:text-[color:var(--t-700)] hover:bg-slate-50 rounded-none"
-        title={tx('Open Support Desk & Help Center')}
-      >
-        <LifeBuoy className="h-4 w-4 text-slate-500" />
-        <span>{tx('Help & Support')}</span>
-      </button>
-    </div>
-  );
-
   return (
     <div className="w-full space-y-0">
-      <DashboardHeader
-        fullWidth={true}
+      <WorkspaceOverviewHero<PharmacyTabGroup>
+        badgeText={tx('LFM Accredited · Type A Poison Licence')}
+        extraBadges={
+          me?.pharmacy.coldChain ? (
+            <span className="inline-flex items-center gap-1 text-2xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 bg-[color:var(--t-50)] text-[color:var(--t-700)] border border-[color:var(--t-200)]">
+              <Snowflake className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{tx('Cold-Chain Certified')}</span>
+            </span>
+          ) : undefined
+        }
+        title={me?.pharmacy.name ?? tx('Pharmacy workspace')}
+        avatarUrl={currentUser?.avatarUrl || me?.account?.avatarUrl || '/assets/pharmacist_female_malay.jpg'}
+        avatarRole="pharmacy"
+        subtitle={
+          me
+            ? `${me.pharmacy.address}${me.pharmacy.city && !me.pharmacy.address.toLowerCase().includes(me.pharmacy.city.toLowerCase()) ? `, ${me.pharmacy.city}` : ''} · Signed in as ${me.account.email}`
+            : tx('Loading…')
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'pharmacy_dispensing' }));
+              setTab('inbox');
+            }}
+            className="btn btn-sm btn-primary whitespace-nowrap"
+          >
+            <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{tx('Open Rx Inbox')}</span>
+          </button>
+        }
         tabs={[
           { key: 'dispensing' as PharmacyTabGroup, viewId: 'pharmacy_dispensing', icon: Pill, count: counts?.new || undefined },
           { key: 'operations' as PharmacyTabGroup, viewId: 'pharmacy_operations', icon: Store },
@@ -226,43 +237,52 @@ export default function PharmacyWorkspace({ activeGroup, initialTab, currentUser
           setTab(PHARMACY_GROUPS[grp].defaultTab);
         }}
         tabsLabel={tx('{name} sections', { name: tx(PHARMACY_GROUPS[currentGroup].name) })}
-        tabsRight={pharmacyHelpTab}
-      >
-        <BannerRow
-          identity={
-            <BannerIdentity
-              as="h1"
-              avatarUrl={currentUser?.avatarUrl || me?.account?.avatarUrl || '/assets/pharmacist_female_malay.jpg'}
-              role="pharmacy"
-              name={me?.pharmacy.name ?? 'Pharmacy workspace'}
-              badges={
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <BannerBadge>{tx('Type A Poison Licence')}</BannerBadge>
-                  <BannerBadge tone="success">{tx('LFM Accredited')}</BannerBadge>
-                  {me?.pharmacy.coldChain && <BannerBadge tone="brand"><Snowflake className="h-3 w-3 shrink-0" /> {tx('Cold-Chain Certified')}</BannerBadge>}
-                </div>
-              }
-              description={
-                me
-                  ? `${me.pharmacy.address}${me.pharmacy.city && !me.pharmacy.address.toLowerCase().includes(me.pharmacy.city.toLowerCase()) ? `, ${me.pharmacy.city}` : ''} · Signed in as ${me.account.email}`
-                  : 'Loading…'
-              }
-            />
-          }
-          aside={
-            <BannerKpis
-              items={[
-                { value: counts ? counts.new : '—', label: tx('New') },
-                { value: counts ? counts.in_progress : '—', label: tx('In progress') },
-                { value: counts ? counts.ready : '—', label: tx('Ready') },
-                { value: counts ? counts.dispensed : '—', label: tx('Dispensed') },
-              ]}
-            />
-          }
-        />
-      </DashboardHeader>
+        onOpenHelp={() => {
+          window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'help' }));
+        }}
+        helpTitle={tx('Open Support Desk & Help Center')}
+        telemetryLabel={tx('Pharmacy dispensing summary')}
+        telemetry={tab === 'overview' ? [
+          {
+            icon: Inbox,
+            title: tx('{n} New Prescriptions', { n: counts ? counts.new : '—' }),
+            subtitle: tx('Awaiting pharmacist verification'),
+            onClick: () => {
+              window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'pharmacy_dispensing' }));
+              setTab('inbox');
+            },
+          },
+          {
+            icon: Clock,
+            title: tx('{n} In Progress', { n: counts ? counts.in_progress : '—' }),
+            subtitle: tx('Currently being prepared & labelled'),
+            onClick: () => {
+              window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'pharmacy_dispensing' }));
+              setTab('inbox');
+            },
+          },
+          {
+            icon: Truck,
+            title: tx('{n} Ready for Pickup', { n: counts ? counts.ready : '—' }),
+            subtitle: tx('Packaged for counter or courier dispatch'),
+            onClick: () => {
+              window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'pharmacy_dispensing' }));
+              setTab('inbox');
+            },
+          },
+          {
+            icon: CheckCircle2,
+            title: tx('{n} Dispensed', { n: counts ? counts.dispensed : '—' }),
+            subtitle: tx('Completed & logged in MOH audit trail'),
+            onClick: () => {
+              window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'pharmacy_dispensing' }));
+              setTab('activity');
+            },
+          },
+        ] : undefined}
+      />
 
-      <div className="page-w mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="page-w mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
         {me?.account.mustChangePassword && (
           <div role="alert" className="bg-amber-50 border border-amber-200 text-amber-900 p-4 flex flex-wrap items-center gap-3 text-xs rounded-none">
             <KeyRound className="h-5 w-5 shrink-0" />
@@ -270,16 +290,41 @@ export default function PharmacyWorkspace({ activeGroup, initialTab, currentUser
             <button type="button" onClick={() => setTab('profile')} className={btnPlain}>{tx('Change password')}</button>
           </div>
         )}
-        {counts && counts.waitingOver24h > 0 && (
-          <div role="status" className="bg-rose-50 border border-rose-200 text-rose-800 p-4 flex items-center gap-3 text-xs font-semibold rounded-none">
-            <AlertTriangle className="h-5 w-5 shrink-0" />
+        {tab !== 'overview' && counts && counts.waitingOver24h > 0 && (
+          <div role="status" className="bg-red-50 border border-red-300 text-red-900 p-4 flex items-center gap-3 text-xs font-semibold rounded-none">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-red-700" />
             {counts.waitingOver24h} prescription{counts.waitingOver24h === 1 ? ' has' : 's have'} been waiting over 24 hours without a response.
           </div>
         )}
 
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+          {tab === 'overview' && (
+            <PharmacyOverviewTab
+              me={me}
+              counts={counts}
+              onOpenInbox={() => setTab('inbox')}
+              onOpenActivity={() => setTab('activity')}
+              onOpenReports={() => {
+                window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'pharmacy_operations' }));
+                setTab('reports');
+              }}
+              onOpenProfile={() => {
+                window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'pharmacy_operations' }));
+                setTab('profile');
+              }}
+            />
+          )}
           {tab === 'inbox' && (
-            <InboxTab counts={counts} onChanged={loadMe} tick={alerts.tick} alerts={alerts} />
+            <div className="space-y-4">
+              <WorkspaceHeader
+                icon={Inbox}
+                eyebrow={tx('Dispensary Queue · QR e-Prescription Fulfillment')}
+                title={tx('e-Prescription Inbox & Dispensing Queue')}
+                description={tx('Verify prescriber MMC credentials, check patient drug allergies, prepare fills, and arrange counter pickup or courier dispatch.')}
+                badges={<BannerBadge tone="brand">{tx('Poisons Act 1952 Compliant')}</BannerBadge>}
+              />
+              <InboxTab counts={counts} onChanged={loadMe} tick={alerts.tick} alerts={alerts} />
+            </div>
           )}
           {tab === 'activity' && (
             <div className="space-y-4">
@@ -385,11 +430,11 @@ function InboxTab({ counts, onChanged, tick, alerts }: { counts?: Counts; onChan
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Search + Inline Walk-in Code */}
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
-            <div className="flex items-center gap-2 border border-[color:var(--t-200)] rounded-none bg-[color:var(--t-bg)] px-3 h-10 flex-1 min-w-[220px] focus-within:border-[color:var(--t-600)] focus-within:bg-white transition-colors">
-              <Search className="h-4 w-4 text-slate-400 shrink-0" />
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <label htmlFor="inbox-search" className="sr-only">{tx('Search the inbox')}</label>
               <input id="inbox-search" value={query} onChange={e => setQuery(e.target.value)} placeholder={tx('Search by prescription code, patient name, or medicine...')}
-                className="flex-1 min-w-0 bg-transparent text-xs text-[color:var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 placeholder-slate-400 font-medium" />
+                className="w-full pl-9 pr-3 h-10 bg-white border border-slate-300 rounded-none text-xs text-[color:var(--ink)] outline-none focus:border-[color:var(--t-600)] focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 placeholder-slate-400 font-medium transition-colors" />
             </div>
 
             <form onSubmit={lookup} className="flex items-center gap-1.5 shrink-0">
@@ -423,7 +468,7 @@ function InboxTab({ counts, onChanged, tick, alerts }: { counts?: Counts; onChan
           </div>
         </div>
 
-        {lookupMsg && <p role="alert" className="text-xs font-bold text-rose-800 bg-rose-50 border border-rose-300 rounded-none p-2.5">{lookupMsg}</p>}
+        {lookupMsg && <p role="alert" className="text-xs font-bold text-red-900 bg-red-50 border border-red-300 rounded-none p-2.5">{lookupMsg}</p>}
 
         {/* Filter Chips Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[color:var(--t-100)]">
@@ -483,7 +528,7 @@ function InboxTab({ counts, onChanged, tick, alerts }: { counts?: Counts; onChan
                     key={r.id}
                     type="button"
                     onClick={() => { setFound(null); setSelectedId(r.id); }}
-                    className={`w-full text-left p-3.5 transition-colors block border-l-4 ${isSelected ? 'bg-[color:var(--t-50)]/70 border-l-[color:var(--t-600)]' : 'bg-white hover:bg-[#F4FDFF] border-l-transparent'}`}
+                    className={`w-full text-left p-3.5 transition-colors block ${isSelected ? 'bg-[color:var(--t-50)] ring-1 ring-inset ring-[color:var(--t-600)]' : 'bg-white hover:bg-[#F4FDFF]'}`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <div className="flex items-center gap-2 min-w-0">
@@ -500,7 +545,10 @@ function InboxTab({ counts, onChanged, tick, alerts }: { counts?: Counts; onChan
                     <div className="mt-2 pt-2 border-t border-[color:var(--t-100)] flex items-center justify-between text-xs text-slate-500">
                       <span className="truncate">{r.prescriber ? (r.prescriber.name.startsWith('Dr.') ? r.prescriber.name : `Dr. ${r.prescriber.name}`) : tx('Walk-in / External')}</span>
                       {hasAllergyAlert ? (
-                        <span className="text-rose-700 font-bold shrink-0">⚠ Allergy Alert</span>
+                        <span className="inline-flex items-center gap-1 bg-red-50 border border-red-300 text-red-900 px-1.5 py-0.5 font-bold shrink-0">
+                          <AlertTriangle className="h-3 w-3 text-red-700 shrink-0" aria-hidden="true" />
+                          {tx('Allergy Alert')}
+                        </span>
                       ) : r.safety.shared ? (
                         <span className="text-[color:var(--e-600)] font-bold shrink-0">✓ Allergy Safe</span>
                       ) : null}
@@ -592,7 +640,7 @@ function RxCard({ rx, onChanged }: { rx: Rx; onChanged: () => void; key?: React.
             </h3>
             <div className="text-2xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
               {rx.prescriber && (
-                <span>Prescribed by <strong className="text-slate-800">{rx.prescriber.name}</strong> ({rx.prescriber.licenseNumber}){rx.prescriber.stillVerified ? <span className="text-emerald-700 font-semibold"> · ✓ MMC Verified</span> : <strong className="text-rose-700"> · NOT verified</strong>}</span>
+                <span>Prescribed by <strong className="text-slate-800">{rx.prescriber.name}</strong> ({rx.prescriber.licenseNumber}){rx.prescriber.stillVerified ? <span className="text-emerald-700 font-semibold"> · ✓ MMC Verified</span> : <strong className="text-red-800"> · NOT verified</strong>}</span>
               )}
               <span>· Valid until {fmtDate(rx.validUntil)}</span>
               {rx.sentAt && <span>· Sent {fmtTime(rx.sentAt)}</span>}
@@ -601,23 +649,23 @@ function RxCard({ rx, onChanged }: { rx: Rx; onChanged: () => void; key?: React.
           {overdue && rx.sentAt && (
             <div className="text-right shrink-0">
               <span className="text-2xs font-extrabold uppercase tracking-wider text-slate-400 block">SLA Warning</span>
-              <span className="text-xs font-bold text-rose-700 font-mono flex items-center gap-1"><Clock className="h-3 w-3" /> Waiting {waiting(rx.sentAt)}</span>
+              <span className="text-xs font-bold text-red-800 font-mono flex items-center gap-1"><Clock className="h-3 w-3" /> Waiting {waiting(rx.sentAt)}</span>
             </div>
           )}
         </div>
 
         {/* Priority Clinical Safety Banner */}
         {active && !rx.assignedElsewhere && (rx.safety.shared ? (
-          <div className="p-3 bg-rose-50/90 border-b border-rose-200 flex items-start gap-2.5 text-xs">
-            <ShieldAlert className="h-4 w-4 text-rose-700 shrink-0 mt-0.5" />
-            <div className="text-2xs text-rose-900 leading-relaxed min-w-0">
-              <strong className="font-bold text-rose-950 uppercase tracking-wide mr-1">{tx('Clinical Safety Checked:')}</strong>
+          <div className="p-3 bg-red-50 border-b border-red-300 flex items-start gap-2.5 text-xs">
+            <ShieldAlert className="h-4 w-4 text-red-700 shrink-0 mt-0.5" />
+            <div className="text-2xs text-red-900 leading-relaxed min-w-0">
+              <strong className="font-bold text-red-950 uppercase tracking-wide mr-1">{tx('Clinical Safety Checked:')}</strong>
               <span className="font-semibold"><b>{tx('Allergies:')}</b> {rx.safety.allergies.length ? rx.safety.allergies.map(a => `${a.name}${a.severity ? ` (${a.severity})` : ''}`).join(', ') : 'None recorded'}</span>
               <span className="mx-1.5">·</span>
               <span><b>{tx('Current medicines:')}</b> {rx.safety.medicines.length ? rx.safety.medicines.map(m => `${m.name}${m.detail ? ` ${m.detail}` : ''}`).join(', ') : 'None recorded'}</span>
               {rx.safety.doctorWarnings.length > 0 && (
-                <div className="mt-1 font-bold text-rose-900 flex flex-wrap gap-2">
-                  {rx.safety.doctorWarnings.map((w, i) => <span key={i} className="inline-flex items-center gap-1 bg-rose-100 border border-rose-300 px-1.5 py-0.5 rounded-none"><AlertTriangle className="h-3 w-3 shrink-0" /> {w.message}</span>)}
+                <div className="mt-1 font-bold text-red-900 flex flex-wrap gap-2">
+                  {rx.safety.doctorWarnings.map((w, i) => <span key={i} className="inline-flex items-center gap-1 bg-red-100 border border-red-300 px-1.5 py-0.5 rounded-none"><AlertTriangle className="h-3 w-3 shrink-0 text-red-700" /> {w.message}</span>)}
                 </div>
               )}
             </div>
@@ -716,7 +764,7 @@ function RxCard({ rx, onChanged }: { rx: Rx; onChanged: () => void; key?: React.
           )}
 
           {rx.status === 'cancelled' && (
-            <p role="alert" className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 p-2.5 rounded-none [overflow-wrap:anywhere]">
+            <p role="alert" className="text-xs font-bold text-red-900 bg-red-50 border border-red-300 p-2.5 rounded-none [overflow-wrap:anywhere]">
               Cancelled by the doctor{rx.cancelledReason ? `: ${rx.cancelledReason}` : ''}. Do not dispense.
             </p>
           )}
@@ -750,7 +798,7 @@ function RxCard({ rx, onChanged }: { rx: Rx; onChanged: () => void; key?: React.
               </div>
             </div>
             {!rx.safety.shared && <p className="text-2xs font-bold text-amber-900 bg-amber-100 border border-amber-300 p-2 rounded-none flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {tx('Allergies were not shared digitally. Confirm verbal patient verification.')}</p>}
-            {rx.prescriber && !rx.prescriber.stillVerified && <p className="text-2xs font-bold text-rose-800 bg-rose-100 border border-rose-300 p-2 rounded-none">{tx('Warning: The prescribing doctor is not currently verified by the medical board.')}</p>}
+            {rx.prescriber && !rx.prescriber.stillVerified && <p className="text-2xs font-bold text-red-900 bg-red-50 border border-red-300 p-2 rounded-none">{tx('Warning: The prescribing doctor is not currently verified by the medical board.')}</p>}
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
@@ -982,7 +1030,7 @@ function ReportsTab() {
           <option value="30">{tx('Last 30 days')}</option>
           <option value="90">{tx('Last 90 days')}</option>
         </FilterSelect>
-        <a href={`/api/pharmacy/reports?days=${days}&format=csv`} className={bannerSecondaryBtn}><Download className="h-4 w-4" /> {tx('Download Audited CSV')}</a>
+        <a href={`/api/pharmacy/reports?days=${days}&format=csv`} className={`${bannerSecondaryBtn} h-10`}><Download className="h-4 w-4" /> {tx('Download Audited CSV')}</a>
       </section>
 
       {!r ? <p className="text-xs text-slate-600 font-semibold">{tx('Loading report…')}</p> : (
@@ -1122,7 +1170,7 @@ function ProfileTab({ me, onSaved }: { me: Me; onSaved: () => void }) {
         <label className="block"><span className={field}>{tx('Insurance panel (comma-separated insurers)')}</span><input value={panel} onChange={e => setPanel(e.target.value)} maxLength={400} placeholder={tx('e.g. AIA, Great Eastern, Allianz')} className={inputCls} /></label>
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <button type="submit" disabled={saving} className="btn btn-sm btn-primary">{saving ? tx('Saving Changes…') : tx('Save Registry Listing')}</button>
-          {msg && <p role="status" className={`text-xs font-bold p-3 border rounded-none ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-300' : 'text-rose-900 bg-rose-50 border-rose-300'}`}>{msg.text}</p>}
+          {msg && <p role="status" className={`text-xs font-bold p-3 border rounded-none ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-300' : 'text-red-900 bg-red-50 border-red-300'}`}>{msg.text}</p>}
         </div>
       </form>
 
@@ -1137,7 +1185,7 @@ function ProfileTab({ me, onSaved }: { me: Me; onSaved: () => void }) {
             <span className="text-2xs text-slate-500 font-semibold mt-1 block">{tx('At least 8 characters, combining uppercase, lowercase and numerals.')}</span></label>
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button type="submit" className="btn btn-sm btn-primary">{tx('Update Password')}</button>
-            {pwMsg && <p role="status" className={`text-xs font-bold p-3 border rounded-none ${pwMsg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-300' : 'text-rose-900 bg-rose-50 border-rose-300'}`}>{pwMsg.text}</p>}
+            {pwMsg && <p role="status" className={`text-xs font-bold p-3 border rounded-none ${pwMsg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-300' : 'text-red-900 bg-red-50 border-red-300'}`}>{pwMsg.text}</p>}
           </div>
         </form>
         <SecurityCard twoFactor={me.account.twoFactor} email={me.account.email} onChanged={onSaved} />

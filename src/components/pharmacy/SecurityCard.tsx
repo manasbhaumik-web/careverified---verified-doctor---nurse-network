@@ -52,7 +52,7 @@ export default function SecurityCard({ twoFactor, email, onChanged }: { twoFacto
       </div>
 
       {!twoFactor.enabled && !setup && (
-        <button type="button" onClick={start} disabled={busy} className={bannerPrimaryBtn}>{tx('Initialize Two-Factor Authentication')}</button>
+        <button type="button" onClick={start} disabled={busy} className={`${bannerPrimaryBtn} h-10`}>{tx('Initialize Two-Factor Authentication')}</button>
       )}
 
       {!twoFactor.enabled && setup && (
@@ -85,7 +85,7 @@ export default function SecurityCard({ twoFactor, email, onChanged }: { twoFacto
         </form>
       )}
 
-      {msg && <p role="status" className={`text-xs font-bold p-3 border rounded-none ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-300' : 'text-rose-900 bg-rose-50 border-rose-300'}`}>{msg.text}</p>}
+      {msg && <p role="status" className={`text-xs font-bold p-3 border rounded-none ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-300' : 'text-red-900 bg-red-50 border-red-300'}`}>{msg.text}</p>}
     </section>
   );
 }

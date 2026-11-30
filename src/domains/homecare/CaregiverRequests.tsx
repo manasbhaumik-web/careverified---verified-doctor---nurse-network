@@ -48,7 +48,7 @@ export default function CaregiverRequests() {
   return (
     <section aria-labelledby="cr-h" className="space-y-4">
       <h2 id="cr-h" className="text-lg font-extrabold">{tx('Home care requests')}</h2>
-      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-xs font-bold p-3 border ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-200' : 'text-rose-900 bg-rose-50 border-rose-200'}`}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-xs font-bold p-3 border ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-200' : 'text-red-900 bg-red-50 border-red-300'}`}>{msg.text}</p>}
 
       <form className="app-card flex flex-wrap items-end gap-3" onSubmit={async e => {
         e.preventDefault();

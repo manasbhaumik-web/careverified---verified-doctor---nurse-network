@@ -227,7 +227,7 @@ export default function PractitionerOnCall({ myUserId, embedded = false }: { myU
               {offers.map(o => (
                 <div key={o.id} className="border-2 border-[color:var(--t-600)] bg-white p-5 space-y-3 shadow-xs">
                   {o.redFlags.length > 0 && (
-                    <p className="text-xs font-extrabold text-rose-800 bg-rose-50 border border-rose-200 p-2 flex items-center gap-1.5"><AlertTriangle className="h-4 w-4 shrink-0" /> Red Flags: {o.redFlags.join(', ')}</p>
+                    <p className="text-xs font-extrabold text-red-900 bg-red-50 border border-red-300 p-2 flex items-center gap-1.5"><AlertTriangle className="h-4 w-4 shrink-0 text-red-700" /> Red Flags: {o.redFlags.join(', ')}</p>
                   )}
                   <p className="text-xs font-semibold text-[color:var(--ink)] leading-snug line-clamp-3">"{o.symptoms}"</p>
                   <div className="text-xs font-mono text-slate-600 border-t border-[color:var(--t-100)] pt-2 space-y-0.5">
@@ -253,10 +253,10 @@ export default function PractitionerOnCall({ myUserId, embedded = false }: { myU
               <p className="text-xs text-slate-600 mt-1">{tx('Tick the hours you commit to be available. The board uses this to make sure every hour of the day is covered.')}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              <button onClick={() => applyPreset('weekdays')} className="border border-slate-200 text-xs font-bold px-3 py-2 cursor-pointer hover:bg-slate-50">{tx('Weekdays 08–20')}</button>
-              <button onClick={() => applyPreset('all')} className="border border-slate-200 text-xs font-bold px-3 py-2 cursor-pointer hover:bg-slate-50">24/7</button>
-              <button onClick={() => applyPreset('clear')} className="border border-slate-200 text-xs font-bold px-3 py-2 cursor-pointer hover:bg-slate-50">{tx('Clear')}</button>
-              <button onClick={saveRoster} disabled={!rosterDirty} className="bg-[color:var(--t-600)] disabled:bg-slate-300 text-white text-xs font-extrabold px-5 py-2 cursor-pointer">{tx('Save roster')}</button>
+              <button onClick={() => applyPreset('weekdays')} className="h-9 border border-slate-300 bg-white text-xs font-bold px-3 cursor-pointer hover:bg-slate-50 inline-flex items-center">{tx('Weekdays 08–20')}</button>
+              <button onClick={() => applyPreset('all')} className="h-9 border border-slate-300 bg-white text-xs font-bold px-3 cursor-pointer hover:bg-slate-50 inline-flex items-center">24/7</button>
+              <button onClick={() => applyPreset('clear')} className="h-9 border border-slate-300 bg-white text-xs font-bold px-3 cursor-pointer hover:bg-slate-50 inline-flex items-center">{tx('Clear')}</button>
+              <button onClick={saveRoster} disabled={!rosterDirty} className="h-9 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] disabled:bg-slate-300 text-white text-xs font-extrabold px-5 cursor-pointer inline-flex items-center">{tx('Save roster')}</button>
             </div>
           </div>
 

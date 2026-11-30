@@ -4,6 +4,7 @@ import { TestimonialForm } from './TestimonialPanels';
 import { AlertTriangle, LifeBuoy } from 'lucide-react';
 import { useTr } from '../locale';
 import DashboardHeader, { BannerBadge } from '../shared/ui/DashboardHeader';
+import WorkspaceOverviewHero from '../shared/ui/WorkspaceOverviewHero';
 import PractitionerHeroBanner from './PractitionerHeroBanner';
 import PatientHeroBanner from './PatientHeroBanner';
 import WorkspaceHeader from '../shared/ui/WorkspaceHeader';
@@ -99,6 +100,29 @@ export default function SupportDesk({
           openTicketsCount={tickets.filter(t => t.status === 'open').length}
           onOpenHelp={() => {}}
         />
+      ) : currentUser?.role !== 'admin' ? (
+        <WorkspaceOverviewHero
+          badgeText={tx('24/7 Support Desk')}
+          title={tx('Help & Support')}
+          avatarUrl={currentUser?.avatarUrl}
+          avatarRole={
+            currentUser?.role === 'nurse'
+              ? 'nurse'
+              : currentUser?.role === 'pharmacy'
+              ? 'pharmacy'
+              : currentUser?.role === 'facility'
+              ? 'facility'
+              : 'doctor'
+          }
+          avatarIcon={LifeBuoy}
+          subtitle={tx('Tell us what went wrong. Safety concerns are answered first.')}
+          actions={
+            <p className="text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-900 px-3 py-2 flex gap-2 items-center max-w-sm">
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{tx('If you or someone else is in danger, call 999. Do not wait for a support reply.')}</span>
+            </p>
+          }
+        />
       ) : (
         <DashboardHeader
           icon={LifeBuoy}
@@ -129,7 +153,7 @@ export default function SupportDesk({
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[440px_minmax(0,1fr)] items-start">
       <div className="space-y-5 min-w-0">
 
-      <form onSubmit={create} className="bg-white border border-[color:var(--t-200)] p-6 space-y-4 shadow-xs">
+      <form onSubmit={create} className="bg-white border border-slate-200/90 p-5 sm:p-6 space-y-4 shadow-sm">
         <h2 className="text-sm font-extrabold uppercase tracking-wider text-[color:var(--ink)]">{tx('Open a Support Ticket')}</h2>
         <CustomSelect className="form-select w-full h-12 border border-[color:var(--t-200)] bg-[color:var(--t-bg)] px-3 text-xs text-[color:var(--ink)] focus:bg-white focus:outline-none focus:border-[color:var(--t-600)] transition-colors cursor-pointer" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} required aria-label={tx('Category')}>
           <option value="">{tx('Select ticket category…')}</option>

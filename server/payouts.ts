@@ -203,7 +203,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
   }
 
   // ===== practitioner =====
-  app.get("/api/me/payouts", requireRole("practitioner"), (req, res) => {
+  app.get("/api/me/payouts", requireRole("practitioner", "nurse"), (req, res) => {
     const pid = req.user!.profileId;
     if (!pid) return res.json({ status: "success", data: { terms: payoutTerms(), bank: null, bankAvailable: bankDetailsAvailable(), summary: null, upcoming: [], payouts: [] } });
     const s = summaryFor(pid);
@@ -221,7 +221,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
     });
   });
 
-  app.put("/api/me/payout-account", requireRole("practitioner"), accountLimiter, (req, res) => {
+  app.put("/api/me/payout-account", requireRole("practitioner", "nurse"), accountLimiter, (req, res) => {
     const pid = req.user!.profileId;
     if (!pid) return fail(res, 400, "Finish your practitioner registration first.");
     if (!bankDetailsAvailable()) return fail(res, 503, "Bank details cannot be saved yet because the server has no encryption key. Ask the board.");
@@ -239,7 +239,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
     res.json({ status: "success" });
   });
 
-  app.get("/api/me/payouts/:id/statement.csv", requireRole("practitioner"), (req, res) => {
+  app.get("/api/me/payouts/:id/statement.csv", requireRole("practitioner", "nurse"), (req, res) => {
     const p = row("SELECT * FROM payouts WHERE id = ? AND professional_id = ?", req.params.id, req.user!.profileId);
     if (!p) return fail(res, 404, "Payout not found.");
     const items = rows("SELECT * FROM payout_items WHERE payout_id = ? ORDER BY service_date, payment_id", p.id);

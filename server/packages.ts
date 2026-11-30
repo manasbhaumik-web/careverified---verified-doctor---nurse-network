@@ -397,18 +397,24 @@ export function registerPackagesRoutes(app: Application) {
   // -----------------------------------------------------------
   app.get("/api/packages", (req: Request, res: Response) => {
     const { facility_id, category, audience, q, status } = req.query;
+    const today = new Date().toISOString().slice(0, 10);
     let sql = `
-      SELECT p.*, f.name AS facility_name, f.city AS facility_city, f.state AS facility_state, f.licence_no, f.mhtc_member, f.verified_facilitator
+      SELECT p.*, f.name AS facility_name, f.city AS facility_city, f.state AS facility_state,
+             f.licence_no, f.licence_expiry, f.licence_checked_at, f.active AS facility_active,
+             f.mhtc_member, f.verified_facilitator
       FROM medical_packages p
       JOIN tourism_facilities f ON f.id = p.facility_id
       WHERE 1=1
     `;
     const params: any[] = [];
 
-    // Everyone sees published packages. Only the board (all) and a facility (its own) may list drafts, or ask for "all".
+    // Everyone sees published packages from active, Board-verified facilities with an unexpired licence.
+    // Only the board (all) and a facility (its own) may list drafts or unverified listings.
     const role = req.user?.role;
     const mayListUnpublished = role === "admin" || role === "facility";
     const wantStatus = typeof status === "string" ? status : "";
+    const publicListingOnly = !(mayListUnpublished && (wantStatus === "all" || (wantStatus && wantStatus !== "published")));
+
     if (mayListUnpublished && wantStatus === "all") {
       // no status filter
     } else if (mayListUnpublished && wantStatus) {
@@ -416,6 +422,11 @@ export function registerPackagesRoutes(app: Application) {
       params.push(wantStatus);
     } else {
       sql += " AND p.status = 'published'";
+    }
+
+    if (publicListingOnly) {
+      sql += " AND f.active = 1 AND f.licence_checked_at IS NOT NULL AND (f.licence_expiry IS NULL OR f.licence_expiry = '' OR f.licence_expiry >= ?)";
+      params.push(today);
     }
 
     // A facility only ever sees its own unpublished packages
@@ -461,6 +472,9 @@ export function registerPackagesRoutes(app: Application) {
       inclusions: JSON.parse(p.inclusions || "[]"),
       fastingRequired: !!p.fasting_required,
       featured: !!p.featured,
+      licenceCheckedAt: p.licence_checked_at ?? null,
+      licenceExpiry: p.licence_expiry ?? null,
+      priceUpdatedAt: p.updated_at ?? p.created_at ?? null,
     }));
 
     res.json({ status: "success", data: result });
@@ -468,9 +482,11 @@ export function registerPackagesRoutes(app: Application) {
 
   // Get Single Package with Active Promotions
   app.get("/api/packages/:id", (req: Request, res: Response) => {
+    const today = new Date().toISOString().slice(0, 10);
     const pkg = db.prepare(`
       SELECT p.*, f.name AS facility_name, f.city AS facility_city, f.state AS facility_state, f.address AS facility_address,
-             f.phone AS facility_phone, f.email AS facility_email, f.licence_no, f.mhtc_member, f.verified_facilitator
+             f.phone AS facility_phone, f.email AS facility_email, f.licence_no, f.licence_expiry, f.licence_checked_at,
+             f.active AS facility_active, f.mhtc_member, f.verified_facilitator
       FROM medical_packages p
       JOIN tourism_facilities f ON f.id = p.facility_id
       WHERE p.id = ?
@@ -478,8 +494,18 @@ export function registerPackagesRoutes(app: Application) {
 
     if (!pkg) return fail(res, 404, "Medical package not found.");
 
+    const isOwnerOrAdmin =
+      req.user?.role === "admin" ||
+      (req.user?.role === "facility" && (req.user.facilityId || req.user.profileId) === pkg.facility_id);
+    const licenceOk =
+      Boolean(pkg.facility_active) &&
+      Boolean(pkg.licence_checked_at) &&
+      (!pkg.licence_expiry || pkg.licence_expiry >= today);
+    if (!isOwnerOrAdmin && (pkg.status !== "published" || !licenceOk)) {
+      return fail(res, 404, "Medical package not found.");
+    }
+
     // Fetch active promotions for this package or facility
-    const today = new Date().toISOString().slice(0, 10);
     const promos = db.prepare(`
       SELECT * FROM medical_promotions
       WHERE facility_id = ? AND status = 'active' AND valid_from <= ? AND valid_until >= ?
@@ -495,6 +521,9 @@ export function registerPackagesRoutes(app: Application) {
         inclusions: JSON.parse(pkg.inclusions || "[]"),
         fastingRequired: !!pkg.fasting_required,
         featured: !!pkg.featured,
+        licenceCheckedAt: pkg.licence_checked_at ?? null,
+        licenceExpiry: pkg.licence_expiry ?? null,
+        priceUpdatedAt: pkg.updated_at ?? pkg.created_at ?? null,
         promotions: promos.map(pr => ({
           ...pr,
           discountValueMyr: pr.discount_type === "fixed" ? pr.discount_value / 100 : null,

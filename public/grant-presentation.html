@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediCred (CareVerified) — Grant Application & Platform Services Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --t-50: #f0fdfa;
+      --t-100: #ccfbf1;
+      --t-200: #99f6e4;
+      --t-600: #0d9488;
+      --t-700: #0f766e;
+      --t-800: #115e59;
+      --t-900: #134e4a;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --bg: #f8fafc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      padding-bottom: 80px;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--t-700);
+      color: #fff;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+    .topbar-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.16);
+      padding: 4px 10px;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.25); }
+    .btn-light {
+      background: #fff;
+      color: var(--t-800);
+      border-color: #fff;
+    }
+    .btn-light:hover { background: var(--t-50); }
+    .deck {
+      max-width: 1180px;
+      margin: 28px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .slide {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-top: 4px solid var(--t-600);
+      padding: 36px 42px;
+      box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06);
+      position: relative;
+      page-break-after: always;
+    }
+    .slide-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .slide-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--t-700);
+    }
+    .slide-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      background: var(--t-50);
+      border: 1px solid var(--t-200);
+      padding: 2px 8px;
+    }
+    h1, h2 {
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    h1 { font-size: 30px; margin-bottom: 10px; }
+    h2 { font-size: 23px; margin-bottom: 8px; }
+    .accent { color: var(--t-600); }
+    .lead {
+      font-size: 14px;
+      color: var(--ink-2);
+      max-width: 880px;
+      margin-bottom: 22px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .slide { padding: 24px; }
+    }
+    .card {
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      padding: 16px 18px;
+    }
+    .card-tinted {
+      border: 1px solid var(--t-200);
+      background: var(--t-50);
+      padding: 16px 18px;
+    }
+    .card-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      background: var(--t-100);
+      color: var(--t-900);
+      margin-bottom: 8px;
+    }
+    .card h3 {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--ink);
+    }
+    .card p, .card li {
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+    .card ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .kpi-band {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--t-200);
+      background: var(--t-50);
+      margin-top: 18px;
+    }
+    .kpi-cell {
+      padding: 14px 16px;
+      border-right: 1px solid var(--t-200);
+    }
+    .kpi-cell:last-child { border-right: 0; }
+    .kpi-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--t-700);
+    }
+    .kpi-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      margin-top: 2px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 10px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--t-50);
+      color: var(--t-900);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    @media print {
+      .topbar { display: none; }
+      body { background: #fff; padding: 0; }
+      .deck { max-width: 100%; margin: 0; padding: 0; gap: 0; }
+      .slide { box-shadow: none; border: 1px solid #cbd5e1; border-top: 4px solid var(--t-600); margin-bottom: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span>MediCred (CareVerified)</span>
+      <span class="topbar-badge">Grant Application &amp; Services Deck</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-light" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </header>
+
+  <main class="deck">
+    <!-- SLIDE 1 -->
+    <section class="slide">
+      <div class="slide-meta">
+        <span class="slide-eyebrow">Slide 01 · Executive Overview &amp; National Vision</span>
+        <span class="slide-num">01 / 07</span>
+      </div>
+      <h1>MediCred: Malaysia’s Verified <span class="accent">Digital Healthcare &amp; Clinical Operations Network</span></h1>
+      <p class="lead">
+        A unified, regulator-aligned healthcare infrastructure platform connecting <strong>Council-Verified Doctors (MMC)</strong>,
+        <strong>Registered Nurses &amp; Caregivers (LJM)</strong>, <strong>NPRA-Licensed Pharmacies</strong>,
+        <strong>Act 586 Hospitals &amp; Clinics</strong>, and <strong>Patients</strong> on a single tamper-evident clinical ecosystem.
+      </p>
+      <div class="grid-3">
+        <div class="card-tinted">
+          <span class="card-tag">Statutory Trust</span>
+          <h3>100% Licence &amp; APC Verified</h3>
+          <p>Verifies MMC, LJM, MDC, LFM practitioner licences, e-KYC caregiver credentials, NPRA pharmacies, and Act 586 healthcare facilities.</p>
+        </div>
+        <div class="card-tinted">
+          <span class="card-tag">Continuity of Care</span>
+          <h3>Patient-Owned EHR &amp; QR e-Rx</h3>
+          <p>30-day consent-gated health records, HMAC-SHA256 digitally signed e-prescriptions, automated allergy/drug safety checks, and pharmacy routing.</p>
+        </div>
+        <div class="card-tinted">
+          <span class="card-tag">Workforce &amp; Access</span>
+          <h3>24/7 Telehealth, Home Care &amp; Locums</h3>
+          <p>Instant video consultations, structured home nursing &amp; family caregiving visits, B2B hospital shift staffing, and MHTC medical travel packages.</p>
+        </div>
+      </div>
+      <div class="kpi-band">
+        <div class="kpi-cell"><div class="kpi-val">6 Portals</div><div class="kpi-lbl">Unified Stakeholder Workspaces</div></div>
+        <div class="kpi-cell"><div class="kpi-val">5 Sub-Roles</div><div class="kpi-lbl">Statutory Board Admin RBAC</div></div>
+        <div class="kpi-cell"><div class="kpi-val">EN + BM</div><div class="kpi-lbl">Full Bilingual Localisation</div></div>
+        <div class="kpi-cell"><div class="kpi-val">Act 50 / 586</div><div class="kpi-lbl">Malaysian Regulatory Compliance</div></div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide">
+      <div class="slide-meta">
+        <span class="slide-eyebrow">Slide 02 · Problem Statement &amp; Healthcare Gaps Addressed</span>
+        <span class="slide-num">02 / 07</span>
+      </div>
+      <h2>Five Critical Healthcare Gaps <span class="accent">Solved by MediCred</span></h2>
+      <p class="lead">Current digital health tools operate in isolated silos. MediCred closes the loop across verification, clinical safety, home care, and hospital operations.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Healthcare Challenge</th>
+            <th>Current Risk to Patients &amp; Facilities</th>
+            <th>MediCred Platform Solution</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Unverified Practitioners &amp; Expired APCs</strong></td>
+            <td>Patients and clinics cannot verify in real time whether a doctor, nurse, or caregiver has an active practising certificate.</td>
+            <td><strong>Multi-Regulator Verification Engine</strong> (MMC, LJM, MDC, LFM) + 3-tier e-KYC &amp; reference-checked Caregiver verification with automated APC expiry blocking.</td>
+          </tr>
+          <tr>
+            <td><strong>2. Prescription Forgery &amp; Medication Errors</strong></td>
+            <td>Paper prescriptions can be altered or reused; doctors prescribe without knowing documented drug allergies.</td>
+            <td><strong>Cryptographically Signed QR E-Prescriptions</strong> with Formulary CDS allergy/interaction checks and atomic single-dispense locking at NPRA pharmacies.</td>
+          </tr>
+          <tr>
+            <td><strong>3. Elderly &amp; Post-Op Home Care Shortage</strong></td>
+            <td>Families struggle to find trusted nurses or caregivers for home wound care, stroke rehabilitation, and daily living support.</td>
+            <td><strong>Home Nursing &amp; Family Home Care Module</strong> with ADL care plans, timestamped visit check-in/out, vitals telemetry, and clinician encounter notes.</td>
+          </tr>
+          <tr>
+            <td><strong>4. Hospital &amp; Clinic Locum Staffing Friction</strong></td>
+            <td>Private clinics and hospitals face ward understaffing and manual credential checks when hiring locum doctors/nurses.</td>
+            <td><strong>Act 586 Shift &amp; Locum Exchange</strong> with automated role/APC eligibility checks, digital clock-in/out timesheets, and escrow wage settlement.</td>
+          </tr>
+          <tr>
+            <td><strong>5. Opaque Medical Costs &amp; Travel Coordination</strong></td>
+            <td>Domestic and MHTC international patients face unpredictable hospital charges and slow quotation workflows.</td>
+            <td><strong>Transparent Hospital Package Marketplace &amp; Cost Quote Desk</strong> with itemized pro-forma estimates, 10% deposit lock, and Insurance GL tracking.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide">
+      <div class="slide-meta">
+        <span class="slide-eyebrow">Slide 03 · Patient &amp; Family Care Services (Workspace 1)</span>
+        <span class="slide-num">03 / 07</span>
+      </div>
+      <h2>Patient &amp; Member Portal: <span class="accent">End-to-End Care Services</span></h2>
+      <p class="lead">Designed for both Malaysian citizens (MyKad 12-digit NRIC intake) and international medical travellers (Passport intake).</p>
+      <div class="grid-3">
+        <div class="card">
+          <span class="card-tag">1. My Care &amp; Telehealth</span>
+          <h3>24/7 On-Call Video &amp; Visits</h3>
+          <ul>
+            <li><strong>AI Symptom Triage:</strong> Red-flag emergency detection (999 routing) &amp; specialist recommendation.</li>
+            <li><strong>24/7 On-Call Doctor:</strong> Live WebRTC video/chat room with 10-minute SLA auto-refund guarantee.</li>
+            <li><strong>Scheduled Bookings:</strong> In-clinic, telehealth, and home visits with >24h full refund protection.</li>
+            <li><strong>Secure Care Mailbox:</strong> Encrypted messaging with booked doctors and nurses.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="card-tag">2. Health Records (EHR)</span>
+          <h3>Patient-Owned Clinical Record</h3>
+          <ul>
+            <li><strong>Allergies &amp; Conditions:</strong> Documented drug allergies, explicit "No Known Allergies" attestation, and chronic conditions.</li>
+            <li><strong>Vitals Telemetry:</strong> Blood pressure trend sparklines, glucose, heart rate, SpO2, temperature &amp; urgent alerts.</li>
+            <li><strong>30-Day Consent Grants:</strong> Time-bound record sharing with chosen doctors &amp; one-click revocation.</li>
+            <li><strong>Digital MCs, Referrals &amp; Labs:</strong> QR-verifiable medical certificates and lab reports.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="card-tag">3. Discovery, Home Care &amp; Packages</span>
+          <h3>Marketplace &amp; Family Care</h3>
+          <ul>
+            <li><strong>QR E-Prescription Routing:</strong> Send active e-Rx to NPRA pharmacies for pickup or cold-chain courier delivery.</li>
+            <li><strong>Family Home Care:</strong> Book LJM nurses &amp; verified caregivers for elderly relatives with live visit logs.</li>
+            <li><strong>Hospital Packages &amp; Quotes:</strong> Compare upfront screening/surgical packages, apply promo codes &amp; request itemized pro-forma quotes.</li>
+            <li><strong>Peer-Reviewed Health Library:</strong> Bilingual (EN/BM) doctor-authored guides linked to PubMed.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide">
+      <div class="slide-meta">
+        <span class="slide-eyebrow">Slide 04 · Clinical Provider Services (Workspaces 2 &amp; 3)</span>
+        <span class="slide-num">04 / 07</span>
+      </div>
+      <h2>Practitioner (Doctor) &amp; <span class="accent">Nurse / Caregiver Workspaces</span></h2>
+      <p class="lead">Strict statutory role separation: Doctors hold clinical prescribing &amp; MC authority; Nurses &amp; Caregivers manage home-care encounters, ADLs, and nursing shifts.</p>
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-tag">Workspace 2 · Doctors &amp; Specialists (MMC)</span>
+          <h3>Practitioner Clinical &amp; Practice Hub</h3>
+          <ul>
+            <li><strong>Multi-Regulator Credentialing:</strong> MMC, MDC, LFM &amp; Specialist (NSR) registration, APC expiry tracking, and CPD point ledger.</li>
+            <li><strong>SOAP Encounter &amp; CDS Prescribing Terminal:</strong> Immutable signed SOAP notes, NPRA <code>MAL</code> drug validation, automated allergy &amp; drug-interaction checks, and controlled-medicine blocks.</li>
+            <li><strong>Digital MC, Referral &amp; Lab Issuance:</strong> Compliant with MMC telemedicine examination guidelines.</li>
+            <li><strong>24/7 On-Call Roster &amp; Emergency Dispatch:</strong> Weekly hour-by-hour duty scheduling and live tele-triage queue.</li>
+            <li><strong>Locum Shift Applications &amp; Escrow Earnings:</strong> Apply to verified hospital shifts, clock in/out, and track payouts.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="card-tag">Workspace 3 · Registered Nurses (LJM) &amp; Caregivers</span>
+          <h3>Nursing &amp; Home Care Hub</h3>
+          <ul>
+            <li><strong>LJM &amp; Caregiver Tier Verification:</strong> LJM nursing licence &amp; APC verification for RNs; e-KYC identity check, certificate expiry, and reference verification for Caregivers.</li>
+            <li><strong>Home Care Visits &amp; ADL Roster:</strong> Post-op wound care, stoma care, palliative care, postnatal lactation, and elderly mobility visits.</li>
+            <li><strong>Visit Check-In/Out &amp; Clinical Notes:</strong> Timestamped arrival/departure logs, patient vital sign recording, and signed encounter summaries.</li>
+            <li><strong>Nursing Shifts &amp; Locum Profile:</strong> Apply for ICU, ward, and clinic nursing shifts with automated LJM APC eligibility checks.</li>
+            <li><strong>Direct Patient Care Messaging &amp; Reviews:</strong> Communicate with booked families and respond to verified patient reviews.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide">
+      <div class="slide-meta">
+        <span class="slide-eyebrow">Slide 05 · Institutional B2B Services (Workspaces 4 &amp; 5)</span>
+        <span class="slide-num">05 / 07</span>
+      </div>
+      <h2>Licensed Pharmacy &amp; <span class="accent">Clinic / Hospital Facility Workspaces</span></h2>
+      <p class="lead">Connecting community dispensaries and Act 586 private healthcare facilities directly into the patient and practitioner workflow.</p>
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-tag">Workspace 4 · Licensed Pharmacies (NPRA / LFM)</span>
+          <h3>Pharmacy Dispensing &amp; Operations Portal</h3>
+          <ul>
+            <li><strong>Live E-Prescription Inbox:</strong> Receive patient-routed digital prescriptions with real-time notifications and SLA response tracking.</li>
+            <li><strong>Counter Rx Code + PIN Lookup:</strong> Verify walk-in prescriptions via 10-character code and HMAC-SHA256 signature validation.</li>
+            <li><strong>Pharmacist Safety Cross-Check:</strong> View patient-shared drug allergies and active medications before dispensing.</li>
+            <li><strong>Atomic Single-Dispense Locking:</strong> Update status (<code>preparing</code>, <code>ready</code>, <code>cannot_fill</code>) and mark <code>dispensed</code> once to prevent duplicate fills.</li>
+            <li><strong>Cold-Chain, Delivery &amp; GL Management:</strong> Configure Cold-Chain courier delivery, panel insurers, Guarantee Letters (GL), and pharmacist staff accounts.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="card-tag">Workspace 5 · Clinics &amp; Hospitals (Act 586)</span>
+          <h3>Facility Staffing, Packages &amp; Referrals Portal</h3>
+          <ul>
+            <li><strong>Act 586 Facility &amp; Accreditation Profile:</strong> MOH licence verification (<code>KKM-BPP</code>), JCI/MSQH accreditations, MHTC membership, and diagnostic equipment registry.</li>
+            <li><strong>Clinical Shift &amp; Locum Recruitment:</strong> Post doctor, nurse, and caregiver shift vacancies with structured MYR pay bands and foreign-practitioner/visa flags.</li>
+            <li><strong>Applicant Vetting &amp; Timesheet Settlement:</strong> Review verified MMC/LJM applicants, approve digital clock-in/out timesheets, and settle locum payouts.</li>
+            <li><strong>Medical Package &amp; Voucher Publishing:</strong> Publish transparent screening, maternity, and surgical packages with promotional discount codes.</li>
+            <li><strong>International &amp; Domestic Quote Desk:</strong> Respond to patient pro-forma cost enquiries and confirm 10% package deposit bookings.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide">
+      <div class="slide-meta">
+        <span class="slide-eyebrow">Slide 06 · Statutory Governance, Security &amp; RBAC (Workspace 6)</span>
+        <span class="slide-num">06 / 07</span>
+      </div>
+      <h2>Board Admin Console: <span class="accent">5-Tier Statutory RBAC &amp; Compliance</span></h2>
+      <p class="lead">Enforces institutional separation of duties across licensing, financial escrow, hospital facilities, and medical tourism.</p>
+      <div class="grid-4">
+        <div class="card">
+          <span class="card-tag">1. Medical Registrar</span>
+          <h3>Licensing &amp; Registry</h3>
+          <p>Approves doctor, nurse &amp; caregiver credentials, runs live MMC/LJM registry checks, manages trust complaints, and audits the immutable SQLite <code>audit_log</code>.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">2. Finance Officer</span>
+          <h3>Operations &amp; Escrow</h3>
+          <p>Monitors 30-day SQLite SLA &amp; payment telemetry, releases practitioner payouts, processes refunds, and configures MY vs. INTL SST/FPX fee schedules.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">3. Facility Lead</span>
+          <h3>Hospitals &amp; Shifts</h3>
+          <p>Verifies Act 586 private hospital &amp; clinic licences, approves NPRA partner pharmacies, and monitors national locum shift fill rates.</p>
+        </div>
+        <div class="card">
+          <span class="card-tag">4. Growth &amp; MHTC</span>
+          <h3>Global Care &amp; E-E-A-T</h3>
+          <p>Coordinates MHTC cross-border medical tourism cases, moderates PubMed clinical literature (EN/BM review), and manages Schema.org SEO indexing.</p>
+        </div>
+      </div>
+      <div class="kpi-band" style="margin-top: 16px;">
+        <div class="kpi-cell"><div class="kpi-val">PDPA 2010</div><div class="kpi-lbl">30-Day Grants, JSON Export &amp; Anonymisation</div></div>
+        <div class="kpi-cell"><div class="kpi-val">TOTP 2FA</div><div class="kpi-lbl">scrypt Hashing + 5-Attempt Lockout</div></div>
+        <div class="kpi-cell"><div class="kpi-val">HMAC-SHA256</div><div class="kpi-lbl">Tamper-Evident e-Rx &amp; MC Signatures</div></div>
+        <div class="kpi-cell"><div class="kpi-val">4-Layer RBAC</div><div class="kpi-lbl">Login, Session, View &amp; API Access Guards</div></div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide">
+      <div class="slide-meta">
+        <span class="slide-eyebrow">Slide 07 · Grant Utilization Roadmap &amp; National Impact</span>
+        <span class="slide-num">07 / 07</span>
+      </div>
+      <h2>12-Month Grant Execution Plan &amp; <span class="accent">Target Deliverables</span></h2>
+      <p class="lead">Strategic allocation of grant funding to transition MediCred from a full-stack working platform into national clinical production.</p>
+      <div class="grid-4">
+        <div class="card-tinted">
+          <span class="card-tag">35% Allocation · Q1</span>
+          <h3>Regulator &amp; FHIR Interoperability</h3>
+          <ul>
+            <li>Direct production API adapters for MMC, LJM, MDC &amp; LFM registries.</li>
+            <li>Live MyKad / Passport e-KYC verification gateway.</li>
+            <li>HL7 FHIR health record &amp; e-Rx interoperability export.</li>
+          </ul>
+        </div>
+        <div class="card-tinted">
+          <span class="card-tag">25% Allocation · Q2</span>
+          <h3>Clinical Network Onboarding</h3>
+          <ul>
+            <li>Onboard 250+ GP &amp; specialist clinics and 100+ NPRA pharmacies.</li>
+            <li>Verify 1,500+ doctors, LJM nurses, and home caregivers.</li>
+            <li>Launch regional hospital locum &amp; shift exchange pilots.</li>
+          </ul>
+        </div>
+        <div class="card-tinted">
+          <span class="card-tag">20% Allocation · Q3</span>
+          <h3>Security &amp; Telehealth Scale</h3>
+          <ul>
+            <li>ISO 27001 &amp; MOH healthcare cybersecurity audit &amp; pen-testing.</li>
+            <li>Dedicated WebRTC video turn-servers &amp; multi-region backup.</li>
+            <li>Automated pharmacovigilance &amp; NPRA formulary expansion.</li>
+          </ul>
+        </div>
+        <div class="card-tinted">
+          <span class="card-tag">20% Allocation · Q4</span>
+          <h3>Home Care &amp; MHTC Expansion</h3>
+          <ul>
+            <li>Elderly ageing-in-place &amp; post-discharge home nursing rollout.</li>
+            <li>ASEAN cross-border MHTC hospital package &amp; quote corridor.</li>
+            <li>Bilingual (EN/BM) clinician-reviewed patient literacy library.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -7,15 +7,8 @@ import {
 } from 'lucide-react';
 import { useTr, useLocale, dateLocaleOf } from '../locale';
 import { Professional, Review, Booking, UserRole, VerificationStatus, ConsultationMode } from '../types';
-import DashboardHeader, {
-  BannerRow,
-  BannerIdentity,
-  BannerBadge,
-  BannerKpis,
-  bannerOnBrandPrimaryBtn,
-  bannerOnBrandSecondaryBtn,
-  type DashboardTab,
-} from '../shared/ui/DashboardHeader';
+import type { DashboardTab } from '../shared/ui/DashboardHeader';
+import WorkspaceOverviewHero from '../shared/ui/WorkspaceOverviewHero';
 
 export interface PractitionerHeroBannerProps<T extends string = string> {
   currentUser?: {
@@ -274,86 +267,117 @@ export default function PractitionerHeroBanner<T extends string = string>({
         </div>
       )}
 
-      <DashboardHeader
+      <WorkspaceOverviewHero
+        badgeText={
+          isVerified
+            ? (isDoc ? tx('MMC Verified Physician') : tx('LJM Verified Nurse'))
+            : tx('Pending Board Verification')
+        }
+        badgeDotClass={isVerified ? 'bg-emerald-500' : 'bg-amber-500'}
+        extraBadges={
+          <span className="inline-flex items-center text-2xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 bg-[color:var(--t-50)] text-[color:var(--t-700)] border border-[color:var(--t-200)]">
+            {isDoc ? tx('Physician Account') : tx('Nurse Account')}
+          </span>
+        }
+        title={profile.name}
+        avatarUrl={profile.avatar}
+        avatarRole={isDoc ? 'doctor' : 'nurse'}
+        avatarBadge={isVerified ? (
+          <span
+            className="absolute -bottom-1 -right-1 bg-white text-[color:var(--t-600)] p-1 rounded-full shadow-sm flex items-center justify-center border border-[color:var(--t-200)]"
+            title={tx('Verified Licensed Practitioner')}
+          >
+            <Shield className="h-3 w-3 fill-current text-[color:var(--t-600)]" />
+          </span>
+        ) : undefined}
+        subtitle={
+          <>
+            <span className="font-bold text-slate-900">{tx(profile.specialization)}</span>
+            <span className="text-slate-400">&bull;</span>
+            <span className="font-mono text-slate-700">{tx('{n} Years Exp.', { n: profile.experienceYears })}</span>
+            <span className="text-slate-400">&bull;</span>
+            <span className="font-mono font-bold text-slate-700">{profile.licenseNumber}</span>
+            {((profile as any).apcExpiry || (profile as any).licenseExpiry) && (
+              <>
+                <span className="text-slate-400">&bull;</span>
+                <span className="font-mono text-slate-700 font-semibold">
+                  {tx('APC:')} {new Date((profile as any).apcExpiry || (profile as any).licenseExpiry).toLocaleDateString(dateLocaleOf(lang), { day: 'numeric', month: 'short', year: 'numeric' })}
+                </span>
+              </>
+            )}
+          </>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowPublicProfilePreview(true)}
+              className="btn btn-sm btn-primary whitespace-nowrap"
+            >
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tx('View Public Profile')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(`${window.location.origin}/verify-practitioners?q=${encodeURIComponent(profile.id)}`);
+                showToast(tx('Profile link copied to clipboard!'));
+              }}
+              className="btn btn-sm btn-secondary whitespace-nowrap"
+            >
+              <Send className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
+              <span>{tx('Share Link')}</span>
+            </button>
+          </>
+        }
         tabs={resolvedTabs}
         activeTab={activeTab}
         onTabChange={handleDefaultTabChange}
         tabsLabel={tabsLabel || `${groupName} sections`}
-        tabsRight={helpRightNode}
-      >
-        <BannerRow
-          identity={
-            <BannerIdentity
-              name={profile.name}
-              avatarUrl={profile.avatar}
-              role={isDoc ? 'doctor' : 'nurse'}
-              avatarBadge={isVerified && (
-                <span
-                  className="absolute -bottom-1 -right-1 bg-white text-[color:var(--t-600)] p-1.5 rounded-full shadow-md flex items-center justify-center border border-[color:var(--t-200)]"
-                  title={tx('Verified Licensed Practitioner')}
-                >
-                  <Shield className="h-3.5 w-3.5 fill-current text-[color:var(--t-600)]" />
-                </span>
-              )}
-              badges={
-                <>
-                  <BannerBadge>{isDoc ? tx('Physician Account') : tx('Nurse Account')}</BannerBadge>
-                  {isVerified && (
-                    <BannerBadge tone="success">
-                      <Check className="h-3 w-3 text-emerald-600 stroke-[3]" /> {tx('Verified Active')}
-                    </BannerBadge>
-                  )}
-                </>
-              }
-              meta={
-                <>
-                  <span className="font-extrabold text-[color:var(--ink)]">{tx(profile.specialization)}</span>
-                  <span className="text-slate-400">&bull;</span>
-                  <span className="font-mono text-[color:var(--ink-2)]">{tx('{n} Years Exp.', { n: profile.experienceYears })}</span>
-                  <span className="text-slate-400">&bull;</span>
-                  <span className="font-mono font-bold text-[color:var(--ink-2)] text-xs">
-                    {profile.licenseNumber}
-                  </span>
-                  {((profile as any).apcExpiry || (profile as any).licenseExpiry) && (
-                    <>
-                      <span className="text-slate-400">&bull;</span>
-                      <span className="font-mono text-[color:var(--ink-2)] text-xs font-semibold">
-                        {tx('APC:')} {new Date((profile as any).apcExpiry || (profile as any).licenseExpiry).toLocaleDateString(dateLocaleOf(lang), { day: 'numeric', month: 'short', year: 'numeric' })}
-                      </span>
-                    </>
-                  )}
-                </>
-              }
-            />
-          }
-          aside={
-            <>
-              <BannerKpis items={[
-                { value: patientsAttendedCount, label: tx('Patients') },
-                { value: upcomingBookingsCount, label: tx('Upcoming') },
-                { value: avgOverall ?? '—', label: tx('Rating') },
-              ]} />
-              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                <button type="button" onClick={() => setShowPublicProfilePreview(true)} className={bannerOnBrandPrimaryBtn}>
-                  <Eye className="h-4 w-4" />
-                  <span>{tx('View Public Profile')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}/verify-practitioners?q=${encodeURIComponent(profile.id)}`);
-                    showToast(tx('Profile link copied to clipboard!'));
-                  }}
-                  className={bannerOnBrandSecondaryBtn}
-                >
-                  <Send className="h-3.5 w-3.5 text-[color:var(--t-600)]" />
-                  <span>{tx('Share Link')}</span>
-                </button>
-              </div>
-            </>
-          }
-        />
-      </DashboardHeader>
+        onOpenHelp={handleHelpClick}
+        helpActive={helpActive}
+        helpTitle={tx('Practitioner Help & Support Desk')}
+        telemetryLabel={tx('Practitioner clinical summary')}
+        telemetry={
+          activeTab === 'clinical' && (!activeSubTab || activeSubTab === 'home')
+            ? [
+                {
+                  icon: Calendar,
+                  title:
+                    upcomingBookingsCount === 1
+                      ? tx('1 Upcoming Visit')
+                      : tx('{n} Upcoming Visits', { n: upcomingBookingsCount }),
+                  subtitle: tx('Scheduled video & in-clinic consultations'),
+                  onClick: () => navigatePractitionerGroup('clinical', 'bookings'),
+                },
+                {
+                  icon: Users,
+                  title:
+                    patientsAttendedCount === 1
+                      ? tx('1 Patient Attended')
+                      : tx('{n} Patients Attended', { n: patientsAttendedCount }),
+                  subtitle: tx('Completed encounters in your care ledger'),
+                  onClick: () => navigatePractitionerGroup('clinical', 'bookings'),
+                },
+                {
+                  icon: Star,
+                  title: avgOverall ? tx('{rating} / 5.0 Rating', { rating: avgOverall }) : tx('No Ratings Yet'),
+                  subtitle:
+                    myReviews.length === 1
+                      ? tx('1 verified patient review')
+                      : tx('{n} verified patient reviews', { n: myReviews.length }),
+                  onClick: () => navigatePractitionerGroup('performance', 'reviews'),
+                },
+                {
+                  icon: ShieldCheck,
+                  title: isVerified ? tx('APC & Council Active') : tx('Verification Pending'),
+                  subtitle: (profile as any).medicalCouncil || (isDoc ? tx('Malaysian Medical Council (MMC)') : tx('Lembaga Jururawat Malaysia (LJM)')),
+                  onClick: () => navigatePractitionerGroup('practice', 'accreditation'),
+                },
+              ]
+            : undefined
+        }
+      />
 
       {/* Full-screen Public Profile Preview Modal */}
       {showPublicProfilePreview && (

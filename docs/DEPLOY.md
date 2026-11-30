@@ -4,6 +4,8 @@ MediCred keeps its data in SQLite plus a folder of private uploads. It also runs
 That fits one long-running container with a **persistent disk**, and it does not fit Vercel functions, where the data folder is temporary and every
 instance would have its own copy. Run it on a host that can mount a volume (Fly.io, Railway, Render, a VPS), using the `Dockerfile` in the repo root.
 
+Using Cloudflare for the domain, HTTPS and firewall: see [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md).
+
 ## What to run
 
 ```

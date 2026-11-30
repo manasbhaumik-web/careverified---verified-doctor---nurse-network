@@ -1,6 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { AlertCircle, ArrowLeft, ArrowRight, Building, Building2, Clock, Heart, HeartPulse, Lock, PlusCircle, Pill, RefreshCw, Zap, ShieldCheck, Globe } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Building,
+  Building2,
+  Eye,
+  EyeOff,
+  Globe,
+  Heart,
+  HeartPulse,
+  Info,
+  Pill,
+  PlusCircle,
+  RefreshCw,
+  ShieldCheck,
+  Zap,
+} from 'lucide-react';
 import LocaleSwitcher from './LocaleSwitcher';
 import BrandLogo from '../shared/ui/BrandLogo';
 import PatientRegistrationForm from './PatientRegistrationForm';
@@ -14,6 +31,15 @@ type DemoAccounts = Partial<Record<PortalRole, { label: string; email: string; p
 type Lang = 'en' | 'ms' | 'zh';
 const pick = (l: LangCode): Lang => (l === 'ms' || l === 'zh' ? l : 'en');
 
+const ROLE_BG: Record<PortalRole, string> = {
+  patient: '/assets/hero_patient_bg.jpg',
+  practitioner: '/assets/hero_doctor_bg.jpg',
+  nurse: '/assets/hero_nurse_bg.jpg',
+  pharmacy: '/assets/hero_pharmacy_bg.jpg',
+  facility: '/assets/hero_facility_bg.jpg',
+  admin: '/assets/hero_facility_bg.jpg',
+};
+
 const ROLE_ICONS: Record<PortalRole, React.ComponentType<{ className?: string }>> = {
   patient: Heart,
   practitioner: PlusCircle,
@@ -23,18 +49,24 @@ const ROLE_ICONS: Record<PortalRole, React.ComponentType<{ className?: string }>
   admin: Building,
 };
 
+const PROVIDER_ROLES: PortalRole[] = ['practitioner', 'nurse', 'pharmacy', 'facility'];
+
 const COPY: Record<Lang, {
   skip: string;
   backHome: string;
   createTitle: string;
   signInTitle: string;
   subtitle: string;
-  yourRole: string;
-  roles: Record<PortalRole, { label: string; desc: string; portal: string; who: string }>;
-  signInAs: (who: string) => string;
-  enterCreds: string;
+  patientSegment: string;
+  providerSegment: string;
+  adminBanner: string;
+  switchToStandard: string;
+  adminSignInLink: string;
+  roles: Record<PortalRole, { label: string; shortLabel: string; desc: string; portal: string; heroTitle: string; heroSub: string }>;
   emailLabel: string;
   passwordLabel: string;
+  showPassword: string;
+  hidePassword: string;
   forgotPassword: string;
   authCodeLabel: string;
   signingIn: string;
@@ -47,110 +79,254 @@ const COPY: Record<Lang, {
   patientTrustBadges: string[];
   fillForm: string;
   oneClickDemo: string;
-  panelHeadline: string;
-  panelLead: string;
-  panelPoints: { title: string; body: string }[];
-  panelFoot: string;
+  demoLabel: string;
+  verifiedNetworkChip: string;
+  credCardTitle: string;
+  credCardSub: string;
+  credMetrics: { val: string; lbl: string }[];
+  securityFoot: string;
 }> = {
   en: {
     skip: 'Skip to content',
     backHome: 'Back to home',
     createTitle: 'Create your account',
     signInTitle: 'Sign in to MediCred',
-    subtitle: 'Choose your role first. Patients may register using either a Malaysian MyKad or an International Passport.',
-    yourRole: 'Your role',
+    subtitle: 'Choose whether you are signing in as a patient or a verified care provider.',
+    patientSegment: 'Patient / Member',
+    providerSegment: 'Healthcare Provider',
+    adminBanner: 'Board Admin Console — Statutory licence audit & governance',
+    switchToStandard: 'Switch to Patient or Provider',
+    adminSignInLink: 'Board Admin Sign-In',
     roles: {
-      patient: { label: 'Patient / Member', desc: 'MyKad & Passport intake, consults & e-Rx', portal: 'Member Portal', who: 'a Patient / Member' },
-      practitioner: { label: 'Practitioner', desc: 'MMC / LJM verification & clinical shifts', portal: 'Practitioner Hub', who: 'a Practitioner' },
-      nurse: { label: 'Nurse / Caring Attendant', desc: 'Home care visits, ADLs, LJM & shifts', portal: 'Nursing & Care Hub', who: 'a Nurse or Caring Attendant' },
-      pharmacy: { label: 'Pharmacy', desc: 'QR e-prescription inbox & dispensing logs', portal: 'Pharmacy Workspace', who: 'a Pharmacy' },
-      facility: { label: 'Clinic / Hospital', desc: 'Act 586 facility, shifts, locums & quotes', portal: 'Facility Workspace', who: 'a Clinic or Hospital Staff' },
-      admin: { label: 'Board Admin', desc: 'Licence audit & platform governance', portal: 'Board Admin Console', who: 'a Board Admin' },
+      patient: {
+        label: 'Patient / Member',
+        shortLabel: 'Patient',
+        desc: 'MyKad & Passport intake, consults & e-Rx',
+        portal: 'Member Portal',
+        heroTitle: 'Verified clinical care, built for Malaysia.',
+        heroSub: 'Book board-checked doctors, manage e-prescriptions, and access your longitudinal health record under PDPA 2010.',
+      },
+      practitioner: {
+        label: 'Practitioner',
+        shortLabel: 'Doctor',
+        desc: 'MMC / LJM verification & clinical shifts',
+        portal: 'Practitioner Hub',
+        heroTitle: 'Clinical workspace for MMC-verified doctors.',
+        heroSub: 'Conduct live teleconsults, issue QR e-prescriptions, and pick up verified locum shifts across licensed facilities.',
+      },
+      nurse: {
+        label: 'Nurse / Carer',
+        shortLabel: 'Nurse',
+        desc: 'Home care visits, ADLs, LJM & shifts',
+        portal: 'Nursing & Care Hub',
+        heroTitle: 'Coordinated nursing & home care rounds.',
+        heroSub: 'Manage LJM-verified home visits, ADL logs, wound-care charting, and flexible clinical shifts.',
+      },
+      pharmacy: {
+        label: 'Pharmacy',
+        shortLabel: 'Pharmacy',
+        desc: 'QR e-prescription inbox & dispensing logs',
+        portal: 'Pharmacy Workspace',
+        heroTitle: 'Instant QR e-Prescription dispensing.',
+        heroSub: 'Verify prescriber MMC credentials in real time and log dispensing under LFM & Poison Licence compliance.',
+      },
+      facility: {
+        label: 'Clinic / Hospital',
+        shortLabel: 'Clinic',
+        desc: 'Act 586 facility, shifts, locums & quotes',
+        portal: 'Facility Workspace',
+        heroTitle: 'Act 586 hospital & clinic operations.',
+        heroSub: 'Post verified locum shifts, review practitioner APC status automatically, and manage patient quotes.',
+      },
+      admin: {
+        label: 'Board Admin',
+        shortLabel: 'Admin',
+        desc: 'Licence audit & platform governance',
+        portal: 'Board Admin Console',
+        heroTitle: 'Statutory credentialing & board governance.',
+        heroSub: 'Audit MMC, LJM, and LFM practising certificates, oversee Act 586 facilities, and review immutable access logs.',
+      },
     },
-    signInAs: who => `Sign in as ${who}`,
-    enterCreds: 'Enter your registered email address and password.',
     emailLabel: 'Email address',
     passwordLabel: 'Password',
-    forgotPassword: 'Forgot your password?',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    forgotPassword: 'Forgot password?',
     authCodeLabel: 'Authenticator code',
     signingIn: 'Signing in…',
     signInTo: portal => `Sign in to ${portal}`,
     pharmacyNote: 'Pharmacy accounts are provisioned after LFM & Poison Licence verification. Visit /for-pharmacies or contact the board to onboard.',
     facilityNote: 'Private healthcare facilities are verified under Private Healthcare Facilities and Services Act 1998 (Act 586). Contact the medical board to onboard your facility.',
-    needAccount: 'Need a new account?',
-    registerPatient: 'Register as a New Patient (MyKad or Passport)',
+    needAccount: 'New to MediCred?',
+    registerPatient: 'Register as a Patient (MyKad / Passport)',
     registerPractitioner: 'Create a Practitioner Account (MMC / LJM)',
-    patientTrustBadges: ['Malaysian MyKad Accepted', 'International Passport Accepted', 'PDPA 2010 Protected'],
-    fillForm: 'Fill form',
+    patientTrustBadges: ['MyKad Accepted', 'International Passport', 'PDPA 2010 Protected'],
+    fillForm: 'Fill credentials',
     oneClickDemo: 'One-click demo',
-    panelHeadline: 'One verified network for care.',
-    panelLead: 'Sign in to the workspace for your role. Everything you see is limited to what that role needs.',
-    panelPoints: [
-      { title: 'Every practitioner is checked', body: 'Licences are reviewed by the board before a profile goes public.' },
-      { title: 'Credentials stay current', body: 'Expiring and expired licences are flagged and hidden automatically.' },
-      { title: 'Access follows your role', body: 'Actions are recorded in an audit log.' },
+    demoLabel: 'Sandbox',
+    verifiedNetworkChip: 'Act 586 Verified Network',
+    credCardTitle: 'Real-Time Statutory Credentialing',
+    credCardSub: 'Every doctor, nurse, and pharmacy is board-verified prior to activation.',
+    credMetrics: [
+      { val: 'MMC & LJM', lbl: 'APC Auto-Check' },
+      { val: 'Act 586', lbl: 'Licensed Facilities' },
+      { val: 'QR e-Rx', lbl: 'Audit-Logged' },
     ],
-    panelFoot: 'Verified Doctor & Nurse Network',
+    securityFoot: 'Protected by PDPA 2010 · TLS 1.3',
   },
   ms: {
     skip: 'Langkau ke kandungan',
     backHome: 'Kembali ke laman utama',
     createTitle: 'Cipta akaun anda',
     signInTitle: 'Log masuk ke MediCred',
-    subtitle: 'Pilih peranan anda terlebih dahulu. Pesakit boleh mendaftar menggunakan MyKad Malaysia atau Pasport Antarabangsa.',
-    yourRole: 'Peranan anda',
+    subtitle: 'Pilih sama ada anda log masuk sebagai pesakit atau penyedia penjagaan disahkan.',
+    patientSegment: 'Pesakit / Ahli',
+    providerSegment: 'Penyedia Kesihatan',
+    adminBanner: 'Konsol Pentadbir Lembaga — Audit lesen & tadbir urus',
+    switchToStandard: 'Tukar ke Pesakit atau Penyedia',
+    adminSignInLink: 'Log Masuk Pentadbir Lembaga',
     roles: {
-      patient: { label: 'Pesakit / Ahli', desc: 'Pendaftaran MyKad & Pasport, konsultasi & e-Rx', portal: 'Portal Ahli', who: 'Pesakit / Ahli' },
-      practitioner: { label: 'Pengamal Perubatan', desc: 'Pengesahan MMC / LJM & syif klinikal', portal: 'Hab Pengamal', who: 'Pengamal Perubatan' },
-      nurse: { label: 'Jururawat / Penjaga', desc: 'Lawatan rumah, ADL, LJM & syif jagaan', portal: 'Hab Kejururawatan & Jagaan', who: 'Jururawat atau Penjaga' },
-      pharmacy: { label: 'Farmasi', desc: 'Peti masuk e-preskripsi QR & rekod dispens', portal: 'Ruang Kerja Farmasi', who: 'Farmasi' },
-      facility: { label: 'Klinik / Hospital', desc: 'Fasiliti Akta 586, syif, lokum & sebut harga', portal: 'Ruang Kerja Fasiliti', who: 'Staf Klinik / Hospital' },
-      admin: { label: 'Pentadbir Lembaga', desc: 'Audit lesen & tadbir urus platform', portal: 'Konsol Pentadbir', who: 'Pentadbir Lembaga' },
+      patient: {
+        label: 'Pesakit / Ahli',
+        shortLabel: 'Pesakit',
+        desc: 'Pendaftaran MyKad & Pasport, konsultasi & e-Rx',
+        portal: 'Portal Ahli',
+        heroTitle: 'Penjagaan klinikal disahkan untuk Malaysia.',
+        heroSub: 'Tempah doktor disemak lembaga, urus e-preskripsi, dan akses rekod kesihatan anda di bawah PDPA 2010.',
+      },
+      practitioner: {
+        label: 'Pengamal Perubatan',
+        shortLabel: 'Doktor',
+        desc: 'Pengesahan MMC / LJM & syif klinikal',
+        portal: 'Hab Pengamal',
+        heroTitle: 'Ruang kerja klinikal untuk doktor MMC.',
+        heroSub: 'Jalankan telekonsultasi langsung, keluarkan e-preskripsi QR, dan ambil syif lokum disahkan.',
+      },
+      nurse: {
+        label: 'Jururawat / Penjaga',
+        shortLabel: 'Jururawat',
+        desc: 'Lawatan rumah, ADL, LJM & syif jagaan',
+        portal: 'Hab Kejururawatan & Jagaan',
+        heroTitle: 'Lawatan kejururawatan & penjagaan rumah.',
+        heroSub: 'Urus lawatan rumah disahkan LJM, rekod ADL, penjagaan luka dan syif klinikal fleksibel.',
+      },
+      pharmacy: {
+        label: 'Farmasi',
+        shortLabel: 'Farmasi',
+        desc: 'Peti masuk e-preskripsi QR & rekod dispens',
+        portal: 'Ruang Kerja Farmasi',
+        heroTitle: 'Dispens e-Preskripsi QR serta-merta.',
+        heroSub: 'Sahkan kelayakan MMC penulis preskripsi secara masa nyata di bawah pematuhan LFM & Lesen Racun.',
+      },
+      facility: {
+        label: 'Klinik / Hospital',
+        shortLabel: 'Klinik',
+        desc: 'Fasiliti Akta 586, syif, lokum & sebut harga',
+        portal: 'Ruang Kerja Fasiliti',
+        heroTitle: 'Operasi hospital & klinik Akta 586.',
+        heroSub: 'Siarkan syif lokum disahkan, semak status APC pengamal secara automatik, dan urus sebut harga pesakit.',
+      },
+      admin: {
+        label: 'Pentadbir Lembaga',
+        shortLabel: 'Pentadbir',
+        desc: 'Audit lesen & tadbir urus platform',
+        portal: 'Konsol Pentadbir',
+        heroTitle: 'Pengesahan kelayakan & tadbir urus lembaga.',
+        heroSub: 'Audit sijil amalan MMC, LJM dan LFM, pantau fasiliti Akta 586 dan semak log audit.',
+      },
     },
-    signInAs: who => `Log masuk sebagai ${who}`,
-    enterCreds: 'Masukkan alamat e-mel dan kata laluan berdaftar anda.',
     emailLabel: 'Alamat e-mel',
     passwordLabel: 'Kata laluan',
-    forgotPassword: 'Lupa kata laluan anda?',
+    showPassword: 'Tunjuk kata laluan',
+    hidePassword: 'Sembunyi kata laluan',
+    forgotPassword: 'Lupa kata laluan?',
     authCodeLabel: 'Kod pengesah (6 digit)',
     signingIn: 'Sedang log masuk…',
     signInTo: portal => `Log masuk ke ${portal}`,
     pharmacyNote: 'Akaun farmasi disediakan selepas semakan lesen LFM & Lesen Racun. Layari /for-pharmacies atau hubungi lembaga.',
     facilityNote: 'Fasiliti penjagaan kesihatan swasta disahkan di bawah Akta Kemudahan dan Perkhidmatan Jagaan Kesihatan Swasta 1998 (Akta 586). Hubungi lembaga perubatan untuk menyertai.',
-    needAccount: 'Perlukan akaun baharu?',
-    registerPatient: 'Daftar sebagai Pesakit Baharu (MyKad atau Pasport)',
+    needAccount: 'Baharu di MediCred?',
+    registerPatient: 'Daftar sebagai Pesakit Baharu (MyKad / Pasport)',
     registerPractitioner: 'Cipta Akaun Pengamal Perubatan (MMC / LJM)',
-    patientTrustBadges: ['MyKad Malaysia Diterima', 'Pasport Antarabangsa Diterima', 'Dilindungi PDPA 2010'],
+    patientTrustBadges: ['MyKad Diterima', 'Pasport Antarabangsa', 'Dilindungi PDPA 2010'],
     fillForm: 'Isi borang',
     oneClickDemo: 'Demo satu klik',
-    panelHeadline: 'Satu rangkaian disahkan untuk penjagaan.',
-    panelLead: 'Log masuk ke ruang kerja untuk peranan anda. Semua yang anda lihat terhad kepada keperluan peranan itu.',
-    panelPoints: [
-      { title: 'Setiap pengamal disemak', body: 'Lesen disemak oleh lembaga sebelum profil dipaparkan kepada umum.' },
-      { title: 'Kelayakan sentiasa terkini', body: 'Lesen yang hampir atau sudah tamat dikenal pasti dan disembunyikan secara automatik.' },
-      { title: 'Akses mengikut peranan', body: 'Tindakan direkodkan dalam log audit.' },
+    demoLabel: 'Demo',
+    verifiedNetworkChip: 'Rangkaian Disahkan Akta 586',
+    credCardTitle: 'Pengesahan Berkanun Masa Nyata',
+    credCardSub: 'Setiap doktor, jururawat dan farmasi disahkan oleh lembaga sebelum diaktifkan.',
+    credMetrics: [
+      { val: 'MMC & LJM', lbl: 'Semakan APC' },
+      { val: 'Akta 586', lbl: 'Fasiliti Berlesen' },
+      { val: 'QR e-Rx', lbl: 'Log Audit' },
     ],
-    panelFoot: 'Rangkaian Doktor & Jururawat Disahkan',
+    securityFoot: 'Dilindungi PDPA 2010 · TLS 1.3',
   },
   zh: {
     skip: '跳到主要内容',
     backHome: '返回首页',
     createTitle: '创建您的 MediCred 账户',
     signInTitle: '登录 MediCred 平台',
-    subtitle: '请先选择您的身份角色。本地及国际患者均可凭马来西亚 MyKad 或国际护照快速注册。',
-    yourRole: '您的角色',
+    subtitle: '请选择您是以患者会员还是经核验的医疗服务提供者身份登录。',
+    patientSegment: '患者 / 会员',
+    providerSegment: '医疗服务提供者',
+    adminBanner: '委员会管理控制台 — 法定执照审核与平台合规',
+    switchToStandard: '切换至患者或医护登录',
+    adminSignInLink: '委员会管理员登录',
     roles: {
-      patient: { label: '患者 / 会员', desc: '支持 MyKad 与国际护照、问诊及电子处方', portal: '患者会员中心', who: '患者 / 会员' },
-      practitioner: { label: '执业医护人员', desc: 'MMC / LJM 执照核验与临床排班', portal: '医护工作台', who: '执业医护人员' },
-      nurse: { label: '护士 / 护理人员', desc: '居家护理、日常照护、LJM 执照与班次', portal: '护理与照护工作台', who: '护士或护理人员' },
-      pharmacy: { label: '社区药房', desc: '二维码电子处方核验与调配记录', portal: '药房工作台', who: '认证药房' },
-      facility: { label: '诊所 / 医院机构', desc: '586法令合规、班次排班、临时医护与报价', portal: '医疗机构工作台', who: '诊所或医院管理人员' },
-      admin: { label: '委员会管理员', desc: '法定执照审核与平台合规管理', portal: '管理控制台', who: '委员会管理员' },
+      patient: {
+        label: '患者 / 会员',
+        shortLabel: '患者',
+        desc: '支持 MyKad 与国际护照、问诊及电子处方',
+        portal: '患者会员中心',
+        heroTitle: '专为马来西亚打造的核验医疗网络。',
+        heroSub: '预约经委员会核验的医生、管理电子处方，并在 PDPA 2010 保护下访问您的个人健康档案。',
+      },
+      practitioner: {
+        label: '执业医护人员',
+        shortLabel: '医生',
+        desc: 'MMC / LJM 执照核验与临床排班',
+        portal: '医护工作台',
+        heroTitle: '面向 MMC 认证医生的临床工作台。',
+        heroSub: '开展在线视频问诊、签发二维码电子处方，并承接持牌医疗机构的临时班次。',
+      },
+      nurse: {
+        label: '护士 / 护理人员',
+        shortLabel: '护士',
+        desc: '居家护理、日常照护、LJM 执照与班次',
+        portal: '护理与照护工作台',
+        heroTitle: '协同式专业护理与居家照护。',
+        heroSub: '管理经 LJM 核验的上门护理、日常照护记录与灵活临床班次。',
+      },
+      pharmacy: {
+        label: '社区药房',
+        shortLabel: '药房',
+        desc: '二维码电子处方核验与调配记录',
+        portal: '药房工作台',
+        heroTitle: '即时二维码电子处方调配。',
+        heroSub: '实时核验处方医师 MMC 资质，并按药剂师执照与毒药法令规范记录调配。',
+      },
+      facility: {
+        label: '诊所 / 医院机构',
+        shortLabel: '诊所',
+        desc: '586法令合规、班次排班、临时医护与报价',
+        portal: '医疗机构工作台',
+        heroTitle: '符合第 586 号法令的医院与诊所运营。',
+        heroSub: '发布认证临时医护班次、自动核验执业年证 (APC) 状态并管理患者报价。',
+      },
+      admin: {
+        label: '委员会管理员',
+        shortLabel: '管理员',
+        desc: '法定执照审核与平台合规管理',
+        portal: '管理控制台',
+        heroTitle: '法定资质核验与委员会合规治理。',
+        heroSub: '审核 MMC、LJM 与 LFM 执业证书，监管第 586 号法令机构并审查不可篡改审计日志。',
+      },
     },
-    signInAs: who => `以${who}身份登录`,
-    enterCreds: '请输入您的注册邮箱与密码。',
     emailLabel: '电子邮箱',
     passwordLabel: '登录密码',
+    showPassword: '显示密码',
+    hidePassword: '隐藏密码',
     forgotPassword: '忘记密码？',
     authCodeLabel: '双重验证码 (6位)',
     signingIn: '正在登录…',
@@ -158,31 +334,34 @@ const COPY: Record<Lang, {
     pharmacyNote: '药房账户需经委员会核实药剂师执照与毒药执照后开通。请访问 /for-pharmacies 或联系委员会。',
     facilityNote: '私立医疗机构须根据《1998年私立医疗保健设施与服务法令》（第586号法令）核验。请联系委员会入驻。',
     needAccount: '还没有账户？',
-    registerPatient: '注册新患者账户（支持 MyKad 或国际护照）',
+    registerPatient: '注册新患者账户（MyKad / 国际护照）',
     registerPractitioner: '创建执业医护账户（MMC / LJM）',
-    patientTrustBadges: ['支持马来西亚 MyKad', '支持国际护照 (Passport)', 'PDPA 2010 隐私保护'],
+    patientTrustBadges: ['支持 MyKad', '支持国际护照', 'PDPA 2010 隐私保护'],
     fillForm: '填入演示账号',
     oneClickDemo: '一键演示登录',
-    panelHeadline: '一个经过核验的医疗网络。',
-    panelLead: '登录您所属角色的工作台。您看到的内容仅限该角色所需。',
-    panelPoints: [
-      { title: '每位医护人员均经核查', body: '执照经委员会审核后，个人资料才会公开。' },
-      { title: '资质保持有效', body: '即将到期和已过期的执照会被自动标记并隐藏。' },
-      { title: '权限随角色而定', body: '所有操作都会记入审计日志。' },
+    demoLabel: '演示',
+    verifiedNetworkChip: '586法令认证网络',
+    credCardTitle: '实时法定资质核验',
+    credCardSub: '每位医生、护士与药房在激活前均须通过委员会资质审查。',
+    credMetrics: [
+      { val: 'MMC & LJM', lbl: 'APC 自动核验' },
+      { val: 'Act 586', lbl: '持牌医疗机构' },
+      { val: 'QR e-Rx', lbl: '全程审计日志' },
     ],
-    panelFoot: '经核验的医生与护士网络',
+    securityFoot: '受 PDPA 2010 保护 · TLS 1.3',
   },
 };
 
-const ROLE_KEYS: PortalRole[] = ['patient', 'practitioner', 'nurse', 'pharmacy', 'facility', 'admin'];
-const isRole = (v: string | null): v is PortalRole => v === 'patient' || v === 'practitioner' || v === 'nurse' || v === 'pharmacy' || v === 'facility' || v === 'admin';
+const isRole = (v: string | null): v is PortalRole =>
+  v === 'patient' || v === 'practitioner' || v === 'nurse' || v === 'pharmacy' || v === 'facility' || v === 'admin';
 
-const inputCls = 'w-full bg-white border border-[color:var(--t-200)] rounded-none px-4 h-12 text-sm font-medium text-[color:var(--ink)] placeholder-slate-500 focus:outline-none focus:border-[color:var(--t-600)] focus:ring-1 focus:ring-[color:var(--t-600)] transition-all';
+const inputCls =
+  'w-full bg-white border border-slate-300 rounded-md px-3.5 h-10 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[color:var(--t-600)] focus:ring-2 focus:ring-[color:var(--t-600)]/20 transition-colors';
 
 /**
- * Sign in and sign up. The role and the sign-up form come from the address (/login?role=practitioner&register=1),
- * so the back button, a bookmark and links from the landing page all behave. Demo sign-in is offered only when the
- * server says demo mode is on (never in production).
+ * Commercial Medical Platform Login Page — Option 1 (Clinical Editorial Split).
+ * Role and registration mode stay synced with URL query params (/login?role=practitioner&register=1).
+ * Demo/sandbox access bar renders only when the server explicitly advertises demo mode (never in production).
  */
 export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: SessionUser, patient?: unknown) => void }) {
   const { params } = useLocation();
@@ -192,9 +371,11 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
 
   const role: PortalRole = isRole(params.get('role')) ? (params.get('role') as PortalRole) : 'patient';
   const registering = params.get('register') === '1' && (role === 'patient' || role === 'practitioner');
+  const isProviderRole = PROVIDER_ROLES.includes(role);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);
@@ -202,9 +383,12 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
   const [demo, setDemo] = useState<DemoAccounts | null>(null);
 
   useEffect(() => {
-    fetch('/api/auth/options').then(r => r.json()).then(d => {
-      if (d?.status === 'success' && d.data.demoLogin && d.data.demoAccounts) setDemo(d.data.demoAccounts);
-    }).catch(() => {});
+    fetch('/api/auth/options')
+      .then(r => r.json())
+      .then(d => {
+        if (d?.status === 'success' && d.data.demoLogin && d.data.demoAccounts) setDemo(d.data.demoAccounts);
+      })
+      .catch(() => {});
   }, []);
 
   // A sign-in page should not be indexed, and the tab should say where you are.
@@ -212,27 +396,46 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
     const prevTitle = document.title;
     document.title = registering ? `${tx.createTitle} | MediCred` : `${tx.signInTitle} | MediCred`;
     const meta = document.createElement('meta');
-    meta.name = 'robots'; meta.content = 'noindex';
+    meta.name = 'robots';
+    meta.content = 'noindex';
     document.head.appendChild(meta);
-    return () => { document.title = prevTitle; meta.remove(); };
+    return () => {
+      document.title = prevTitle;
+      meta.remove();
+    };
   }, [registering, tx.createTitle, tx.signInTitle]);
 
-  const pickRole = (r: PortalRole) => { setError(''); setNeedsCode(false); setCode(''); navigate(loginUrl(r), { replace: true, scrollTop: false }); };
-  const setRegistering = (on: boolean) => { setError(''); navigate(loginUrl(role, on), { replace: true, scrollTop: false }); };
+  const pickRole = (r: PortalRole) => {
+    setError('');
+    setNeedsCode(false);
+    setCode('');
+    navigate(loginUrl(r), { replace: true, scrollTop: false });
+  };
+
+  const setRegistering = (on: boolean) => {
+    setError('');
+    navigate(loginUrl(role, on), { replace: true, scrollTop: false });
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!email || !password) { setError('Please fill in all fields.'); return; }
+    if (!email || !password) {
+      setError('Please fill in all fields.');
+      return;
+    }
     setLoading(true);
     try {
       const resp = await fetch('/api/auth/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, role, ...(needsCode ? { code } : {}) }),
       });
       const data = await resp.json();
       if (data.status === 'success') {
-        setPassword(''); setNeedsCode(false); setCode('');
+        setPassword('');
+        setNeedsCode(false);
+        setCode('');
         onLoginSuccess(data.data.user, data.data.patient);
       } else {
         if (data.needsCode) setNeedsCode(true);
@@ -246,9 +449,14 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
   };
 
   const demoSignIn = async (r: PortalRole) => {
-    setError(''); setLoading(true);
+    setError('');
+    setLoading(true);
     try {
-      const resp = await fetch('/api/auth/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: r }) });
+      const resp = await fetch('/api/auth/demo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: r }),
+      });
       const data = await resp.json();
       if (data.status === 'success') onLoginSuccess(data.data.user, data.data.patient);
       else setError(data.message || 'Demo sign-in is not available.');
@@ -261,158 +469,463 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
 
   const demoForRole = demo?.[role];
   const roleCopy = tx.roles[role];
+  const ActiveRoleIcon = ROLE_ICONS[role];
 
   return (
-    <div id="login-page" className="min-h-dvh bg-[color:var(--t-50)] text-[color:var(--ink)] font-body antialiased lg:flex">
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-[color:var(--t-700)] focus:px-4 focus:py-2 focus:border focus:border-[color:var(--t-600)] focus:font-bold">{tx.skip}</a>
+    <div id="login-page" className="min-h-dvh bg-white text-slate-900 font-body antialiased lg:flex">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-[color:var(--t-700)] focus:px-4 focus:py-2 focus:border focus:border-[color:var(--t-600)] focus:font-bold"
+      >
+        {tx.skip}
+      </a>
 
-      {/* Brand panel: no site header or footer on the sign-in screen */}
-      <aside className="login-panel text-white px-6 py-8 sm:px-12 sm:py-12 lg:w-[44%] lg:max-w-[720px] lg:min-h-dvh lg:sticky lg:top-0 lg:self-start flex flex-col justify-between gap-10">
-        <a href="/" onClick={e => { e.preventDefault(); navigate('/'); }} className="inline-block self-start" aria-label="MediCred home">
-          <BrandLogo tone="onColor" size="lg" />
-        </a>
-        <div className="max-w-md space-y-6">
-          <p className="font-display font-black text-3xl sm:text-4xl lg:text-4xl leading-[1.08] tracking-tight">{tx.panelHeadline}</p>
-          <p className="text-base sm:text-lg leading-relaxed text-[color:var(--t-50)]">{tx.panelLead}</p>
-          <ul className="space-y-4">
-            {tx.panelPoints.map((pt, i) => {
-              const PointIcon = [ShieldCheck, Clock, Lock][i] ?? ShieldCheck;
-              return (
-                <li key={pt.title} className="flex gap-3.5 items-start">
-                  <PointIcon className="h-5 w-5 shrink-0 mt-0.5 text-emerald-300" aria-hidden="true" />
-                  <span className="text-sm sm:text-base leading-snug"><b className="font-extrabold">{pt.title}</b><br /><span className="text-[color:var(--t-50)]">{pt.body}</span></span>
-                </li>
-              );
-            })}
-          </ul>
+      {/* Left Clinical Editorial Photography Panel (Role-Adaptive) */}
+      <aside className="relative overflow-hidden bg-[color:var(--t-900)] text-white px-6 py-8 sm:px-10 sm:py-10 lg:w-[47%] lg:max-w-[680px] lg:min-h-dvh lg:sticky lg:top-0 lg:self-start flex flex-col justify-between gap-10">
+        {/* Adaptive Background Photo */}
+        <div
+          className="absolute inset-0 bg-cover bg-center transition-all duration-500"
+          style={{ backgroundImage: `url('${ROLE_BG[role]}')` }}
+          aria-hidden="true"
+        />
+        {/* Clinical Editorial Scrim for >=10:1 White Text Contrast */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, color-mix(in srgb, var(--t-900) 78%, #041318) 0%, color-mix(in srgb, var(--t-900) 30%, transparent) 44%, color-mix(in srgb, var(--t-900) 92%, #041318) 100%)',
+          }}
+          aria-hidden="true"
+        />
+
+        {/* Top Brand + Network Status */}
+        <div className="relative z-10 flex items-center justify-between gap-4">
+          <a
+            href="/"
+            onClick={e => {
+              e.preventDefault();
+              navigate('/');
+            }}
+            className="inline-block"
+            aria-label="MediCred home"
+          >
+            <BrandLogo tone="onColor" size="lg" />
+          </a>
+          <span className="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/55 border border-white/20 text-xs font-semibold text-white">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+            {tx.verifiedNetworkChip}
+          </span>
         </div>
-        <p className="text-sm text-[color:var(--t-50)]">{tx.panelFoot}</p>
+
+        {/* Bottom Editorial Story + Floating Statutory Credentialing Card */}
+        <div className="relative z-10 space-y-5">
+          <div className="max-w-md space-y-2.5">
+            <p className="font-display font-bold text-3xl sm:text-4xl leading-[1.12] tracking-tight text-white">
+              {roleCopy.heroTitle}
+            </p>
+            <p className="text-sm sm:text-base leading-relaxed text-slate-100/95">
+              {roleCopy.heroSub}
+            </p>
+          </div>
+
+          <div className="bg-white/95 text-slate-900 rounded-none p-5 shadow-xl border border-white">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-slate-900">{tx.credCardTitle}</p>
+                <p className="text-xs text-slate-600 mt-0.5 leading-snug">{tx.credCardSub}</p>
+              </div>
+              <span className="shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                PDPA 2010
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-3 mt-4 pt-3.5 border-t border-slate-200">
+              {tx.credMetrics.map(m => (
+                <div key={m.val}>
+                  <p className="text-sm font-bold text-[color:var(--t-800)]">{m.val}</p>
+                  <p className="text-xs text-slate-600 mt-0.5">{m.lbl}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </aside>
 
-      <main id="main-content" className="flex-1 min-w-0 px-4 sm:px-6 lg:px-[4%] py-6 lg:py-10 flex flex-col">
-        <div className={`w-full ${registering ? 'max-w-5xl' : 'max-w-3xl'} space-y-5 my-auto mx-auto`}>
+      {/* Right Pure-White Authentication Workspace */}
+      <main id="main-content" className="flex-1 min-w-0 bg-white px-6 sm:px-10 lg:px-14 py-6 lg:py-8 flex flex-col justify-between gap-6">
+        {/* Top Utility Navigation */}
         <div className="flex items-center justify-between gap-3">
-          <a href="/" onClick={e => { e.preventDefault(); navigate('/'); }} className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-bold text-[color:var(--t-700)] hover:underline">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {tx.backHome}
+          <a
+            href="/"
+            onClick={e => {
+              e.preventDefault();
+              navigate('/');
+            }}
+            className="inline-flex items-center gap-1.5 min-h-[40px] text-xs sm:text-sm font-semibold text-slate-600 hover:text-[color:var(--t-700)] transition-colors"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {tx.backHome}
           </a>
           <LocaleSwitcher />
         </div>
 
-        <div>
-          <h1 className="font-display font-black text-2xl sm:text-3xl tracking-tight text-[color:var(--ink)]">{registering ? tx.createTitle : tx.signInTitle}</h1>
-          <p className="text-sm sm:text-base text-slate-700 font-medium mt-1">{tx.subtitle}</p>
-        </div>
-
-        <div>
-          <p className="text-xs font-extrabold uppercase tracking-widest text-[color:var(--t-700)] mb-2.5" id="role-label">{tx.yourRole}</p>
-          <div role="group" aria-labelledby="role-label" className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {ROLE_KEYS.map(key => {
-              const active = role === key;
-              const Icon = ROLE_ICONS[key];
-              const r = tx.roles[key];
-              return (
-                <button key={key} type="button" onClick={() => pickRole(key)} aria-pressed={active}
-                  className={`px-3 py-3 min-h-[64px] transition-colors cursor-pointer flex items-start text-left gap-2.5 border ${active ? 'bg-[color:var(--t-100)] border-2 border-[color:var(--t-700)] text-[color:var(--ink)]' : 'bg-white border-[color:var(--t-200)] text-[color:var(--ink)] hover:border-[color:var(--t-600)]'}`}>
-                  <Icon className={`h-4 w-4 shrink-0 mt-0.5 ${active ? 'text-[color:var(--t-700)]' : 'text-[color:var(--t-600)]'}`} aria-hidden="true" />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-extrabold leading-tight">{r.label}</span>
-                    <span className="hidden sm:block text-xs mt-0.5 leading-snug text-slate-600">{r.desc}</span>
-                  </span>
-                </button>
-              );
-            })}
+        {/* Focal Sign-In or Registration Container */}
+        <div className={`w-full ${registering ? 'max-w-4xl' : 'max-w-md'} mx-auto my-auto space-y-5`}>
+          <div>
+            <h1 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-900">
+              {registering ? tx.createTitle : tx.signInTitle}
+            </h1>
+            <p className="text-sm text-slate-600 mt-1">{tx.subtitle}</p>
           </div>
-        </div>
 
-          <div className="p-4 sm:p-6 min-w-0 bg-white panel-edge">
-            {role === 'patient' && (
-              <div className="mb-5 pb-4 border-b border-[color:var(--t-100)] flex flex-wrap items-center gap-2">
-                {tx.patientTrustBadges.map((b, i) => (
-                  <span key={b} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[color:var(--t-50)] border border-[color:var(--t-200)] text-xs font-bold text-[color:var(--ink)]">
-                    {i === 1 ? <Globe className="h-3.5 w-3.5 text-[color:var(--t-600)]" /> : <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />}
-                    {b}
-                  </span>
-                ))}
+          {/* 2-Tier Commercial Audience Switcher (or Board Admin Banner) */}
+          {role === 'admin' ? (
+            <div className="p-3.5 bg-slate-50 border border-slate-300 rounded-lg flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                <Building className="h-4 w-4 text-[color:var(--t-700)] shrink-0" aria-hidden="true" />
+                <span>{tx.adminBanner}</span>
               </div>
-            )}
+              <button
+                type="button"
+                onClick={() => pickRole('patient')}
+                className="text-xs font-bold text-[color:var(--t-700)] hover:underline cursor-pointer bg-transparent border-0 p-0"
+              >
+                {tx.switchToStandard}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {/* Tier 1: Patient vs. Healthcare Provider */}
+              <div
+                role="tablist"
+                aria-label="Account category"
+                className="grid grid-cols-2 p-1 rounded-lg bg-[color:var(--ws-canvas)] border border-slate-300/80"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={role === 'patient'}
+                  onClick={() => pickRole('patient')}
+                  className={`h-9 rounded-md text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                    role === 'patient'
+                      ? 'bg-white text-[color:var(--t-800)] shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 bg-transparent'
+                  }`}
+                >
+                  <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+                  {tx.patientSegment}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isProviderRole}
+                  onClick={() => pickRole(isProviderRole ? role : 'practitioner')}
+                  className={`h-9 rounded-md text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                    isProviderRole
+                      ? 'bg-white text-[color:var(--t-800)] shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 bg-transparent'
+                  }`}
+                >
+                  <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  {tx.providerSegment}
+                </button>
+              </div>
 
-            <AnimatePresence mode="wait">
-              {registering && role === 'patient' ? (
-                <motion.div key="register" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}>
-                  <PatientRegistrationForm onRegisterSuccess={(user, patient) => onLoginSuccess(user as SessionUser, patient)} onCancel={() => setRegistering(false)} />
-                </motion.div>
-              ) : registering && role === 'practitioner' ? (
-                <motion.div key="register-practitioner" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}>
-                  <PractitionerSignUp onSuccess={user => onLoginSuccess(user as SessionUser)} onCancel={() => setRegistering(false)} />
-                </motion.div>
-              ) : (
-                <motion.div key={`login-${role}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}>
-                  <h2 className="font-display font-black text-xl sm:text-2xl tracking-tight text-[color:var(--ink)]">{tx.signInAs(roleCopy.who)}</h2>
-                  <p className="text-sm text-slate-700 mt-1">{tx.enterCreds}</p>
-
-                  <form onSubmit={submit} className="space-y-5 mt-6">
-                    {error && (
-                      <div role="alert" className="bg-[color:var(--t-100)] border border-[color:var(--t-200)] text-[color:var(--t-800)] p-4 flex gap-3 text-xs font-bold">
-                        <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-                        <span>{error}</span>
-                      </div>
-                    )}
-                    <div className="space-y-2">
-                      <label htmlFor="login-email" className="text-xs font-extrabold uppercase tracking-wider text-slate-700 block">{tx.emailLabel}</label>
-                      <input id="login-email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-                        enterKeyHint="next" placeholder="name@example.com" value={email} onChange={e => setEmail(e.target.value)} className={inputCls} required />
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="login-password" className="text-xs font-extrabold uppercase tracking-wider text-slate-700 block">{tx.passwordLabel}</label>
-                      <input id="login-password" type="password" autoComplete="current-password" enterKeyHint="go" placeholder="••••••••"
-                        value={password} onChange={e => setPassword(e.target.value)} className={inputCls} required />
-                    </div>
-                    {role !== 'admin' && (
-                      <p className="-mt-2"><a href="/forgot-password" onClick={e => { e.preventDefault(); navigate('/forgot-password'); }} className="inline-block py-2 text-xs font-bold text-[color:var(--t-700)] hover:underline">{tx.forgotPassword}</a></p>
-                    )}
-                    {needsCode && (
-                      <div className="space-y-2">
-                        <label htmlFor="login-code" className="text-xs font-extrabold uppercase tracking-wider text-slate-700 block">{tx.authCodeLabel}</label>
-                        <input id="login-code" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" value={code} autoFocus required
-                          onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} className={`${inputCls} font-mono tracking-widest`} />
-                      </div>
-                    )}
-                    <button type="submit" disabled={loading}
-                      className="w-full h-12 min-h-[48px] text-sm font-extrabold transition-all cursor-pointer flex justify-center items-center gap-2 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white shadow-xs disabled:opacity-70 border border-[color:var(--t-700)]">
-                      {loading ? (<><RefreshCw className="h-5 w-5 animate-spin" aria-hidden="true" />{tx.signingIn}</>) : (<>{tx.signInTo(roleCopy.portal)}<ArrowRight className="h-5 w-5" aria-hidden="true" /></>)}
-                    </button>
-                  </form>
-
-                  {role === 'pharmacy' && <p className="pt-6 text-center text-sm text-slate-700">{tx.pharmacyNote}</p>}
-                  {role === 'facility' && <p className="pt-6 text-center text-sm text-slate-700">{tx.facilityNote}</p>}
-                  {(role === 'patient' || role === 'practitioner') && (
-                    <p className="pt-6 text-center text-sm text-slate-700">
-                      {tx.needAccount}{' '}
-                      <button type="button" onClick={() => setRegistering(true)} className="inline-block py-2 text-[color:var(--t-700)] hover:underline font-extrabold cursor-pointer">
-                        {role === 'patient' ? tx.registerPatient : tx.registerPractitioner}
+              {/* Tier 2: 4 Provider Sub-Pills when Healthcare Provider is active */}
+              {isProviderRole && (
+                <div role="group" aria-label="Provider workspace" className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  {PROVIDER_ROLES.map(key => {
+                    const active = role === key;
+                    const Icon = ROLE_ICONS[key];
+                    const r = tx.roles[key];
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => pickRole(key)}
+                        aria-pressed={active}
+                        className={`h-9 px-2.5 rounded-md text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 border ${
+                          active
+                            ? 'bg-[color:var(--t-600)] border-[color:var(--t-700)] text-white shadow-xs'
+                            : 'bg-white border-slate-300 text-slate-700 hover:border-[color:var(--t-600)] hover:text-slate-900'
+                        }`}
+                      >
+                        <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : 'text-[color:var(--t-700)]'}`} aria-hidden="true" />
+                        <span className="truncate">{r.shortLabel}</span>
                       </button>
-                    </p>
-                  )}
+                    );
+                  })}
+                </div>
+              )}
 
-                  {/* Demo mode only: the server sends these accounts only when demo mode is on, never in production */}
-                  {demoForRole && (
-                    <div className="mt-6 p-3.5 bg-[color:var(--t-50)] border border-dashed border-[color:var(--t-200)] flex flex-wrap items-center justify-between gap-3 text-xs">
-                      <div className="min-w-0">
-                        <span className="font-extrabold uppercase tracking-wider text-xs text-[color:var(--t-700)] block">Demo mode: {demoForRole.label}</span>
-                        <span className="font-mono text-slate-800 break-all">{demoForRole.email} / {demoForRole.password}</span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button type="button" onClick={() => { setEmail(demoForRole.email); setPassword(demoForRole.password); setError(''); }}
-                          className="px-3 min-h-[40px] bg-white border border-[color:var(--t-200)] hover:bg-[color:var(--t-100)] text-[color:var(--ink)] font-bold cursor-pointer">{tx.fillForm}</button>
-                        <button type="button" onClick={() => demoSignIn(role)} disabled={loading}
-                          className="px-3 min-h-[40px] bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white font-extrabold cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"><Zap className="h-3.5 w-3.5" aria-hidden="true" />{tx.oneClickDemo}</button>
-                      </div>
+              {/* Patient Identity Trust Pills when Patient is active */}
+              {role === 'patient' && !registering && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {tx.patientTrustBadges.map((b, i) => (
+                    <span
+                      key={b}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700"
+                    >
+                      {i === 1 ? (
+                        <Globe className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
+                      ) : (
+                        <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                      )}
+                      {b}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* Concise 1-line Provider Scope Caption */}
+              {isProviderRole && !registering && (
+                <p className="text-xs text-slate-600 flex items-center gap-1.5">
+                  <ActiveRoleIcon className="h-3.5 w-3.5 text-[color:var(--t-700)] shrink-0" aria-hidden="true" />
+                  <span className="font-bold text-slate-800">{roleCopy.portal}:</span>
+                  <span>{roleCopy.desc}</span>
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Form or Registration Flow */}
+          <AnimatePresence mode="wait">
+            {registering && role === 'patient' ? (
+              <motion.div
+                key="register"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.16 }}
+                className="p-5 bg-slate-50/60 border border-slate-200 rounded-xl"
+              >
+                <PatientRegistrationForm
+                  onRegisterSuccess={(user, patient) => onLoginSuccess(user as SessionUser, patient)}
+                  onCancel={() => setRegistering(false)}
+                />
+              </motion.div>
+            ) : registering && role === 'practitioner' ? (
+              <motion.div
+                key="register-practitioner"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.16 }}
+                className="p-5 bg-slate-50/60 border border-slate-200 rounded-xl"
+              >
+                <PractitionerSignUp
+                  onSuccess={user => onLoginSuccess(user as SessionUser)}
+                  onCancel={() => setRegistering(false)}
+                />
+              </motion.div>
+            ) : (
+              <motion.div
+                key={`login-${role}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.16 }}
+                className="space-y-5"
+              >
+                <form onSubmit={submit} className="space-y-4">
+                  {error && (
+                    <div
+                      role="alert"
+                      className="bg-red-50 border border-red-300 text-red-900 rounded-md px-3.5 py-3 flex items-start gap-2.5 text-xs font-semibold"
+                    >
+                      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-700" aria-hidden="true" />
+                      <span>{error}</span>
                     </div>
                   )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="login-email" className="text-xs font-bold text-slate-700 block">
+                      {tx.emailLabel}
+                    </label>
+                    <input
+                      id="login-email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      enterKeyHint="next"
+                      placeholder="name@clinic.com.my"
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
+                      className={inputCls}
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="login-password" className="text-xs font-bold text-slate-700 block">
+                        {tx.passwordLabel}
+                      </label>
+                      {role !== 'admin' && (
+                        <a
+                          href="/forgot-password"
+                          onClick={e => {
+                            e.preventDefault();
+                            navigate('/forgot-password');
+                          }}
+                          className="text-xs font-semibold text-[color:var(--t-700)] hover:underline"
+                        >
+                          {tx.forgotPassword}
+                        </a>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        id="login-password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete="current-password"
+                        enterKeyHint="go"
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={e => setPassword(e.target.value)}
+                        className={`${inputCls} pr-11`}
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(s => !s)}
+                        aria-label={showPassword ? tx.hidePassword : tx.showPassword}
+                        aria-pressed={showPassword}
+                        className="absolute right-0 top-0 h-10 w-10 flex items-center justify-center text-slate-500 hover:text-slate-800 cursor-pointer bg-transparent border-0"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {needsCode && (
+                    <div className="space-y-1.5">
+                      <label htmlFor="login-code" className="text-xs font-bold text-slate-700 block">
+                        {tx.authCodeLabel}
+                      </label>
+                      <input
+                        id="login-code"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        placeholder="6-digit code"
+                        value={code}
+                        autoFocus
+                        required
+                        onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        className={`${inputCls} font-mono tracking-widest`}
+                      />
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-10 rounded-md text-sm font-bold transition-colors cursor-pointer flex justify-center items-center gap-2 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white shadow-xs disabled:opacity-70 border border-[color:var(--t-700)]"
+                  >
+                    {loading ? (
+                      <>
+                        <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        {tx.signingIn}
+                      </>
+                    ) : (
+                      <>
+                        {tx.signInTo(roleCopy.portal)}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </>
+                    )}
+                  </button>
+                </form>
+
+                {/* Onboarding / Registration Row */}
+                {role === 'pharmacy' && (
+                  <div className="pt-4 border-t border-slate-200 flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
+                    <Info className="h-4 w-4 shrink-0 text-[color:var(--t-700)] mt-0.5" aria-hidden="true" />
+                    <p>{tx.pharmacyNote}</p>
+                  </div>
+                )}
+                {role === 'facility' && (
+                  <div className="pt-4 border-t border-slate-200 flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
+                    <Info className="h-4 w-4 shrink-0 text-[color:var(--t-700)] mt-0.5" aria-hidden="true" />
+                    <p>{tx.facilityNote}</p>
+                  </div>
+                )}
+                {(role === 'patient' || role === 'practitioner') && (
+                  <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <span>{tx.needAccount}</span>
+                    <button
+                      type="button"
+                      onClick={() => setRegistering(true)}
+                      className="text-[color:var(--t-700)] hover:underline font-bold cursor-pointer bg-transparent border-0 p-0"
+                    >
+                      {role === 'patient' ? tx.registerPatient : tx.registerPractitioner}
+                    </button>
+                  </div>
+                )}
+
+                {/* Understated Sandbox Bar (only when server enables demo mode, never in production) */}
+                {demoForRole && (
+                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                    <div className="min-w-0">
+                      <span className="font-bold text-slate-800 block">
+                        {tx.demoLabel}: <span className="text-[color:var(--t-700)]">{demoForRole.label}</span>
+                      </span>
+                      <span className="font-mono text-slate-600 break-all">
+                        {demoForRole.email} · {demoForRole.password}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail(demoForRole.email);
+                          setPassword(demoForRole.password);
+                          setError('');
+                        }}
+                        className="px-2.5 h-10 rounded-md bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-semibold cursor-pointer"
+                      >
+                        {tx.fillForm}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => demoSignIn(role)}
+                        disabled={loading}
+                        className="px-2.5 h-10 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+                      >
+                        <Zap className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                        {tx.oneClickDemo}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Institutional Bottom Footer Row with Board Admin Access */}
+        <div className="pt-4 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>{tx.securityFoot}</span>
+          {role !== 'admin' ? (
+            <button
+              type="button"
+              onClick={() => pickRole('admin')}
+              className="font-semibold text-slate-600 hover:text-[color:var(--t-700)] hover:underline cursor-pointer bg-transparent border-0 p-0 inline-flex items-center gap-1"
+            >
+              {tx.adminSignInLink}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => pickRole('patient')}
+              className="font-semibold text-[color:var(--t-700)] hover:underline cursor-pointer bg-transparent border-0 p-0 inline-flex items-center gap-1"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              {tx.switchToStandard}
+            </button>
+          )}
         </div>
       </main>
     </div>

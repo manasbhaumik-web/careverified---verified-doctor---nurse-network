@@ -1,6 +1,6 @@
-import { Calendar, Users, FileText, Tag, Building2 } from 'lucide-react';
+import { Calendar, Users, FileText, Tag, Building2, LayoutDashboard } from 'lucide-react';
 
-export type FacilityTab = 'shifts' | 'locums' | 'cases' | 'packages' | 'profile';
+export type FacilityTab = 'overview' | 'shifts' | 'locums' | 'cases' | 'packages' | 'profile';
 export type FacilityTabGroup = 'staffing' | 'care' | 'profile';
 
 export const FACILITY_GROUPS: Record<FacilityTabGroup, {
@@ -11,9 +11,10 @@ export const FACILITY_GROUPS: Record<FacilityTabGroup, {
 }> = {
   staffing: {
     name: 'Staffing & Shifts',
-    summary: 'Post shift vacancies, review applicants, and manage verified locum clinicians.',
-    defaultTab: 'shifts',
+    summary: 'Facility overview, shift vacancies, applicants, and verified locum clinicians.',
+    defaultTab: 'overview',
     tabs: [
+      { id: 'overview', label: 'Overview', description: 'Live shift vacancies, patient referrals, packages & compliance', icon: LayoutDashboard },
       { id: 'shifts', label: 'Shift Vacancies', description: 'Post open shifts & review clinician applications', icon: Calendar },
       { id: 'locums', label: 'Locum Directory', description: 'Search verified MMC/LJM clinicians for coverage', icon: Users },
     ],

@@ -148,9 +148,9 @@ export default function SecureMessenger({ currentUserId, embedded = false }: { c
         <aside aria-label={tx('Conversations')} className={`${mobileThread ? 'hidden lg:flex' : 'flex'} border-b lg:border-b-0 lg:border-r border-[color:var(--t-200)] flex-col min-h-0 lg:max-h-none bg-white`}>
           <div className="p-3 border-b border-[color:var(--t-200)]">
             <label htmlFor="mailbox-search" className="sr-only">{tx('Search conversations')}</label>
-            <div className="flex items-center gap-2 border border-[color:var(--t-200)] bg-[color:var(--t-bg)] px-3.5 h-12 focus-within:border-[color:var(--t-600)] transition-colors">
-              <Search className="h-4 w-4 text-slate-500 shrink-0" />
-              <input id="mailbox-search" placeholder={tx('Search care team…')} value={search} onChange={e => setSearch(e.target.value)} className="flex-1 min-w-0 bg-transparent text-xs text-[color:var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 placeholder-slate-500" />
+            <div className="relative">
+              <Search className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <input id="mailbox-search" placeholder={tx('Search care team…')} value={search} onChange={e => setSearch(e.target.value)} className="w-full pl-10 pr-3.5 h-10 bg-white border border-slate-300 text-xs text-[color:var(--ink)] outline-none focus:border-[color:var(--t-600)] focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 placeholder-slate-500 transition-colors" />
             </div>
           </div>
           <ul className="flex-1 overflow-y-auto divide-y divide-[color:var(--t-100)]">

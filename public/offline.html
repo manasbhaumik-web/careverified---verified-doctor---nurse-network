@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0A7A63" />
+    <title>Offline — MediCred</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #E4EBF2;
+        color: #0F172A;
+        font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 460px;
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-top: 3px solid #0A7A63;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 18px 22px;
+        background: #F8FAFC;
+        border-bottom: 1px solid #E2E8F0;
+      }
+      .head h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+      .head p { font-size: 12px; color: #475569; margin-top: 2px; }
+      .body { padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+      .msg { font-size: 13px; line-height: 1.55; color: #334155; }
+      .alert {
+        background: #FEF2F2;
+        border: 1px solid #FECACA;
+        border-left: 3px solid #DC2626;
+        padding: 12px 14px;
+        font-size: 12px;
+        line-height: 1.5;
+        color: #7F1D1D;
+        font-weight: 600;
+      }
+      .btn {
+        height: 40px;
+        padding: 0 18px;
+        background: #0A7A63;
+        color: #FFFFFF;
+        border: 1px solid #0A6350;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      .btn:hover { background: #0A6350; }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <div class="head">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="38" height="38" fill="none" aria-hidden="true">
+          <path d="M24 3 40 9v13c0 10-7 18-16 23C15 40 8 32 8 22V9z" fill="#0A7A63" />
+          <path d="M13 26h5.5l3-9.5 5 15.5 3.5-10 1.5 4H35" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="36" cy="38" r="8" fill="#10B981" stroke="#FFFFFF" stroke-width="2.5" />
+          <path d="m32.5 38 2.5 2.5 4.5-5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div>
+          <h1>You are currently offline</h1>
+          <p>MediCred Verified Medical Network</p>
+        </div>
+      </div>
+      <div class="body">
+        <p class="msg">
+          Your device lost internet connectivity. For your clinical privacy and safety, live health records, prescriptions, and video consultations require an active encrypted connection.
+        </p>
+        <div class="alert">
+          Medical Emergency: Call 999 or 112 immediately, or proceed to the nearest hospital emergency department.
+        </div>
+        <button type="button" class="btn" onclick="window.location.reload()">
+          Retry Connection
+        </button>
+      </div>
+    </main>
+  </body>
+</html>

@@ -35,12 +35,12 @@ function Standing({ p }: { p: Pro }) {
   const isDoc = p.role === UserRole.DOCTOR;
   const verified = p.verificationStatus === VerificationStatus.VERIFIED;
   return verified ? (
-    <span className="inline-flex items-center gap-1 tag-pill font-bold uppercase px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200">
-      <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600" aria-hidden="true" />
-      {isDoc ? tx('MMC Verified') : tx('LJM Verified')}
+    <span className={`app-badge ${isDoc ? 'badge-brand' : 'badge-success'}`}>
+      <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+      {isDoc ? tx('MMC Registered Specialist') : tx('LJM Certified Nurse')}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 tag-pill font-bold uppercase px-2 py-0.5 bg-amber-50 text-amber-900 border border-amber-300">
+    <span className="app-badge badge-warning">
       <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
       {tx('Pending Verification')}
     </span>
@@ -149,7 +149,7 @@ export default function SavedTab({
       )}
 
       {/* Unified Single-Row h-11 Filter Control Bar */}
-      <section aria-label={tx('Filter care team')} className="bg-white border border-[color:var(--t-200)] rounded-none p-4 shadow-2xs space-y-3">
+      <section aria-label={tx('Filter care team')} className="bg-white border border-slate-200/90 rounded-none p-4 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           {/* Search Input */}
           <div className="relative flex-[999_1_300px] min-w-[min(100%,300px)]">
@@ -238,35 +238,54 @@ export default function SavedTab({
 
       {/* 1. Doctors and nurses the patient has already seen */}
       {filteredCareTeam.length > 0 && (
-        <section aria-labelledby="care-team-seen" className="space-y-3">
-          <div className="flex items-center justify-between">
+        <section aria-labelledby="care-team-seen" className="space-y-4">
+          <div className="section-header">
             <div>
-              <h3 id="care-team-seen" className="font-display font-black text-base text-[color:var(--ink)]">{tx('Doctors & Nurses You Have Seen')}</h3>
-              <p className="text-xs text-slate-600">{tx('Book a follow-up consultation or send a direct clinical message.')}</p>
+              <h3 id="care-team-seen" className="section-header-title">
+                <Stethoscope className="h-5 w-5 text-[color:var(--t-600)]" aria-hidden="true" />
+                {tx('Doctors & Nurses You Have Seen')}
+              </h3>
+              <p className="section-header-subtitle">{tx('Book a follow-up consultation or send a direct clinical message.')}</p>
             </div>
-            <span className="tag-pill font-bold uppercase px-2 py-0.5 bg-[color:var(--t-50)] text-[color:var(--t-700)] border border-[color:var(--t-200)]">
+            <span className="app-badge badge-brand">
               {tx('{n} Seen', { n: filteredCareTeam.length })}
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredCareTeam.map(p => (
-              <article key={p.id} className="bg-white border-t-2 border-t-[color:var(--t-600)] border-x border-b border-[color:var(--t-200)] p-4 shadow-2xs flex flex-col justify-between gap-3">
-                <div className="flex gap-3 items-start min-w-0">
-                  <UserAvatar src={p.avatar} role={p.role === UserRole.DOCTOR ? 'doctor' : 'nurse'} alt={p.name} className="h-12 w-12 rounded-full object-cover border border-[color:var(--t-200)] shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <Standing p={p} />
-                      {p.rating > 0 && (
-                        <span className="shrink-0 inline-flex items-center gap-0.5 text-2xs font-mono font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5">
-                          <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-500" /> {p.rating.toFixed(1)}
-                        </span>
-                      )}
+              <article key={p.id} className="app-card-interactive app-card-equal p-5">
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-14 h-14 rounded-full overflow-hidden bg-[color:var(--t-100)] border-2 border-[color:var(--t-200)] shrink-0">
+                      <UserAvatar src={p.avatar} role={p.role === UserRole.DOCTOR ? 'doctor' : 'nurse'} alt={p.name} className="w-full h-full object-cover" />
                     </div>
-                    <h4 className="font-display font-extrabold text-sm text-[color:var(--ink)] leading-snug truncate mt-1">{p.name}</h4>
-                    <p className="text-xs text-[color:var(--t-700)] font-bold truncate">{tx(p.specialization)}</p>
+                    <div className="min-w-0 flex-1">
+                      <Standing p={p} />
+                      <h4 className="font-display font-bold text-sm text-slate-900 leading-tight mt-1 truncate" title={p.name}>{p.name}</h4>
+                      <p className="text-xs font-semibold text-[color:var(--t-700)] mt-0.5 truncate">{tx(p.specialization)}</p>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed min-h-[2rem]">
+                    {p.bio || tx('Verified clinical practitioner providing continuity of care and follow-up consultations.')}
+                  </p>
+
+                  <div className="app-info-box space-y-1.5">
+                    <div className="flex justify-between text-slate-600">
+                      <span>{tx('Experience:')}</span>
+                      <span className="font-semibold text-slate-900">{tx('{n} Years', { n: p.experienceYears })}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>{tx('Registration:')}</span>
+                      <span className="font-mono text-slate-900">{p.licenseNumber}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-600 gap-2">
+                      <span className="shrink-0">{tx('Practice:')}</span>
+                      <span className="font-semibold text-slate-900 truncate text-right">{p.practiceAddress || tx(p.city)}</span>
+                    </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-[color:var(--t-100)] mt-auto">
+                <div className="app-card-footer mt-4">
                   <button
                     type="button"
                     onClick={() => message(p.id)}

@@ -141,7 +141,7 @@ export default function DeliveryActionModal({
                   ? 'bg-sky-50 border-sky-200 text-sky-800'
                   : status === 'delivered'
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                  : 'bg-rose-50 border-rose-200 text-rose-800'
+                  : 'bg-red-50 border-red-300 text-red-900'
               }`}
             >
               {status === 'arranged' && <Truck className="h-5 w-5" />}
@@ -174,7 +174,7 @@ export default function DeliveryActionModal({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div role="alert" className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-xs font-bold rounded-none">
+            <div role="alert" className="p-3 bg-red-50 border border-red-300 text-red-900 text-xs font-bold rounded-none">
               {error}
             </div>
           )}

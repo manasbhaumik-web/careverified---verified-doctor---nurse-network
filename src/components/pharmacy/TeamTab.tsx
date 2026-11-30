@@ -57,8 +57,8 @@ export default function TeamTab() {
                     {!m.active && <span className="tag-pill font-black uppercase tracking-wider text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-none">{tx('Disabled')}</span>}
                   </p>
                   <p className="text-xs font-semibold text-slate-600 [overflow-wrap:anywhere] mt-0.5">{m.email} · added {fmtDate(m.createdAt)}</p>
-                  <p className="text-xs mt-1 flex flex-wrap gap-x-3">
-                    <span className={m.twoFactor ? 'text-emerald-800 font-bold inline-flex items-center gap-1' : 'text-slate-500 font-semibold'}>{m.twoFactor && <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />}Two-factor {m.twoFactor ? tx('Active') : tx('Disabled')}</span>
+                  <p className="text-xs mt-1 flex flex-wrap gap-x-3 gap-y-1 items-center">
+                    <span className={m.twoFactor ? 'text-emerald-800 font-bold inline-flex items-center gap-1' : 'text-amber-800 font-bold bg-amber-50 border border-amber-200 px-1.5 py-0.5'}>{m.twoFactor && <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />}Two-factor {m.twoFactor ? tx('Active') : tx('Disabled')}</span>
                     {m.mustChangePassword && <span className="text-amber-800 font-bold bg-amber-50 border border-amber-200 px-1.5 py-0.5">{tx('Temporary password pending change')}</span>}
                   </p>
                 </div>
@@ -66,7 +66,7 @@ export default function TeamTab() {
                   <div className="flex flex-wrap items-center gap-2">
                     {confirmResetId === m.id ? (
                       <>
-                        <span className="text-2xs font-bold text-rose-800">{tx('Reset password & 2FA?')}</span>
+                        <span className="text-2xs font-bold text-red-800">{tx('Reset password & 2FA?')}</span>
                         <button type="button" onClick={() => reset(m)} className={btnDanger}>{tx('Confirm Reset')}</button>
                         <button type="button" onClick={() => setConfirmResetId(null)} className={btnPlain}>{tx('Cancel')}</button>
                       </>
@@ -92,7 +92,7 @@ export default function TeamTab() {
         <label className="block"><span className={fieldLabel}>{tx('Staff Full Name')}</span><input value={name} onChange={e => setName(e.target.value)} required maxLength={100} className="h-10 w-full border border-slate-300 rounded-none px-3 bg-white text-xs font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 focus:border-[color:var(--t-600)] transition-colors" /></label>
         <label className="block"><span className={fieldLabel}>{tx('Staff Email Address')}</span><input type="email" value={email} onChange={e => setEmail(e.target.value)} required className="h-10 w-full border border-slate-300 rounded-none px-3 bg-white text-xs font-semibold text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 focus:border-[color:var(--t-600)] transition-colors" /></label>
         <button type="submit" className={bannerPrimaryBtn}>{tx('Issue Staff Credentials')}</button>
-        {msg && <p role="status" className={`text-xs font-bold p-3 border rounded-none ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-300' : 'text-rose-900 bg-rose-50 border-rose-300'}`}>{msg.text}</p>}
+        {msg && <p role="status" className={`text-xs font-bold p-3 border rounded-none ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-300' : 'text-red-900 bg-red-50 border-red-300'}`}>{msg.text}</p>}
         {issued && (
           <div role="status" className="text-xs bg-amber-50 border border-amber-300 rounded-none p-4 font-semibold [overflow-wrap:anywhere] space-y-2">
             <p className="font-black uppercase tracking-wider text-amber-900">One-Time Temporary Credentials for {issued.who}</p>

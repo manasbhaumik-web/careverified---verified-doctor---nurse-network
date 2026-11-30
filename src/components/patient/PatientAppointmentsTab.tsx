@@ -154,9 +154,9 @@ export default function PatientAppointmentsTab({
               <button
                 type="button"
                 onClick={onFindDoctors}
-                className="px-3.5 py-2 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5 rounded-none"
+                className="btn btn-sm btn-secondary shadow-2xs inline-flex items-center gap-1.5"
               >
-                <Calendar className="h-3.5 w-3.5" />
+                <Calendar className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
                 <span>{tx('Book a Doctor')}</span>
               </button>
             )}
@@ -227,7 +227,7 @@ export default function PatientAppointmentsTab({
       {/* 3. COMPACT 4-CELL OVERVIEW RIBBON (Next Visit · Latest Vitals · Online Care · Quick Tools) */}
       <section
         aria-label={tx('Visit summary and quick actions')}
-        className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-[color:var(--t-200)] rounded-none"
+        className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200/90 shadow-sm rounded-none"
       >
         <button
           type="button"
@@ -303,7 +303,7 @@ export default function PatientAppointmentsTab({
       </section>
 
       {/* 4. COMMAND BAR */}
-      <div className="bg-white border border-[color:var(--t-200)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 rounded-none shadow-2xs">
+      <div className="bg-white border border-slate-200/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3 rounded-none shadow-sm">
         <div className="relative flex-1 min-w-[240px] max-w-lg">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -389,13 +389,13 @@ export default function PatientAppointmentsTab({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* LEFT PANE: ENCOUNTER QUEUE (5 cols) */}
-          <div className="lg:col-span-5 bg-white border border-[color:var(--t-200)] rounded-none shadow-2xs overflow-hidden">
-            <div className="px-4 py-3 bg-[color:var(--t-bg)] border-b border-[color:var(--t-200)] flex items-center justify-between">
+          <div className="lg:col-span-5 bg-white border border-slate-200/90 rounded-none shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 bg-slate-50/85 border-b border-slate-200/80 flex items-center justify-between">
               <span className="text-xs font-mono font-black uppercase tracking-wider text-slate-700 flex items-center gap-2">
                 <Calendar className="w-3.5 h-3.5 text-[color:var(--t-600)]" />
                 {tx('Your visits')}
               </span>
-              <span className="text-xs font-mono font-bold text-slate-600 bg-white border border-[color:var(--t-200)] px-2 py-0.5">
+              <span className="text-xs font-mono font-bold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 tabular-nums">
                 {filteredBookings.length}
               </span>
             </div>
@@ -459,11 +459,11 @@ export default function PatientAppointmentsTab({
           </div>
 
           {/* RIGHT PANE: LIVE ENCOUNTER INSPECTOR (7 cols) */}
-          <div className="lg:col-span-7 panel-elevated border-t-2 border-t-[color:var(--t-600)] rounded-none p-5 sm:p-6">
+          <div className="lg:col-span-7 bg-white border border-slate-200/90 shadow-sm rounded-none overflow-hidden">
             {selectedBooking && (
-              <div key={selectedBooking.id} className="space-y-5 animate-panel-in">
+              <div key={selectedBooking.id} className="animate-panel-in">
                 {/* Practitioner Header */}
-                <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[color:var(--t-100)]">
+                <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 bg-slate-50/85 border-b border-slate-200/80">
                   <div className="flex items-start gap-3.5 min-w-0">
                     <div className="w-12 h-12 shrink-0 bg-[color:var(--t-50)] border border-[color:var(--t-200)] overflow-hidden">
                       <UserAvatar
@@ -510,6 +510,7 @@ export default function PatientAppointmentsTab({
                 </div>
 
                 {/* 4-Step Encounter Progress Timeline */}
+                <div className="p-5 sm:p-6 space-y-5">
                 {!isCancelled && (() => {
                   const currentStep = isCompleted ? 4 : isPending ? 1 : 2;
                   const steps = [
@@ -703,6 +704,7 @@ export default function PatientAppointmentsTab({
                       {tx('Cancel Appointment')}
                     </button>
                   )}
+                </div>
                 </div>
               </div>
             )}

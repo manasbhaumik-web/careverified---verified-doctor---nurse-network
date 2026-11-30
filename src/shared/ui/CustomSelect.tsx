@@ -81,9 +81,9 @@ export function CustomSelect({
 
   const defaults = [
     !hasWidth ? 'w-full' : '',
-    !hasHeight ? 'h-11' : '',
-    !hasBg ? 'bg-[color:var(--t-bg)]' : '',
-    !hasBorder ? 'border border-[color:var(--t-200)]' : '',
+    !hasHeight ? 'h-10' : '',
+    !hasBg ? 'bg-white' : '',
+    !hasBorder ? 'border border-slate-300' : '',
     !hasTextSize ? 'text-xs' : '',
   ]
     .filter(Boolean)

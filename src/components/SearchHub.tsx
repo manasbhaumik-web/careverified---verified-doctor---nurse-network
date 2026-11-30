@@ -171,16 +171,16 @@ export default function SearchHub({
     <div className="space-y-6" id="search-hub-section">
       {/* Search row */}
       <section aria-label="Search" className="bg-white border border-[color:var(--t-200)] shadow-xs px-5 py-4 flex flex-wrap gap-3 items-center">
-        <label htmlFor="directory-search" className="sr-only">Search practitioners</label>
-        <div className="flex-[3_1_320px] flex items-center gap-2.5 border border-[color:var(--t-200)] bg-[color:var(--t-bg)] px-3.5 min-h-[48px] focus-within:border-[color:var(--t-600)]">
-          <Search className="h-4 w-4 text-slate-500 shrink-0" />
+        <div className="relative flex-[3_1_320px]">
+          <label htmlFor="directory-search" className="sr-only">Search practitioners</label>
+          <Search className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
           <input
             id="directory-search"
             type="text"
             placeholder="Search by name, specialty or treatment"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="flex-1 min-w-0 bg-transparent text-xs text-[color:var(--ink)] outline-none placeholder-slate-500"
+            className="w-full pl-10 pr-3.5 h-10 bg-white border border-slate-300 text-xs text-[color:var(--ink)] outline-none focus:border-[color:var(--t-600)] placeholder-slate-500 transition-colors"
           />
         </div>
         <label htmlFor="directory-sort" className="sr-only">Sort by</label>
@@ -188,7 +188,7 @@ export default function SearchHub({
           id="directory-sort"
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as any)}
-          className="form-select flex-[1_1_200px] h-12 border border-[color:var(--t-200)] bg-white px-3 text-xs font-semibold text-[color:var(--ink)] outline-none focus:border-[color:var(--t-600)] cursor-pointer"
+          className="form-select flex-[1_1_200px] h-10 border border-slate-300 bg-white px-3 text-xs font-semibold text-[color:var(--ink)] outline-none focus:border-[color:var(--t-600)] cursor-pointer"
         >
           <option value="rating">Sort: Highest rated</option>
           <option value="fee">Sort: Lowest fee</option>

@@ -20,13 +20,11 @@ import {
   UserCheck,
   Wallet,
 } from 'lucide-react';
-import DashboardHeader, {
+import {
   BannerBadge,
-  BannerIdentity,
-  BannerKpis,
-  BannerRow,
-  DashboardTab,
+  type DashboardTab,
 } from '../shared/ui/DashboardHeader';
+import WorkspaceOverviewHero from '../shared/ui/WorkspaceOverviewHero';
 import WorkspaceHeader from '../shared/ui/WorkspaceHeader';
 import { useTr } from '../locale';
 import type { Booking, DoctorProfile, JobPost, NurseProfile, Review } from '../types';
@@ -291,50 +289,96 @@ export default function CaregiverWorkspace({
 
   return (
     <div className="w-full space-y-0">
-      <DashboardHeader<CaregiverGroup>
-        fullWidth={true}
-        menuStyle="mega"
+      <WorkspaceOverviewHero<CaregiverGroup>
+        badgeText={tx('LJM Verified')}
+        extraBadges={
+          <span className="inline-flex items-center text-2xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 bg-[color:var(--t-50)] text-[color:var(--t-700)] border border-[color:var(--t-200)]">
+            {tx(practitionerTier)}
+          </span>
+        }
+        title={matchedNurse?.name || currentUser.name}
+        avatarUrl={currentUser.avatarUrl || matchedNurse?.avatarUrl || '/assets/nurse_female_malay.jpg'}
+        avatarRole="nurse"
+        subtitle={
+          <>
+            <span className="font-bold text-slate-900">
+              {matchedNurse?.specialization || tx('Home Care, Post-Op & Elderly Support')}
+            </span>
+            {matchedNurse?.licenseNumber && (
+              <>
+                <span className="text-slate-400">&bull;</span>
+                <span className="font-mono font-bold text-slate-700">{matchedNurse.licenseNumber}</span>
+              </>
+            )}
+          </>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => navigateGroup('care', 'visits')}
+              className="btn btn-sm btn-primary whitespace-nowrap"
+            >
+              <Home className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tx('Visit Queue ({n})', { n: upcomingVisits.length })}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateGroup('shifts', 'open')}
+              className="btn btn-sm btn-secondary whitespace-nowrap"
+            >
+              <Briefcase className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
+              <span>{tx('Open Shifts')}</span>
+            </button>
+          </>
+        }
         tabs={tabs}
         activeTab={activeGroup}
         onTabChange={(grp) => navigateGroup(grp)}
         tabsLabel={tx('Nursing & Caregiver sections')}
-        tabsRight={helpButton}
-      >
-        <BannerRow
-          identity={
-            <BannerIdentity
-              as="h1"
-              avatarUrl={currentUser.avatarUrl || matchedNurse?.avatarUrl || '/assets/nurse_female_malay.jpg'}
-              role="nurse"
-              name={matchedNurse?.name || currentUser.name}
-              badges={
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <BannerBadge tone="success">
-                    <ShieldCheck className="h-3 w-3 mr-1 inline" />
-                    {tx('LJM Verified')}
-                  </BannerBadge>
-                  <BannerBadge tone="brand">{tx(practitionerTier)}</BannerBadge>
-                </div>
-              }
-              description={
-                <span>
-                  {matchedNurse?.specialization || tx('Home Care, Post-Op & Elderly Support')}
-                  {matchedNurse?.licenseNumber ? ` · ${matchedNurse.licenseNumber}` : ''}
-                </span>
-              }
-            />
-          }
-          aside={
-            <BannerKpis
-              items={[
-                { value: upcomingVisits.length, label: tx('Visits') },
-                { value: pendingTasksCount, label: tx('ADLs Due') },
-                { value: nurseOpenJobs.length, label: tx('Open Shifts') },
-              ]}
-            />
-          }
-        />
-      </DashboardHeader>
+        onOpenHelp={onOpenHelp}
+        helpTitle={tx('Nursing & Caregiver Support Desk')}
+        telemetryLabel={tx('Nursing & Caregiver summary')}
+        telemetry={
+          activeSubTab === 'overview'
+            ? [
+                {
+                  icon: Home,
+                  title:
+                    upcomingVisits.length === 1
+                      ? tx('1 Home Visit')
+                      : tx('{n} Home Visits', { n: upcomingVisits.length }),
+                  subtitle: tx('Scheduled family & post-op visits'),
+                  onClick: () => navigateGroup('care', 'visits'),
+                },
+                {
+                  icon: ClipboardCheck,
+                  title:
+                    pendingTasksCount === 1
+                      ? tx('1 ADL Due Today')
+                      : tx('{n} ADLs Due Today', { n: pendingTasksCount }),
+                  subtitle: tx('Daily vitals, mobility & medication checks'),
+                  onClick: () => navigateGroup('care', 'tasks'),
+                },
+                {
+                  icon: Briefcase,
+                  title:
+                    nurseOpenJobs.length === 1
+                      ? tx('1 Open Hospital Shift')
+                      : tx('{n} Open Hospital Shifts', { n: nurseOpenJobs.length }),
+                  subtitle: tx('Verified locum & ward cover vacancies'),
+                  onClick: () => navigateGroup('shifts', 'open'),
+                },
+                {
+                  icon: ShieldCheck,
+                  title: tx('LJM & BLS Active'),
+                  subtitle: tx('Annual practising certificate & credentials'),
+                  onClick: () => navigateGroup('credentials', 'licensing'),
+                },
+              ]
+            : undefined
+        }
+      />
 
       <div className="page-w mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {activeSubTab === 'overview' && (
@@ -349,61 +393,43 @@ export default function CaregiverWorkspace({
                 <button
                   type="button"
                   onClick={() => navigateGroup('care', 'visits')}
-                  className="btn btn-sm btn-primary whitespace-nowrap shrink-0"
+                  className="btn btn-sm btn-secondary shadow-2xs whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
                 >
-                  <Home className="h-3.5 w-3.5" />
+                  <Home className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
                   <span>{tx('Open Visit Queue ({n})', { n: upcomingVisits.length })}</span>
                 </button>
               }
             />
 
-            {/* KPI Summary Row */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                { label: tx('Upcoming Home Visits'), value: upcomingVisits.length, sub: tx('Scheduled patient visits'), icon: Home },
-                { label: tx('Pending Care Tasks'), value: pendingTasksCount, sub: tx('Vitals, meds & ADLs today'), icon: ClipboardCheck },
-                { label: tx('Matching Open Shifts'), value: nurseOpenJobs.length, sub: tx('Clinics, wards & home care'), icon: Briefcase },
-                { label: tx('Patient Rating'), value: matchedNurse?.rating ? `${matchedNurse.rating.toFixed(1)} ★` : '4.9 ★', sub: tx('Verified family feedback'), icon: BadgeCheck },
-              ].map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div key={stat.label} className="bg-white border border-[color:var(--t-200)] p-4 shadow-2xs flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-[color:var(--ink-2)]">{stat.label}</p>
-                      <p className="text-2xl font-black text-[color:var(--ink)] tabular-nums mt-1">{stat.value}</p>
-                      <p className="text-xs text-slate-500 mt-1">{stat.sub}</p>
-                    </div>
-                    <span className="w-9 h-9 bg-[color:var(--t-50)] border border-[color:var(--t-200)] text-[color:var(--t-700)] flex items-center justify-center shrink-0">
-                      <Icon className="h-4 w-4" />
+            {/* Two-column Overview: Next Visits + Today's ADL Checklist (unified sharp 0px cards) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <section className="bg-white border border-slate-200/90 rounded-none shadow-sm overflow-hidden flex flex-col">
+                <div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-slate-50/85 border-b border-slate-200/80">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="h-9 w-9 shrink-0 rounded-none bg-[color:var(--t-100)] text-[color:var(--t-700)] flex items-center justify-center">
+                      <Home className="h-4 w-4" aria-hidden="true" />
                     </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Two-column Overview: Next Visits + Today's ADL Checklist */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <section className="bg-white border border-[color:var(--t-200)] shadow-2xs p-5 space-y-4">
-                <div className="flex items-center justify-between border-b border-[color:var(--t-100)] pb-3">
-                  <div>
-                    <h2 className="text-sm font-extrabold text-[color:var(--ink)]">{tx('Upcoming Home & Ward Visits')}</h2>
-                    <p className="text-xs text-[color:var(--ink-2)]">{tx('Assigned patient care sessions')}</p>
+                    <div className="min-w-0">
+                      <h2 className="text-base font-bold text-[color:var(--ink)] truncate">{tx('Upcoming Home & Ward Visits')}</h2>
+                      <p className="text-xs text-[color:var(--ink-2)] truncate">{tx('Assigned patient care sessions')}</p>
+                    </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => navigateGroup('care', 'visits')}
-                    className="text-xs font-bold text-[color:var(--t-700)] hover:underline cursor-pointer"
+                    className="btn btn-sm btn-secondary shrink-0"
                   >
                     {tx('View all')}
                   </button>
                 </div>
 
+                <div className="p-5 flex-1">
                 {upcomingVisits.length === 0 ? (
                   <p className="text-xs text-slate-500 py-6 text-center">{tx('No upcoming home-care visits scheduled.')}</p>
                 ) : (
                   <div className="space-y-3">
                     {upcomingVisits.slice(0, 4).map((b) => (
-                      <div key={b.id} className="border border-[color:var(--t-200)] bg-[color:var(--t-50)]/40 p-3.5 flex items-start justify-between gap-3">
+                      <div key={b.id} className="border border-slate-200/90 bg-slate-50/50 hover:bg-[color:var(--t-50)]/40 transition-colors p-3.5 flex items-start justify-between gap-3">
                         <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-sm font-bold text-[color:var(--ink)]">{b.patientName}</span>
@@ -419,7 +445,7 @@ export default function CaregiverWorkspace({
                           <button
                             type="button"
                             onClick={() => onUpdateBookingStatus(b.id, 'Completed')}
-                            className="px-3 py-1.5 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold shrink-0 cursor-pointer"
+                            className="btn btn-sm btn-primary shrink-0"
                           >
                             {tx('Mark Done')}
                           </button>
@@ -428,24 +454,30 @@ export default function CaregiverWorkspace({
                     ))}
                   </div>
                 )}
+                </div>
               </section>
 
-              <section className="bg-white border border-[color:var(--t-200)] shadow-2xs p-5 space-y-4">
-                <div className="flex items-center justify-between border-b border-[color:var(--t-100)] pb-3">
-                  <div>
-                    <h2 className="text-sm font-extrabold text-[color:var(--ink)]">{tx('Daily Care & ADL Checklist')}</h2>
-                    <p className="text-xs text-[color:var(--ink-2)]">{tx('Tap any item to mark care delivered')}</p>
+              <section className="bg-white border border-slate-200/90 rounded-none shadow-sm overflow-hidden flex flex-col">
+                <div className="flex items-center justify-between gap-3 px-5 py-3.5 bg-slate-50/85 border-b border-slate-200/80">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="h-9 w-9 shrink-0 rounded-none bg-[color:var(--t-100)] text-[color:var(--t-700)] flex items-center justify-center">
+                      <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="text-base font-bold text-[color:var(--ink)] truncate">{tx('Daily Care & ADL Checklist')}</h2>
+                      <p className="text-xs text-[color:var(--ink-2)] truncate">{tx('Tap any item to mark care delivered')}</p>
+                    </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => navigateGroup('care', 'tasks')}
-                    className="text-xs font-bold text-[color:var(--t-700)] hover:underline cursor-pointer"
+                    className="btn btn-sm btn-secondary shrink-0"
                   >
                     {tx('Manage ADLs')}
                   </button>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="p-5 flex-1 space-y-2.5">
                   {careTasks.slice(0, 4).map((item) => (
                     <button
                       key={item.id}
@@ -483,14 +515,16 @@ export default function CaregiverWorkspace({
               title={tx('Home Care & Patient Visits')}
               description={tx('Track scheduled home-care sessions, wound care, post-discharge recovery, and elderly support visits.')}
               aside={
-                <div className="flex items-center gap-1.5 bg-[color:var(--t-50)] border border-[color:var(--t-200)] p-1">
+                <div className="flex items-center gap-1.5">
                   {(['all', 'Upcoming', 'Completed'] as const).map((f) => (
                     <button
                       key={f}
                       type="button"
                       onClick={() => setVisitFilter(f)}
-                      className={`px-3 py-1.5 text-xs font-bold cursor-pointer transition-colors ${
-                        visitFilter === f ? 'bg-[color:var(--t-600)] text-white' : 'text-[color:var(--ink-2)] hover:text-[color:var(--ink)]'
+                      className={`h-10 px-3 text-xs font-bold border cursor-pointer transition-colors inline-flex items-center ${
+                        visitFilter === f
+                          ? 'bg-[color:var(--t-600)] border-[color:var(--t-700)] text-white'
+                          : 'bg-white border-slate-300 text-slate-700 hover:border-[color:var(--t-600)]'
                       }`}
                     >
                       {f === 'all' ? tx('All ({n})', { n: myBookings.length }) : tx(f)}

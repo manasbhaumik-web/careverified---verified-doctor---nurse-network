@@ -413,7 +413,7 @@ export function LocumBoard({ role, jobs }: { role: string; jobs: any[] }) {
             </div>
 
             <div className="flex flex-wrap items-center justify-between lg:justify-end gap-4 shrink-0">
-              <label className="h-11 px-3.5 bg-[color:var(--t-bg)] border border-[color:var(--t-200)] inline-flex items-center gap-2 text-xs font-bold text-[color:var(--ink)] cursor-pointer select-none">
+              <label className="h-10 px-3.5 bg-white border border-slate-300 inline-flex items-center gap-2 text-xs font-bold text-[color:var(--ink)] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={form.visible}
@@ -425,7 +425,7 @@ export function LocumBoard({ role, jobs }: { role: string; jobs: any[] }) {
 
               <button
                 type="submit"
-                className="h-11 px-6 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer transition-colors shadow-2xs"
+                className="h-10 px-6 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer transition-colors shadow-2xs"
               >
                 {mine ? tx('Update') : tx('List me for locum work')}
               </button>
@@ -443,7 +443,7 @@ export function LocumBoard({ role, jobs }: { role: string; jobs: any[] }) {
               <div className="relative flex-[999_1_280px] min-w-[min(100%,280px)]">
                 <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
-                  className="w-full pl-10 pr-9 h-11 bg-[color:var(--t-bg)] border border-[color:var(--t-200)] text-xs font-medium text-[color:var(--ink)] placeholder:text-slate-400 focus:outline-none focus:border-[color:var(--t-600)] focus:bg-white transition-colors"
+                  className="w-full pl-10 pr-9 h-10 bg-white border border-slate-300 text-xs font-medium text-[color:var(--ink)] placeholder:text-slate-400 focus:outline-none focus:border-[color:var(--t-600)] transition-colors"
                   placeholder={tx('Specialty')}
                   value={f.specialty}
                   onChange={e => setF({ ...f, specialty: e.target.value })}

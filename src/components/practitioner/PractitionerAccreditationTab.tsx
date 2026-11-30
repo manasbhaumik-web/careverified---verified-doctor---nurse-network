@@ -49,10 +49,10 @@ export default function PractitionerAccreditationTab({
               isVerified
                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                 : isSuspended
-                ? 'bg-rose-50 text-rose-800 border-rose-200'
+                ? 'bg-red-50 text-red-900 border-red-300'
                 : isPending
                 ? 'bg-amber-50 text-amber-800 border-amber-200'
-                : 'bg-rose-50 text-rose-800 border-rose-200'
+                : 'bg-red-50 text-red-900 border-red-300'
             }`}>
               {isVerified ? tx('Active Standing') : isSuspended ? tx('Suspended by Board') : isPending ? tx('Audit Pending') : tx('Action Required')}
             </span>
@@ -88,9 +88,9 @@ export default function PractitionerAccreditationTab({
               </div>
             </div>
           ) : isSuspended ? (
-            <div className="border border-rose-200 rounded-none p-4 bg-rose-50/30 space-y-3.5">
+            <div className="border border-red-300 rounded-none p-4 bg-red-50/50 space-y-3.5">
               <div className="flex gap-3 items-start">
-                <div className="p-2 bg-rose-50 rounded-none border border-rose-200 text-rose-600 shrink-0">
+                <div className="p-2 bg-red-50 rounded-none border border-red-200 text-red-700 shrink-0">
                   <ShieldOff className="h-4 w-4" />
                 </div>
                 <div className="space-y-1">
@@ -103,17 +103,17 @@ export default function PractitionerAccreditationTab({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-rose-200/60 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-red-200/70 text-xs">
                 <div>
-                  <span className="text-2xs text-rose-700 font-bold uppercase tracking-widest block">{tx('Registry Authority')}</span>
+                  <span className="text-2xs text-red-800 font-bold uppercase tracking-widest block">{tx('Registry Authority')}</span>
                   <span className="font-bold text-[color:var(--ink)] mt-0.5 block">{tx(councilName)}</span>
                 </div>
                 <div>
-                  <span className="text-2xs text-rose-700 font-bold uppercase tracking-widest block">{tx('License Key Number')}</span>
-                  <code className="font-mono font-bold text-rose-800 bg-white border border-rose-200 px-2 py-0.5 rounded-none text-2xs mt-0.5 inline-block">{matchedProfile.licenseNumber}</code>
+                  <span className="text-2xs text-red-800 font-bold uppercase tracking-widest block">{tx('License Key Number')}</span>
+                  <code className="font-mono font-bold text-red-900 bg-white border border-red-200 px-2 py-0.5 rounded-none text-2xs mt-0.5 inline-block">{matchedProfile.licenseNumber}</code>
                 </div>
                 <div>
-                  <span className="text-2xs text-rose-700 font-bold uppercase tracking-widest block">{tx('Recorded APC Expiry')}</span>
+                  <span className="text-2xs text-red-800 font-bold uppercase tracking-widest block">{tx('Recorded APC Expiry')}</span>
                   <span className="font-bold tabular-nums text-[color:var(--ink)] mt-0.5 block">{matchedProfile.licenseExpiry || '—'}</span>
                 </div>
               </div>
@@ -133,9 +133,9 @@ export default function PractitionerAccreditationTab({
               </div>
             </div>
           ) : (
-            <div className="border border-rose-200 rounded-none p-5 bg-rose-50/30 space-y-4">
+            <div className="border border-red-300 rounded-none p-5 bg-red-50/50 space-y-4">
               <div className="flex gap-3.5 items-start">
-                <div className="p-2.5 bg-rose-50 rounded-none border border-rose-200 text-rose-600 shrink-0">
+                <div className="p-2.5 bg-red-50 rounded-none border border-red-200 text-red-700 shrink-0">
                   <AlertCircle className="h-5 w-5" />
                 </div>
                 <div className="space-y-1">
@@ -165,7 +165,7 @@ export default function PractitionerAccreditationTab({
                     ) : isPending ? (
                       <Clock className="h-4 w-4 text-amber-600 shrink-0" />
                     ) : (
-                      <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
+                      <AlertCircle className="h-4 w-4 text-red-700 shrink-0" />
                     )}
                     <span className="font-semibold text-slate-700 truncate">{item.label}</span>
                   </div>
@@ -174,7 +174,7 @@ export default function PractitionerAccreditationTab({
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                       : isPending
                       ? 'bg-amber-50 text-amber-800 border-amber-200'
-                      : 'bg-rose-50 text-rose-800 border-rose-200'
+                      : 'bg-red-50 text-red-900 border-red-300'
                   }`}>
                     {item.done ? tx('Verified') : isPending ? tx('In Review') : tx('Action Needed')}
                   </span>

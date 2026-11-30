@@ -400,16 +400,16 @@ export default function MedicalLibrary({
         <section aria-label={tx('Find articles')} className="bg-white border border-[color:var(--t-200)] rounded-none p-4 shadow-2xs space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             {/* Search Input */}
-            <div className="flex-[999_1_320px] min-w-[min(100%,320px)] flex items-center gap-3 border border-[color:var(--t-200)] bg-[color:var(--t-bg)] px-4 h-11 focus-within:border-[color:var(--t-600)] focus-within:bg-white transition-colors">
+            <div className="relative flex-[999_1_320px] min-w-[min(100%,320px)]">
               <label htmlFor="library-search" className="sr-only">{tx('Search articles')}</label>
-              <Search className="h-4 w-4 text-slate-400 shrink-0" />
+              <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <input
                 id="library-search"
                 type="text"
                 placeholder={tx('Search medical topics, symptoms, or clinical terms (e.g. hypertension, diabetes, pediatrics)…')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="flex-1 min-w-0 bg-transparent text-xs font-medium text-[color:var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 placeholder-slate-400"
+                className="w-full pl-10 pr-4 h-10 bg-white border border-slate-300 text-xs font-medium text-[color:var(--ink)] outline-none focus:border-[color:var(--t-600)] focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 placeholder-slate-400 transition-colors"
               />
             </div>
 
@@ -438,7 +438,7 @@ export default function MedicalLibrary({
                 </>
               )}
               <button type="button" aria-pressed={onlySaved} onClick={() => setOnlySaved(v => !v)}
-                className={`h-11 px-4 text-xs font-bold border inline-flex items-center gap-2 shrink-0 ml-auto cursor-pointer transition-colors ${onlySaved ? 'bg-[color:var(--t-600)] border-[color:var(--t-600)] text-white' : 'bg-[color:var(--t-bg)] border-[color:var(--t-200)] text-[color:var(--ink)] hover:bg-[color:var(--t-50)]'}`}>
+                className={`h-10 px-4 text-xs font-bold border inline-flex items-center gap-2 shrink-0 ml-auto cursor-pointer transition-colors ${onlySaved ? 'bg-[color:var(--t-600)] border-[color:var(--t-600)] text-white' : 'bg-white border-slate-300 text-[color:var(--ink)] hover:bg-[color:var(--t-50)]'}`}>
                 <Bookmark className="h-3.5 w-3.5" /> {tx('Saved ({n})', { n: savedIds.length })}
               </button>
             </div>

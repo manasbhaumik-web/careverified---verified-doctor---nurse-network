@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediCred — Commercial Medical Platform User Workspace Samples</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* MediCred Default Theme: Clinical Cyan */
+      --t-50: #ECFEFF;
+      --t-100: #CFFAFE;
+      --t-200: #A5F3FC;
+      --t-500: #06B6D4;
+      --t-600: #0891B2;
+      --t-700: #0E7490;
+      --t-800: #155E75;
+      --t-900: #164E63;
+      --ws-canvas: color-mix(in srgb, var(--t-100) 12%, #E4EBF2);
+      --ink: #0F172A;
+      --ink-2: #475569;
+      --muted: #64748B;
+      --border: #CBD5E1;
+      --border-soft: #E2E8F0;
+      --emerald: #059669;
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --red: #DC2626;
+      --red-bg: #FEF2F2;
+      --red-border: #FECACA;
+      --font: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    [data-theme="jade"] {
+      --t-50: #ECFDF5;
+      --t-100: #D1FAE5;
+      --t-200: #A7F3D0;
+      --t-500: #26B394;
+      --t-600: #0A7A63;
+      --t-700: #0A6350;
+      --t-800: #0B4F41;
+      --t-900: #05332A;
+    }
+    [data-theme="cobalt"] {
+      --t-50: #F0F9FF;
+      --t-100: #E0F2FE;
+      --t-200: #BAE6FD;
+      --t-500: #0EA5E9;
+      --t-600: #0270A9;
+      --t-700: #0369A1;
+      --t-800: #075985;
+      --t-900: #0C4A6E;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      font-family: var(--font);
+      background: var(--ws-canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100dvh;
+    }
+
+    /* ── Top Showcase Control Bar ───────────────────────────────────── */
+    .showcase-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 54px;
+      background: #0F172A;
+      color: #F8FAFC;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 1000;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      gap: 14px;
+    }
+    .showcase-title { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .showcase-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; background: var(--t-600); color: #fff; border-radius: 999px; }
+    .sample-tabs { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+    .sample-tab {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #CBD5E1;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .sample-tab:hover { color: #fff; border-color: rgba(255,255,255,0.35); }
+    .sample-tab.active { background: var(--t-600); border-color: var(--t-500); color: #fff; font-weight: 700; }
+    .theme-pills { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #94A3B8; white-space: nowrap; }
+    .swatch { width: 18px; height: 18px; border-radius: 999px; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s; }
+    .swatch:hover { transform: scale(1.12); }
+    .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,0.25); }
+
+    .stage { padding-top: 54px; min-height: 100dvh; }
+    .sample-view { display: none; min-height: calc(100dvh - 54px); }
+    .sample-view.active { display: flex; }
+
+    /* Shared UI Primitives */
+    .brand-mark { display: inline-flex; align-items: center; gap: 9px; font-weight: 800; font-size: 17px; letter-spacing: -0.02em; text-decoration: none; }
+    .brand-shield {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--t-600); color: #fff;
+      display: grid; place-items: center;
+    }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid #E2E8F0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-body { padding: 16px; }
+    .card-title { font-size: 14.5px; font-weight: 800; color: var(--ink); letter-spacing: -0.01em; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .badge-emerald { background: var(--emerald-bg); color: #047857; border: 1px solid var(--emerald-border); }
+    .badge-brand { background: var(--t-50); color: var(--t-800); border: 1px solid var(--t-200); }
+    .badge-red { background: var(--red-bg); color: #B91C1C; border: 1px solid var(--red-border); }
+    .badge-slate { background: #F1F5F9; color: #334155; border: 1px solid #E2E8F0; }
+    .dot-live { width: 7px; height: 7px; border-radius: 999px; background: #10B981; display: inline-block; }
+
+    .btn {
+      height: 36px; padding: 0 13px; border-radius: 8px;
+      font-family: var(--font); font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 1px solid transparent; transition: all 0.15s; white-space: nowrap;
+    }
+    .btn-primary { background: var(--t-600); color: #fff; border-color: var(--t-700); }
+    .btn-primary:hover { background: var(--t-700); }
+    .btn-emerald { background: #059669; color: #fff; border-color: #047857; }
+    .btn-emerald:hover { background: #047857; }
+    .btn-outline { background: #fff; color: #1E293B; border-color: #CBD5E1; }
+    .btn-outline:hover { background: #F8FAFC; }
+    .btn-soft { background: var(--t-50); color: var(--t-800); border-color: var(--t-200); }
+    .btn-soft:hover { background: var(--t-100); }
+
+    .avatar {
+      width: 38px; height: 38px; border-radius: 999px;
+      background: linear-gradient(135deg, var(--t-600), var(--t-800));
+      color: #fff; font-weight: 800; font-size: 13px;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .med-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border: 1px solid #E2E8F0; border-radius: 8px;
+      background: #fff; cursor: pointer;
+    }
+    .med-row.done { background: var(--emerald-bg); border-color: var(--emerald-border); }
+    .med-row.done .med-name { text-decoration: line-through; color: #065F46; }
+
+    .live-strip {
+      background: linear-gradient(90deg, #ECFDF5, #F0FDF4);
+      border: 1px solid #6EE7B7; border-radius: 10px;
+      padding: 12px 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+
+    .grid-12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+    .col-12 { grid-column: span 12; }
+    .col-8 { grid-column: span 8; }
+    .col-7 { grid-column: span 7; }
+    .col-6 { grid-column: span 6; }
+    .col-5 { grid-column: span 5; }
+    .col-4 { grid-column: span 4; }
+    .col-3 { grid-column: span 3; }
+
+    /* =====================================================================
+       SAMPLE 1: CLINICAL GLASS-DECK (Left App Sidebar + Slim Top Bar)
+       ===================================================================== */
+    #ws1 { width: 100%; background: var(--ws-canvas); }
+    .ws1-sidebar {
+      width: 244px;
+      background: #FFFFFF;
+      border-right: 1px solid #CBD5E1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 14px;
+      flex-shrink: 0;
+    }
+    .ws1-nav-group { margin-top: 18px; }
+    .ws1-nav-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: #64748B; padding: 0 10px 6px;
+    }
+    .ws1-nav-item {
+      width: 100%; text-align: left;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 11px; border-radius: 8px; border: 0; background: transparent;
+      font-family: var(--font); font-size: 13px; font-weight: 600; color: #334155;
+      cursor: pointer; margin-bottom: 2px; transition: all 0.15s;
+    }
+    .ws1-nav-item:hover { background: #F1F5F9; color: #0F172A; }
+    .ws1-nav-item.active { background: var(--t-600); color: #fff; font-weight: 700; }
+    .ws1-count {
+      font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+      background: #E2E8F0; color: #334155;
+    }
+    .ws1-nav-item.active .ws1-count { background: rgba(255,255,255,0.22); color: #fff; }
+    .ws1-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .ws1-topbar {
+      height: 58px; background: #FFFFFF; border-bottom: 1px solid #CBD5E1;
+      padding: 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .ws1-search {
+      width: 340px; height: 36px; padding: 0 12px;
+      border-radius: 8px; border: 1px solid #CBD5E1; background: #F8FAFC;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; color: #64748B;
+    }
+    .ws1-content { padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* =====================================================================
+       SAMPLE 2: ARCHITECTURAL TOP-HUB (Slim Header + Pill Dock + Ribbon Ad)
+       ===================================================================== */
+    #ws2 { width: 100%; flex-direction: column; background: var(--ws-canvas); }
+    .ws2-header {
+      background: #FFFFFF; border-bottom: 1px solid #CBD5E1;
+      padding: 12px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .ws2-dock-wrap {
+      background: #FFFFFF; border-bottom: 1px solid #CBD5E1;
+      padding: 10px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .ws2-pill-track {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--t-50); border: 1px solid var(--t-200);
+      padding: 4px; border-radius: 10px;
+    }
+    .ws2-pill {
+      padding: 7px 14px; border-radius: 7px; border: 0; background: transparent;
+      font-family: var(--font); font-size: 12.5px; font-weight: 700; color: var(--t-800);
+      cursor: pointer; transition: all 0.15s;
+    }
+    .ws2-pill.active { background: var(--t-600); color: #fff; box-shadow: 0 2px 6px rgba(15,23,42,0.12); }
+    .ws2-body { max-width: 1280px; width: 100%; margin: 0 auto; padding: 20px 28px 36px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* =====================================================================
+       SAMPLE 3: DUAL-PANE CLINICAL CONCIERGE (Icon Rail + Center + Right Ad Rail)
+       ===================================================================== */
+    #ws3 { width: 100%; background: var(--ws-canvas); }
+    .ws3-icon-rail {
+      width: 68px;
+      background: linear-gradient(180deg, var(--t-900) 0%, #09232C 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 16px 0; flex-shrink: 0;
+    }
+    .ws3-rail-btn {
+      width: 42px; height: 42px; border-radius: 10px; border: 0;
+      background: transparent; color: #CBD5E1; font-size: 16px; font-weight: 700;
+      cursor: pointer; display: grid; place-items: center; margin-bottom: 8px; transition: all 0.15s;
+    }
+    .ws3-rail-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .ws3-rail-btn.active { background: var(--t-600); color: #fff; }
+    .ws3-center { flex: 1; padding: 20px 24px 36px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+    .ws3-right-rail {
+      width: 320px; background: #FFFFFF; border-left: 1px solid #CBD5E1;
+      padding: 20px 18px; display: flex; flex-direction: column; gap: 16px; flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       SAMPLE 4: EXECUTIVE HOSPITAL COMMAND (Deep Teal Canopy + Overlapping Deck)
+       ===================================================================== */
+    #ws4 { width: 100%; flex-direction: column; background: var(--ws-canvas); }
+    .ws4-canopy {
+      background: linear-gradient(135deg, var(--t-800) 0%, var(--t-900) 100%);
+      color: #fff;
+      padding: 16px 32px 68px;
+    }
+    .ws4-canopy-inner { max-width: 1260px; margin: 0 auto; }
+    .ws4-nav-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.14);
+    }
+    .ws4-tab-link {
+      background: transparent; border: 0; color: #CBD5E1;
+      font-family: var(--font); font-size: 13px; font-weight: 600;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer;
+    }
+    .ws4-tab-link.active { background: rgba(255,255,255,0.16); color: #fff; font-weight: 700; }
+    .ws4-deck {
+      max-width: 1260px; width: 100%;
+      margin: -46px auto 36px;
+      padding: 0 32px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .ws4-kpi-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    }
+    .ws4-kpi-card {
+      background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 12px;
+      padding: 14px 16px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (max-width: 1080px) {
+      .ws1-sidebar, .ws3-right-rail { display: none; }
+      .col-8, .col-7, .col-6, .col-5, .col-4, .col-3 { grid-column: span 12; }
+      .ws4-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Showcase Bar -->
+  <header class="showcase-bar">
+    <div class="showcase-title">
+      <span>User Workspace Samples</span>
+      <span class="showcase-badge">Commercial Medical Platform</span>
+    </div>
+    <nav class="sample-tabs" aria-label="Workspace architecture samples">
+      <button class="sample-tab active" data-sample="ws1">1 · Glass-Deck Sidebar</button>
+      <button class="sample-tab" data-sample="ws2">2 · Top-Hub Pill Dock</button>
+      <button class="sample-tab" data-sample="ws3">3 · Concierge + Ad Rail</button>
+      <button class="sample-tab" data-sample="ws4">4 · Executive Canopy</button>
+    </nav>
+    <div class="theme-pills">
+      <span>App Color:</span>
+      <button class="swatch active" data-set-theme="cyan" title="MediCred Cyan (#0891B2)" style="background:#0891B2"></button>
+      <button class="swatch" data-set-theme="jade" title="MediCred Jade (#0A7A63)" style="background:#0A7A63"></button>
+      <button class="swatch" data-set-theme="cobalt" title="MediCred Cobalt (#0270A9)" style="background:#0270A9"></button>
+    </div>
+  </header>
+
+  <div class="stage">
+
+    <!-- ===================================================================
+         SAMPLE 1: CLINICAL GLASS-DECK (Left App Sidebar + Slim Top Bar)
+         =================================================================== -->
+    <section id="ws1" class="sample-view active">
+      <aside class="ws1-sidebar">
+        <div>
+          <a href="#" class="brand-mark" style="color:var(--ink);padding:0 8px;">
+            <span class="brand-shield">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M9 12h6"/><path d="M12 9v6"/></svg>
+            </span>
+            MediCred
+          </a>
+
+          <div class="ws1-nav-group">
+            <div class="ws1-nav-label">My Care</div>
+            <button class="ws1-nav-item active" onclick="pickNav(this, '.ws1-nav-item')"><span>Overview</span></button>
+            <button class="ws1-nav-item" onclick="pickNav(this, '.ws1-nav-item')"><span>Appointments</span><span class="ws1-count">4</span></button>
+            <button class="ws1-nav-item" onclick="pickNav(this, '.ws1-nav-item')"><span>Live Teleconsult</span><span class="ws1-count" style="background:#ECFDF5;color:#047857;">Live</span></button>
+            <button class="ws1-nav-item" onclick="pickNav(this, '.ws1-nav-item')"><span>Messages</span><span class="ws1-count">2</span></button>
+          </div>
+
+          <div class="ws1-nav-group">
+            <div class="ws1-nav-label">Health &amp; Rx</div>
+            <button class="ws1-nav-item" onclick="pickNav(this, '.ws1-nav-item')"><span>Prescriptions (e-Rx)</span><span class="ws1-count">3</span></button>
+            <button class="ws1-nav-item" onclick="pickNav(this, '.ws1-nav-item')"><span>Health Records &amp; Labs</span></button>
+            <button class="ws1-nav-item" onclick="pickNav(this, '.ws1-nav-item')"><span>Medical Certificates</span></button>
+          </div>
+
+          <div class="ws1-nav-group">
+            <div class="ws1-nav-label">Network &amp; Partners</div>
+            <button class="ws1-nav-item" onclick="pickNav(this, '.ws1-nav-item')"><span>Find Doctors &amp; Nurses</span></button>
+            <button class="ws1-nav-item" onclick="pickNav(this, '.ws1-nav-item')"><span>Health Packages</span></button>
+            <button class="ws1-nav-item" onclick="pickNav(this, '.ws1-nav-item')"><span>Partner Pharmacies</span></button>
+          </div>
+        </div>
+
+        <div style="padding:12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;display:flex;align-items:center;gap:10px;">
+          <div class="avatar" style="width:34px;height:34px;font-size:12px;">AR</div>
+          <div style="min-width:0;">
+            <div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Aisyah Rahman</div>
+            <div style="font-size:11px;color:#059669;font-weight:700;">MyKad Verified · Member</div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="ws1-main">
+        <div class="ws1-topbar">
+          <div class="ws1-search">
+            <span>Search doctors, e-Rx, labs, packages…</span>
+            <kbd style="font-size:11px;background:#fff;border:1px solid #CBD5E1;padding:1px 6px;border-radius:4px;font-weight:700;">⌘K</kbd>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="badge badge-emerald"><span class="dot-live"></span> 24 doctors online</span>
+            <button class="btn btn-primary">+ Instant Consult · RM 35</button>
+            <span class="btn btn-outline">INTL · EN</span>
+          </div>
+        </div>
+
+        <div class="ws1-content">
+          <div class="live-strip">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="badge badge-emerald">Live Consult Active</span>
+              <strong style="font-size:13.5px;color:#064E3B;">Dr. Arjun Menon is waiting in your Video Consultation Room</strong>
+            </div>
+            <button class="btn btn-emerald">Rejoin Video Room →</button>
+          </div>
+
+          <div class="grid-12">
+            <article class="card col-7">
+              <div class="card-head" style="background:linear-gradient(90deg, var(--t-50), #fff);">
+                <div>
+                  <div class="card-title">Next Scheduled Visit</div>
+                  <div class="card-sub">Tue, 1 Dec 2026 · 10:30 AM · Video Consultation</div>
+                </div>
+                <span class="badge badge-brand">Confirmed</span>
+              </div>
+              <div class="card-body" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <div class="avatar">AM</div>
+                  <div>
+                    <div style="font-size:15px;font-weight:800;">Dr. Arjun Menon</div>
+                    <div style="font-size:12px;color:var(--muted);">Internal Medicine · MMC #64821 · Kuala Lumpur</div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-primary">Prepare</button>
+                  <button class="btn btn-outline">Reschedule</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="card col-5">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Today's Medicines</div>
+                  <div class="card-sub">1 of 3 doses logged</div>
+                </div>
+                <span class="badge badge-emerald">33%</span>
+              </div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+                <div class="med-row done"><strong class="med-name" style="font-size:12.5px;">Cetirizine 10mg · Morning</strong><span class="badge badge-emerald">Taken</span></div>
+                <div class="med-row"><strong class="med-name" style="font-size:12.5px;">Paracetamol 500mg · Lunch</strong><span class="badge badge-slate">Due</span></div>
+                <div class="med-row"><strong class="med-name" style="font-size:12.5px;">Amlodipine 5mg · Night</strong><span class="badge badge-slate">Due</span></div>
+              </div>
+            </article>
+
+            <!-- Commercial Partner Offer Card Integrated Cleanly -->
+            <article class="card col-12" style="background:linear-gradient(90deg, #FFFFFF 65%, var(--t-50) 100%);">
+              <div class="card-body" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="badge badge-slate">Sponsored</span>
+                    <span style="font-size:12px;font-weight:700;color:var(--muted);">Kuala Lumpur Diagnostic Centre · Act 586 · KKLIU 2841/2026</span>
+                  </div>
+                  <div style="font-size:15px;font-weight:800;margin-top:4px;">48-Biomarker Executive Health Screening — <span style="color:var(--t-700);">RM 299</span> <span class="badge badge-emerald">Save RM 120</span></div>
+                  <div style="font-size:12px;color:var(--ink-2);margin-top:2px;">Full lipid, HbA1c, liver &amp; kidney profile with same-week doctor review. Use code <strong>MEDICRED299</strong>.</div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-outline">Details</button>
+                  <button class="btn btn-primary">View Packages →</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SAMPLE 2: ARCHITECTURAL TOP-HUB (Slim Header + Pill Dock + Slate Canvas)
+         =================================================================== -->
+    <section id="ws2" class="sample-view">
+      <div class="ws2-header">
+        <a href="#" class="brand-mark" style="color:var(--ink);">
+          <span class="brand-shield">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M9 12h6"/><path d="M12 9v6"/></svg>
+          </span>
+          MediCred
+        </a>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span class="badge badge-emerald"><span class="dot-live"></span> 24 doctors online</span>
+          <button class="btn btn-primary">+ Instant Consult</button>
+          <div style="display:flex;align-items:center;gap:8px;padding-left:10px;border-left:1px solid #E2E8F0;">
+            <div class="avatar" style="width:32px;height:32px;font-size:11px;">AR</div>
+            <span style="font-size:12.5px;font-weight:700;">Aisyah Rahman</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ws2-dock-wrap">
+        <div class="ws2-pill-track" role="tablist">
+          <button class="ws2-pill active" onclick="pickNav(this, '.ws2-pill')">Overview</button>
+          <button class="ws2-pill" onclick="pickNav(this, '.ws2-pill')">Appointments (4)</button>
+          <button class="ws2-pill" onclick="pickNav(this, '.ws2-pill')">Health Records</button>
+          <button class="ws2-pill" onclick="pickNav(this, '.ws2-pill')">Prescriptions (3)</button>
+          <button class="ws2-pill" onclick="pickNav(this, '.ws2-pill')">Find Care</button>
+          <button class="ws2-pill" onclick="pickNav(this, '.ws2-pill')">Health Packages</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="badge badge-brand">BP 118/76 · Normal</span>
+          <span class="badge badge-slate">SpO2 98%</span>
+          <button class="btn btn-outline" style="height:32px;">⌘K Quick Find</button>
+        </div>
+      </div>
+
+      <div class="ws2-body">
+        <div class="live-strip">
+          <div>
+            <span class="badge badge-emerald">Live Consult Active</span>
+            <strong style="font-size:13.5px;color:#064E3B;margin-left:8px;">Dr. Arjun Menon is in the Video Consultation Room</strong>
+          </div>
+          <button class="btn btn-emerald">Rejoin Video Room →</button>
+        </div>
+
+        <div class="grid-12">
+          <article class="card col-7">
+            <div class="card-head">
+              <div><div class="card-title">Your Next Visit</div><div class="card-sub">Tue, 1 Dec 2026 · 10:30 AM</div></div>
+              <span class="badge badge-emerald">Verified Doctor</span>
+            </div>
+            <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="avatar">AM</div>
+                <div>
+                  <div style="font-size:15.5px;font-weight:800;">Dr. Arjun Menon</div>
+                  <div style="font-size:12px;color:var(--muted);">Internal Medicine · MMC #64821 · Video Consult</div>
+                </div>
+              </div>
+              <button class="btn btn-primary">Open Details</button>
+            </div>
+          </article>
+
+          <article class="card col-5">
+            <div class="card-head">
+              <div><div class="card-title">Safety Profile</div><div class="card-sub">Shared with doctors &amp; pharmacies</div></div>
+              <span class="badge badge-red">2 Allergies</span>
+            </div>
+            <div class="card-body" style="display:flex;gap:8px;flex-wrap:wrap;">
+              <span class="badge badge-red">Penicillin (Rash)</span>
+              <span class="badge badge-red">NSAIDs / Ibuprofen</span>
+              <span class="badge badge-brand">Mild Hypertension</span>
+            </div>
+          </article>
+
+          <article class="card col-6">
+            <div class="card-head">
+              <div class="card-title">Sponsored Partner · Pharmacy Delivery</div>
+              <span class="badge badge-slate">LFM Verified</span>
+            </div>
+            <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <div style="font-size:14px;font-weight:800;">Same-Day QR e-Rx Delivery · RM 0</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">CarePlus Community Pharmacy · Code FREEERX</div>
+              </div>
+              <button class="btn btn-soft">Find Pharmacy →</button>
+            </div>
+          </article>
+
+          <article class="card col-6">
+            <div class="card-head">
+              <div class="card-title">Sponsored Partner · Home Lab Draw</div>
+              <span class="badge badge-slate">KKLIU 1904/2026</span>
+            </div>
+            <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <div style="font-size:14px;font-weight:800;">Mobile Phlebotomy · Results in 12 Hrs</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">PathLab Express Malaysia · From RM 149</div>
+              </div>
+              <button class="btn btn-soft">Explore Labs →</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SAMPLE 3: DUAL-PANE CONCIERGE (Icon Rail + Center + Right Ad Rail)
+         =================================================================== -->
+    <section id="ws3" class="sample-view">
+      <aside class="ws3-icon-rail">
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <span class="brand-shield" style="margin-bottom:22px;">M</span>
+          <button class="ws3-rail-btn active" title="Overview" onclick="pickNav(this, '.ws3-rail-btn')">⌂</button>
+          <button class="ws3-rail-btn" title="Appointments" onclick="pickNav(this, '.ws3-rail-btn')">📅</button>
+          <button class="ws3-rail-btn" title="Prescriptions" onclick="pickNav(this, '.ws3-rail-btn')">💊</button>
+          <button class="ws3-rail-btn" title="Records" onclick="pickNav(this, '.ws3-rail-btn')">♡</button>
+          <button class="ws3-rail-btn" title="Doctors" onclick="pickNav(this, '.ws3-rail-btn')">✚</button>
+        </div>
+        <div class="avatar" style="width:36px;height:36px;font-size:12px;">AR</div>
+      </aside>
+
+      <main class="ws3-center">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--t-700);">MediCred Member Portal · Sunday 29 Nov</div>
+            <h1 style="font-size:24px;font-weight:800;letter-spacing:-0.02em;">Good afternoon, Aisyah</h1>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline">AI Triage</button>
+            <button class="btn btn-primary">+ Book Visit</button>
+          </div>
+        </div>
+
+        <div class="live-strip">
+          <strong style="font-size:13.5px;color:#064E3B;">● Live Video Consult with Dr. Arjun Menon is active</strong>
+          <button class="btn btn-emerald">Rejoin Room →</button>
+        </div>
+
+        <article class="card">
+          <div class="card-head">
+            <div><div class="card-title">Next Appointment</div><div class="card-sub">Tue, 1 Dec 2026 · 10:30 AM · Video</div></div>
+            <span class="badge badge-brand">Confirmed</span>
+          </div>
+          <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="avatar">AM</div>
+              <div>
+                <div style="font-size:15px;font-weight:800;">Dr. Arjun Menon</div>
+                <div style="font-size:12px;color:var(--muted);">Internal Medicine · MMC #64821</div>
+              </div>
+            </div>
+            <button class="btn btn-outline">Manage</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div><div class="card-title">Today's Medicines</div><div class="card-sub">1 of 3 logged today</div></div>
+            <button class="btn btn-soft" style="height:30px;">Show QR e-Rx</button>
+          </div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="med-row done"><strong class="med-name" style="font-size:13px;">Cetirizine 10mg · Morning</strong><span class="badge badge-emerald">Taken</span></div>
+            <div class="med-row"><strong class="med-name" style="font-size:13px;">Paracetamol 500mg · Lunch</strong><span class="badge badge-slate">Due</span></div>
+            <div class="med-row"><strong class="med-name" style="font-size:13px;">Amlodipine 5mg · Night</strong><span class="badge badge-slate">Due</span></div>
+          </div>
+        </article>
+      </main>
+
+      <!-- Persistent Right Utility & Commercial Ad Rail -->
+      <aside class="ws3-right-rail">
+        <div style="background:linear-gradient(155deg, var(--t-600), var(--t-800));color:#fff;border-radius:12px;padding:18px;">
+          <span class="badge" style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.22);"><span class="dot-live"></span> 24 Doctors Online</span>
+          <div style="font-size:17px;font-weight:800;margin-top:10px;">Instant Video Doctor</div>
+          <div style="font-size:12px;color:#E2E8F0;margin-top:4px;line-height:1.45;">Speak with an MMC-verified GP in ~3 mins. Includes MC &amp; QR e-Rx.</div>
+          <button class="btn" style="width:100%;margin-top:12px;background:#fff;color:var(--t-800);font-weight:800;">Consult Now · RM 35 →</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-title">Critical Safety</div><span class="badge badge-red">Alert</span></div>
+          <div class="card-body" style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span class="badge badge-red">Penicillin</span>
+            <span class="badge badge-red">NSAIDs</span>
+            <span class="badge badge-brand">BP 118/76</span>
+          </div>
+        </div>
+
+        <!-- Dedicated Sponsored Partner Spotlight -->
+        <div class="card" style="border-color:var(--t-200);background:linear-gradient(180deg, var(--t-50) 0%, #fff 45%);">
+          <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="badge badge-slate">Sponsored</span>
+              <span style="font-size:11px;font-weight:700;color:var(--muted);">KKLIU 2841/2026</span>
+            </div>
+            <div style="font-size:14.5px;font-weight:800;line-height:1.3;">48-Biomarker Executive Health Screening</div>
+            <div style="font-size:12px;color:var(--ink-2);line-height:1.45;">Kuala Lumpur Diagnostic Centre (Act 586). Includes HbA1c, lipid, liver &amp; kidney panels.</div>
+            <div style="display:flex;align-items:baseline;justify-content:space-between;">
+              <strong style="font-size:16px;color:var(--t-800);">RM 299</strong>
+              <span class="badge badge-emerald">Save RM 120</span>
+            </div>
+            <button class="btn btn-primary" style="width:100%;">Claim Member Offer →</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ===================================================================
+         SAMPLE 4: EXECUTIVE HOSPITAL CANOPY (Teal Canopy + Overlapping Deck)
+         =================================================================== -->
+    <section id="ws4" class="sample-view">
+      <div class="ws4-canopy">
+        <div class="ws4-canopy-inner">
+          <div class="ws4-nav-row">
+            <a href="#" class="brand-mark" style="color:#fff;">
+              <span class="brand-shield" style="background:rgba(255,255,255,0.18);">M</span>
+              MediCred
+            </a>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="ws4-tab-link active" onclick="pickNav(this, '.ws4-tab-link')">Overview</button>
+              <button class="ws4-tab-link" onclick="pickNav(this, '.ws4-tab-link')">Appointments</button>
+              <button class="ws4-tab-link" onclick="pickNav(this, '.ws4-tab-link')">Prescriptions</button>
+              <button class="ws4-tab-link" onclick="pickNav(this, '.ws4-tab-link')">Records &amp; Labs</button>
+              <button class="ws4-tab-link" onclick="pickNav(this, '.ws4-tab-link')">Find Care</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:12px;font-weight:700;color:var(--t-100);">Aisyah Rahman</span>
+              <div class="avatar" style="width:32px;height:32px;font-size:11px;background:rgba(255,255,255,0.2);">AR</div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:20px;">
+            <div>
+              <span class="badge" style="background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(255,255,255,0.2);"><span class="dot-live"></span> Live Consult Active · Dr. Arjun Menon</span>
+              <h1 style="font-size:28px;font-weight:800;margin-top:8px;letter-spacing:-0.02em;">Good afternoon, Aisyah Rahman</h1>
+            </div>
+            <div style="display:flex;gap:10px;">
+              <button class="btn btn-emerald">Rejoin Video Room →</button>
+              <button class="btn" style="background:#fff;color:var(--t-800);">+ Instant Consult</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ws4-deck">
+        <div class="ws4-kpi-strip">
+          <div class="ws4-kpi-card">
+            <div style="font-size:11px;font-weight:700;color:var(--muted);">BLOOD PRESSURE</div>
+            <div style="font-size:22px;font-weight:800;margin-top:4px;">118/76 <span style="font-size:11px;color:#059669;">Normal</span></div>
+          </div>
+          <div class="ws4-kpi-card">
+            <div style="font-size:11px;font-weight:700;color:var(--muted);">OXYGEN (SPO2)</div>
+            <div style="font-size:22px;font-weight:800;margin-top:4px;">98% <span style="font-size:11px;color:#059669;">Optimal</span></div>
+          </div>
+          <div class="ws4-kpi-card">
+            <div style="font-size:11px;font-weight:700;color:var(--muted);">TODAY'S DOSES</div>
+            <div style="font-size:22px;font-weight:800;margin-top:4px;">1 / 3 <span style="font-size:11px;color:var(--t-700);">33%</span></div>
+          </div>
+          <div class="ws4-kpi-card">
+            <div style="font-size:11px;font-weight:700;color:var(--muted);">UPCOMING VISITS</div>
+            <div style="font-size:22px;font-weight:800;margin-top:4px;">2 <span style="font-size:11px;color:var(--muted);">Tue 1 Dec</span></div>
+          </div>
+        </div>
+
+        <div class="grid-12">
+          <article class="card col-4">
+            <div class="card-head"><div class="card-title">Next Appointment</div><span class="badge badge-brand">Video</span></div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="avatar">AM</div>
+                <div><div style="font-size:14px;font-weight:800;">Dr. Arjun Menon</div><div style="font-size:12px;color:var(--muted);">MMC #64821 · Tue 10:30 AM</div></div>
+              </div>
+              <button class="btn btn-primary" style="width:100%;">Open Visit Details</button>
+            </div>
+          </article>
+
+          <article class="card col-4">
+            <div class="card-head"><div class="card-title">Today's Medicines</div><span class="badge badge-emerald">3 Active</span></div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="med-row done"><strong class="med-name" style="font-size:12.5px;">Cetirizine 10mg</strong><span class="badge badge-emerald">Taken</span></div>
+              <div class="med-row"><strong class="med-name" style="font-size:12.5px;">Paracetamol 500mg</strong><span class="badge badge-slate">Lunch</span></div>
+              <div class="med-row"><strong class="med-name" style="font-size:12.5px;">Amlodipine 5mg</strong><span class="badge badge-slate">Night</span></div>
+            </div>
+          </article>
+
+          <article class="card col-4">
+            <div class="card-head"><div class="card-title">Partner Offer</div><span class="badge badge-slate">Sponsored</span></div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="font-size:14px;font-weight:800;">48-Biomarker Executive Screening</div>
+              <div style="font-size:12px;color:var(--muted);">KL Diagnostic Centre (Act 586) · <strong>RM 299</strong> · Code MEDICRED299</div>
+              <button class="btn btn-soft" style="width:100%;">View Screening Packages →</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // Sample switcher
+    document.querySelectorAll('.sample-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sample-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.sample-view').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.sample).classList.add('active');
+      });
+    });
+
+    // Live MediCred App Color Switcher
+    document.querySelectorAll('.swatch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+        sw.classList.add('active');
+        const t = sw.dataset.setTheme;
+        if (t === 'cyan') document.documentElement.removeAttribute('data-theme');
+        else document.documentElement.setAttribute('data-theme', t);
+      });
+    });
+
+    function pickNav(el, selector) {
+      document.querySelectorAll(selector).forEach(x => x.classList.remove('active'));
+      el.classList.add('active');
+    }
+  </script>
+</body>
+</html>

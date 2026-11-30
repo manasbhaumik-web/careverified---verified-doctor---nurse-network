@@ -360,7 +360,7 @@ export default function JobMarket({
   };
 
   return (
-    <div className="w-full space-y-0" id="job-market-section">
+    <div className={embedded ? "w-full space-y-5" : "w-full space-y-0"} id="job-market-section">
       {/* Header section: WorkspaceHeader when embedded, otherwise full banner */}
       {embedded ? (
         <WorkspaceHeader
@@ -475,47 +475,33 @@ export default function JobMarket({
             />
           );
         })()}
-        {/* Compact Summary Metrics Bar */}
+        {/* Unified 4-Cell Summary Telemetry Strip (matches WorkspaceOverviewHero telemetry style) */}
         <section
           aria-label={tx('Marketplace summary')}
-          className="bg-white border border-[color:var(--t-200)] shadow-2xs grid grid-cols-2 lg:grid-cols-4"
+          className="bg-white border border-slate-200/90 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-slate-200/80"
         >
           {[
-            { label: tx('Open listings'), value: jobs.length, caption: tx('Across all contract types'), icon: Briefcase, tone: 'brand' },
-            { label: tx('Shift-based roles'), value: shiftBasedCount, caption: tx('Temporary cover, nights & weekends'), icon: Clock, tone: 'emerald' },
-            { label: tx('Applications sent'), value: myApplications.length, caption: tx('Awaiting hospital response'), icon: CheckCircle2, tone: 'brand' },
-            { label: tx('Licensed employers'), value: licensedEmployers, caption: tx('Facility licence checked by us'), icon: ShieldCheck, tone: 'emerald' },
-          ].map((card, idx) => (
-            <div
-              key={card.label}
-              className={`p-3 sm:px-4 sm:py-3 flex items-center justify-between gap-3 min-w-0 border-[color:var(--t-200)] ${
-                idx !== 0 ? 'lg:border-l' : ''
-              } ${idx % 2 === 1 ? 'border-l lg:border-l-0' : ''} ${
-                idx < 2 ? 'border-b lg:border-b-0' : ''
-              }`}
-            >
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-[color:var(--ink-2)] uppercase tracking-wider truncate">{card.label}</p>
-                <div className="flex items-baseline gap-2 mt-0.5">
-                  <span className="text-xl sm:text-2xl font-black font-mono text-[color:var(--ink)] tabular-nums leading-none">
-                    {card.value}
-                  </span>
-                  <span className="text-xs text-slate-500 font-medium truncate hidden xl:inline">
-                    {card.caption}
-                  </span>
+            { title: tx('{n} Open Listings', { n: jobs.length }), subtitle: tx('Across all contract types'), icon: Briefcase },
+            { title: tx('{n} Shift-Based Roles', { n: shiftBasedCount }), subtitle: tx('Temporary cover, nights & weekends'), icon: Clock },
+            { title: tx('{n} Applications Sent', { n: myApplications.length }), subtitle: tx('Awaiting hospital response'), icon: CheckCircle2 },
+            { title: tx('{n} Licensed Employers', { n: licensedEmployers }), subtitle: tx('Facility licence checked by us'), icon: ShieldCheck },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="px-4 py-3 flex items-center gap-3 min-w-0"
+              >
+                <span className="h-9 w-9 shrink-0 bg-[color:var(--t-100)] text-[color:var(--t-700)] flex items-center justify-center">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 truncate tabular-nums">{item.title}</p>
+                  <p className="text-xs text-slate-600 truncate">{item.subtitle}</p>
                 </div>
               </div>
-              <span
-                className={`h-8 w-8 shrink-0 flex items-center justify-center border ${
-                  card.tone === 'emerald'
-                    ? 'bg-[color:var(--e-50)] border-[color:var(--e-200)] text-[color:var(--e-600)]'
-                    : 'bg-[color:var(--t-50)] border-[color:var(--t-200)] text-[color:var(--t-600)]'
-                }`}
-              >
-                <card.icon className="h-4 w-4" />
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </section>
 
       {/* JOB POSTING FORM */}
@@ -629,7 +615,7 @@ export default function JobMarket({
                 />
               </div>
 
-              {formError && <p role="alert" className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 p-3">{formError}</p>}
+              {formError && <p role="alert" className="text-xs font-bold text-red-900 bg-red-50 border border-red-300 p-3">{formError}</p>}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -654,7 +640,7 @@ export default function JobMarket({
 
       {activeTab === 'eligibility' && <EligibilityInfo />}
       {activeTab === 'locums' && <LocumBoard role={role} jobs={jobs} />}
-      {applyMsg && <p role="alert" className="text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 p-3">{applyMsg}</p>}
+      {applyMsg && <p role="alert" className="text-xs font-bold text-red-900 bg-red-50 border border-red-300 p-3">{applyMsg}</p>}
 
       {(activeTab === 'open' || activeTab === 'applied') && (() => {
         const distinctCities = Array.from(new Set(jobs.map(j => j.city).filter(Boolean))).sort();

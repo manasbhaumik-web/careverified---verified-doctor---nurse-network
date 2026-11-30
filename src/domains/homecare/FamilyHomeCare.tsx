@@ -22,7 +22,7 @@ const STATUS: Record<Visit['status'], { label: string; cls: string }> = {
   accepted: { label: 'Accepted: pay to confirm', cls: 'bg-[color:var(--t-100)] border-[color:var(--t-600)] text-[color:var(--ink)]' },
   confirmed: { label: 'Confirmed', cls: 'bg-emerald-50 border-emerald-300 text-emerald-900' },
   completed: { label: 'Completed', cls: 'bg-emerald-50 border-emerald-300 text-emerald-900' },
-  declined: { label: 'Declined', cls: 'bg-rose-50 border-rose-300 text-rose-900' },
+  declined: { label: 'Declined', cls: 'bg-red-50 border-red-300 text-red-900' },
   cancelled: { label: 'Cancelled', cls: 'bg-slate-100 border-slate-300 text-slate-800' },
   expired: { label: 'Expired', cls: 'bg-slate-100 border-slate-300 text-slate-800' },
 };
@@ -73,7 +73,7 @@ export default function FamilyHomeCare() {
         <h2 id="hc-h" className="text-lg font-extrabold">{tx('Home care for your family')}</h2>
         <p className="text-sm text-slate-700">{tx('Ask a verified caregiver to visit someone you care for. You pay only after the caregiver accepts.')}</p>
       </div>
-      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-xs font-bold p-3 border ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-200' : 'text-rose-900 bg-rose-50 border-rose-200'}`}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-xs font-bold p-3 border ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-200' : 'text-red-900 bg-red-50 border-red-300'}`}>{msg.text}</p>}
 
       <div className="app-card space-y-3">
         <h3 className="text-sm font-extrabold">{tx('People you care for')}</h3>

@@ -1,19 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTr } from '../locale';
 import {
-  CheckCircle2, LifeBuoy, Video, Stethoscope, FolderHeart,
+  CheckCircle2, ChevronDown, ChevronUp, LifeBuoy, Video, Stethoscope, FolderHeart,
   Heart, Calendar, MessageSquare, Pill, FlaskConical, FileText,
-  Search, UserCheck, Store, BookOpen, PackagePlus, HeartHandshake, Plane, LayoutDashboard
+  Search, UserCheck, Store, BookOpen, PackagePlus, HeartHandshake, Plane, LayoutDashboard,
+  HeartPulse, ShieldCheck, ArrowRight,
 } from 'lucide-react';
-import DashboardHeader, {
-  BannerRow,
-  BannerIdentity,
-  BannerBadge,
-  BannerKpis,
-  bannerOnBrandPrimaryBtn,
-  bannerOnBrandSecondaryBtn,
-  type DashboardTab,
-} from '../shared/ui/DashboardHeader';
+import type { DashboardTab } from '../shared/ui/DashboardHeader';
+import WorkspaceNavDock from '../shared/ui/WorkspaceNavDock';
+import { UserAvatar } from '../avatars';
 
 export interface PatientHeroBannerProps<T extends string = string> {
   userName?: string;
@@ -35,13 +30,15 @@ export interface PatientHeroBannerProps<T extends string = string> {
   onConsultNow?: () => void;
   onOpenTriage?: () => void;
   onOpenRecords?: () => void;
-  /** Retained for backward-compatibility; banner always renders full identity & KPIs for cross-page consistency. */
+  /** Show the 4-cell Clinical Telemetry Ribbon (default true; pass false on inner sub-pages). */
+  showTelemetry?: boolean;
+  /** Retained for backward-compatibility; banner renders the compact overview sample layout across all patient pages. */
   compact?: boolean;
 }
 
 /**
- * Unified User Information Hero Banner for Patient Portal and all patient dashboard views
- * (My Care, Clinical Records, Packages & Assistance, Medical Network & Library, Help & Support).
+ * Unified Compact Photographic Hero + Floating Quick-Explore Pill Bar + 4-Cell Clinical Telemetry Band
+ * Matches the approved Patient Overview Sample Page across every Patient Workspace page.
  */
 export default function PatientHeroBanner<T extends string = string>({
   userName = 'Verified Patient',
@@ -63,8 +60,29 @@ export default function PatientHeroBanner<T extends string = string>({
   onConsultNow,
   onOpenTriage,
   onOpenRecords,
+  showTelemetry = true,
 }: PatientHeroBannerProps<T>) {
   const tx = useTr();
+  const [heroCollapsed, setHeroCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('medicred_hero_collapsed_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleHeroCollapsed = () => {
+    setHeroCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('medicred_hero_collapsed_v1', next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
   const helpActive = isHelpActive ?? (groupName === 'Help & Support');
 
   const handleHelpClick = () => {
@@ -74,33 +92,6 @@ export default function PatientHeroBanner<T extends string = string>({
     }
     window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'help' }));
   };
-
-  const helpRightNode = (
-    <div className="flex items-center h-full">
-      <span className="w-px h-5 bg-[color:var(--t-200)] mr-2 self-center hidden sm:inline-block" aria-hidden="true" />
-      <button
-        type="button"
-        role="tab"
-        id="tab-patient-help"
-        aria-selected={helpActive}
-        onClick={handleHelpClick}
-        className={`shrink-0 min-h-[40px] px-3.5 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors ${
-          helpActive
-            ? 'font-semibold text-[color:var(--t-700)] bg-[color:var(--t-50)]'
-            : 'font-medium text-[color:var(--ink-2)] hover:text-[color:var(--t-700)] hover:bg-[color:var(--t-50)]'
-        }`}
-        title={tx('Patient Care Concierge & Support Desk')}
-      >
-        <LifeBuoy className={`h-4 w-4 ${helpActive ? 'text-[color:var(--t-600)]' : 'text-slate-500'}`} />
-        <span className="whitespace-nowrap font-medium sm:font-semibold">{tx('Help & Support')}</span>
-        {openTicketsCount > 0 && (
-          <span className="count-badge bg-[color:var(--t-600)] text-white">
-            {openTicketsCount}
-          </span>
-        )}
-      </button>
-    </div>
-  );
 
   const navigatePatientGroup = (groupKey: string, subId?: string) => {
     const viewMap: Record<string, string> = {
@@ -181,7 +172,9 @@ export default function PatientHeroBanner<T extends string = string>({
   ];
 
   const resolvedTabs = tabs ?? (defaultPatientTabs as DashboardTab<T>[]);
-  const handleDefaultTabChange = (grp: T) => {
+  const activeGroupTab = resolvedTabs.find((t) => t.id === activeTab) ?? resolvedTabs[0];
+
+  const handleGroupClick = (grp: T) => {
     if (onTabChange) {
       onTabChange(grp);
       return;
@@ -189,70 +182,219 @@ export default function PatientHeroBanner<T extends string = string>({
     navigatePatientGroup(String(grp));
   };
 
+  const bpDisplay =
+    bpSummary?.value1 != null && bpSummary?.value2 != null
+      ? `BP ${bpSummary.value1}/${bpSummary.value2} mmHg`
+      : tx('Log Vitals & Readings');
+
   return (
-    <DashboardHeader
-      fullWidth={true}
-      tabs={resolvedTabs}
-      activeTab={activeTab}
-      onTabChange={handleDefaultTabChange}
-      tabsLabel={tabsLabel || tx('{name} sections', { name: tx(groupName) })}
-      tabsRight={helpRightNode}
-      menuStyle="mega"
-    >
-      <BannerRow
-        identity={
-          <BannerIdentity
-            name={userName}
-            avatarUrl={userAvatar}
-            role="patient"
-            badges={
-              <>
-                <BannerBadge tone="success">
-                  <CheckCircle2 className="h-3 w-3 text-emerald-600 stroke-[3]" /> {tx('Verified health record')}
-                </BannerBadge>
-              </>
-            }
-            meta={
-              <>
-                <span className="font-extrabold text-[color:var(--ink)]">{greeting}</span>
-                <span className="text-slate-400">&bull;</span>
-                <span className="text-[color:var(--ink-2)]">{nextVisitText}</span>
-              </>
-            }
-          />
-        }
-        aside={
-          <>
-            <BannerKpis
-              items={[
-                { value: upcomingCount, label: tx('Upcoming') },
-                { value: activeRxCount, label: tx('Prescriptions') },
-                { value: careTeamCount, label: tx('Care Team') },
-              ]}
-            />
-            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-              {onConsultNow && (
-                <button type="button" onClick={onConsultNow} className={bannerOnBrandPrimaryBtn}>
-                  <Video className="h-4 w-4" />
-                  <span>{tx('On-Call Doctor')}</span>
-                </button>
-              )}
-              {onOpenTriage && (
-                <button type="button" onClick={onOpenTriage} className={bannerOnBrandSecondaryBtn}>
-                  <Stethoscope className="h-3.5 w-3.5" />
-                  <span>{tx('Symptom Triage')}</span>
-                </button>
-              )}
-              {onOpenRecords && (
-                <button type="button" onClick={onOpenRecords} className={bannerOnBrandSecondaryBtn}>
-                  <FolderHeart className="h-3.5 w-3.5" />
-                  <span>{tx('Health Records')}</span>
-                </button>
-              )}
+    <div className="w-full">
+      {/* 1. SMOOTH COLLAPSIBLE COMPACT PHOTOGRAPHIC HERO BANNER */}
+      <div
+        aria-hidden={heroCollapsed}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
+          heroCollapsed
+            ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
+            : 'grid-rows-[1fr] opacity-100'
+        }`}
+      >
+        <div className="overflow-hidden">
+      <section className="relative overflow-hidden bg-white border-b border-[color:var(--t-200)] min-h-[164px] flex items-center">
+        <img
+          src="/assets/hero_patient_bg.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-80"
+        />
+
+        <div className="relative z-10 page-w mx-auto px-4 sm:px-6 lg:px-8 w-full pt-4 pb-10 flex flex-wrap items-center justify-between gap-4">
+          {/* Left Identity */}
+          <div className="max-w-2xl flex flex-col gap-1.5 min-w-0">
+            <span className="self-start inline-flex items-center gap-1.5 text-2xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 bg-white text-[color:var(--t-700)] border border-[color:var(--t-200)] shadow-2xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              <span>{tx('Verified health record')}</span>
+            </span>
+
+            <div className="flex items-center gap-3.5 min-w-0">
+              <UserAvatar
+                src={userAvatar}
+                role="patient"
+                alt={userName}
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-[color:var(--t-600)] ring-1 ring-white/90 shadow-sm shrink-0"
+              />
+              <div className="min-w-0">
+                <h1 className="font-display font-black text-xl sm:text-2xl tracking-tight leading-tight text-slate-900 truncate">
+                  <span>{greeting}, </span>
+                  <span className="text-[color:var(--t-600)]">{userName}</span>
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-700 font-medium truncate mt-0.5">
+                  {nextVisitText}
+                </p>
+              </div>
             </div>
-          </>
-        }
-      />
-    </DashboardHeader>
+          </div>
+
+          {/* Right Compact Actions */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0 [&>button]:shadow-sm">
+            {onConsultNow && (
+              <button
+                type="button"
+                onClick={onConsultNow}
+                className="btn btn-sm btn-primary whitespace-nowrap"
+              >
+                <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{tx('On-Call Doctor')}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+            {onOpenTriage && (
+              <button
+                type="button"
+                onClick={onOpenTriage}
+                className="btn btn-sm btn-secondary whitespace-nowrap"
+              >
+                <Stethoscope className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
+                <span>{tx('Symptom Triage')}</span>
+              </button>
+            )}
+            {onOpenRecords && (
+              <button
+                type="button"
+                onClick={onOpenRecords}
+                className="btn btn-sm btn-secondary whitespace-nowrap"
+              >
+                <FolderHeart className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
+                <span>{tx('Health Records')}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+        </div>
+      </div>
+
+      {/* 2. DOCKED FULL-WIDTH STICKY NAV BAR (when Hero Banner is collapsed) */}
+      {heroCollapsed && (
+        <WorkspaceNavDock<T>
+          tabs={resolvedTabs}
+          activeTab={activeTab}
+          onTabChange={handleGroupClick}
+          tabsLabel={tabsLabel || tx('{name} sections', { name: tx(groupName) })}
+          onOpenHelp={handleHelpClick}
+          helpActive={helpActive}
+          helpTitle={tx('Patient Care Concierge & Support Desk')}
+          helpCount={openTicketsCount}
+          helpButtonId="tab-patient-help"
+          heroCollapsed={heroCollapsed}
+          onToggleHeroCollapsed={toggleHeroCollapsed}
+          searchPlaceholder={tx('Jump to visits, doctors, Rx…')}
+          dockedBar={true}
+        />
+      )}
+
+      {/* 3. FLOATING NAV CARD (when Hero Banner is expanded) + TELEMETRY BAND (Overview only when showTelemetry=true) */}
+      {(!heroCollapsed || showTelemetry) && (
+      <div
+        className={`page-w mx-auto px-4 sm:px-6 lg:px-8 relative z-20 space-y-3 transition-[margin,padding] duration-300 ease-in-out ${
+          heroCollapsed ? 'mt-0 pt-4' : '-mt-7 pt-0'
+        }`}
+      >
+        {!heroCollapsed && (
+          <WorkspaceNavDock<T>
+            tabs={resolvedTabs}
+            activeTab={activeTab}
+            onTabChange={handleGroupClick}
+            tabsLabel={tabsLabel || tx('{name} sections', { name: tx(groupName) })}
+            onOpenHelp={handleHelpClick}
+            helpActive={helpActive}
+            helpTitle={tx('Patient Care Concierge & Support Desk')}
+            helpCount={openTicketsCount}
+            helpButtonId="tab-patient-help"
+            heroCollapsed={heroCollapsed}
+            onToggleHeroCollapsed={toggleHeroCollapsed}
+            searchPlaceholder={tx('Jump to visits, doctors, Rx…')}
+          />
+        )}
+
+        {/* 4. 4-CELL CLINICAL TELEMETRY RIBBON */}
+        {showTelemetry && (
+        <ul
+          aria-label={tx('Clinical overview summary')}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-white border border-[color:var(--t-200)] divide-y sm:divide-y-0 lg:divide-x divide-[color:var(--t-100)] shadow-xs"
+        >
+          <li>
+            <button
+              type="button"
+              onClick={() => navigatePatientGroup('care', 'appointments')}
+              className="w-full text-left flex items-center gap-3 px-4 py-3 min-w-0 hover:bg-[color:var(--t-50)]/60 transition-colors cursor-pointer"
+            >
+              <span className="w-9 h-9 shrink-0 bg-[color:var(--t-100)] text-[color:var(--t-700)] flex items-center justify-center">
+                <Calendar className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-slate-900 truncate">
+                  {tx('{n} Upcoming Visits', { n: upcomingCount })}
+                </span>
+                <span className="block text-xs text-slate-600 truncate">{nextVisitText}</span>
+              </span>
+            </button>
+          </li>
+
+          <li>
+            <button
+              type="button"
+              onClick={() => navigatePatientGroup('records', 'prescriptions')}
+              className="w-full text-left flex items-center gap-3 px-4 py-3 min-w-0 hover:bg-[color:var(--t-50)]/60 transition-colors cursor-pointer"
+            >
+              <span className="w-9 h-9 shrink-0 bg-[color:var(--t-100)] text-[color:var(--t-700)] flex items-center justify-center">
+                <Pill className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-slate-900 truncate">
+                  {tx('{n} Active e-Prescriptions', { n: activeRxCount })}
+                </span>
+                <span className="block text-xs text-slate-600 truncate">{tx('Digitally signed · Ready to route')}</span>
+              </span>
+            </button>
+          </li>
+
+          <li>
+            <button
+              type="button"
+              onClick={() => navigatePatientGroup('records', 'records')}
+              className="w-full text-left flex items-center gap-3 px-4 py-3 min-w-0 hover:bg-[color:var(--t-50)]/60 transition-colors cursor-pointer"
+            >
+              <span className="w-9 h-9 shrink-0 bg-[color:var(--t-100)] text-[color:var(--t-700)] flex items-center justify-center">
+                <HeartPulse className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-slate-900 truncate">{bpDisplay}</span>
+                <span className="block text-xs text-slate-600 truncate">{tx('Patient-owned personal health record')}</span>
+              </span>
+            </button>
+          </li>
+
+          <li>
+            <button
+              type="button"
+              onClick={() => navigatePatientGroup('care', 'saved')}
+              className="w-full text-left flex items-center gap-3 px-4 py-3 min-w-0 hover:bg-[color:var(--t-50)]/60 transition-colors cursor-pointer"
+            >
+              <span className="w-9 h-9 shrink-0 bg-[color:var(--t-100)] text-[color:var(--t-700)] flex items-center justify-center">
+                <ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-slate-900 truncate">
+                  {tx('{n} Care Team Clinicians', { n: careTeamCount })}
+                </span>
+                <span className="block text-xs text-slate-600 truncate">{tx('100% MMC & LJM council-verified')}</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+        )}
+      </div>
+      )}
+    </div>
   );
 }

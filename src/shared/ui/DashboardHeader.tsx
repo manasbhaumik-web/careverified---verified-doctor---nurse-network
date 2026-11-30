@@ -670,7 +670,7 @@ export function FilterSelect({
   const displayLabel = selectedOption?.props?.children ?? value;
 
   return (
-    <div className={`relative flex items-center bg-[color:var(--t-bg)] border border-[color:var(--t-200)] pl-3.5 pr-3 h-11 min-w-0 focus-within:border-[color:var(--t-600)] focus-within:bg-white focus-within:ring-1 focus-within:ring-[color:var(--t-600)] transition-colors rounded-none shadow-2xs ${className || 'w-full sm:w-auto sm:min-w-[200px]'}`}>
+    <div className={`filter-select-box relative flex items-center bg-white border border-slate-300 pl-3.5 pr-3 h-10 min-w-0 focus-within:border-[color:var(--t-600)] focus-within:bg-white focus-within:ring-1 focus-within:ring-[color:var(--t-600)] transition-colors rounded-none shadow-2xs ${className || 'w-full sm:w-auto sm:min-w-[200px]'}`}>
       <span className="text-2xs font-black uppercase tracking-wider text-slate-500 shrink-0 select-none mr-2 whitespace-nowrap leading-none flex items-center h-full">{label}:</span>
       <span className="flex-1 text-xs font-bold text-[color:var(--ink)] truncate pr-2 select-none leading-none flex items-center h-full">{displayLabel}</span>
       <ChevronDown className="h-3.5 w-3.5 text-slate-500 pointer-events-none shrink-0" aria-hidden="true" />

@@ -97,9 +97,9 @@ export default function FacilityShiftsTab({
             <button
               type="button"
               onClick={onPostJob}
-              className="px-3.5 py-2 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5 rounded-none"
+              className="btn btn-sm btn-secondary shadow-2xs inline-flex items-center gap-1.5"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
               <span>{tx('Post Job Vacancy')}</span>
             </button>
           ) : undefined
@@ -107,7 +107,7 @@ export default function FacilityShiftsTab({
       />
 
       {/* COMPACT COMMAND BAR */}
-      <div className="bg-white border border-[color:var(--t-200)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 rounded-none shadow-2xs">
+      <div className="bg-white border border-slate-200/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3 rounded-none shadow-sm">
         <div className="relative flex-1 min-w-[240px] max-w-md">
           <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input

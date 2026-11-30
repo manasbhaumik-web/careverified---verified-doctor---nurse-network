@@ -16,6 +16,7 @@ import type { RecordSubTab } from './PatientRecords';
 import SavedTab from './patient/SavedTab';
 import PatientAppointmentsTab from './patient/PatientAppointmentsTab';
 import PatientOverviewTab from './patient/PatientOverviewTab';
+import SponsoredAdSlot from './patient/SponsoredAdSlot';
 import PaymentDialog from './PaymentDialog';
 import { formatMoney, useTr } from '../locale';
 import PatientHeroBanner from './PatientHeroBanner';
@@ -487,6 +488,7 @@ export default function PatientDashboard({
         userAvatar={userAvatar}
         greeting={greeting}
         groupName={PATIENT_GROUPS[currentGroup].name}
+        showTelemetry={activeTab === 'overview'}
         upcomingCount={upcoming.length}
         nextVisitText={upcoming[0] ? tx('Next Visit: {name}, {date}', { name: upcoming[0].professionalName, date: fmtDate(upcoming[0].date) }) : tx('No upcoming consultations')}
         activeRxCount={summary?.activeRx ?? '–'}
@@ -642,6 +644,7 @@ export default function PatientDashboard({
           onOpenCareTeam={() => navigateToTab('saved')}
           onFindPharmacy={() => navigateToTab('pharmacies')}
           onSelectProfessional={onSelectProfessional}
+          onNavigateTab={(t) => navigateToTab(t as PatientDashboardTab)}
         />
       )}
 
@@ -687,9 +690,9 @@ export default function PatientDashboard({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="px-3.5 min-h-[44px] bg-white hover:bg-[color:var(--t-50)] text-[color:var(--ink)] text-xs font-bold border border-[color:var(--t-200)] shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
+                className="btn btn-sm btn-secondary shadow-2xs inline-flex items-center gap-1.5"
               >
-                <FileText className="h-3.5 w-3.5 text-[color:var(--t-600)]" />
+                <FileText className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
                 <span>{tx('Print this page')}</span>
               </button>
             }
@@ -721,9 +724,9 @@ export default function PatientDashboard({
               <button
                 type="button"
                 onClick={() => navigateToTab('pharmacies')}
-                className="px-3.5 min-h-[44px] bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
+                className="btn btn-sm btn-secondary shadow-2xs inline-flex items-center gap-1.5"
               >
-                <Store className="h-3.5 w-3.5" />
+                <Store className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
                 <span>{tx('Find a pharmacy')}</span>
               </button>
             }
@@ -849,9 +852,9 @@ export default function PatientDashboard({
               <button
                 type="button"
                 onClick={() => navigateToTab('registry')}
-                className="px-3.5 py-2 bg-white hover:bg-[color:var(--t-50)] text-[color:var(--ink)] text-xs font-bold border border-[color:var(--t-200)] shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
+                className="btn btn-sm btn-secondary shadow-2xs inline-flex items-center gap-1.5"
               >
-                <Search className="h-3.5 w-3.5 text-[color:var(--t-600)]" />
+                <Search className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
                 <span>{tx('Find Doctor to Message')}</span>
               </button>
             }
@@ -876,9 +879,9 @@ export default function PatientDashboard({
               <button
                 type="button"
                 onClick={() => navigateToTab('registry')}
-                className="px-3.5 h-10 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
+                className="btn btn-sm btn-secondary shadow-2xs inline-flex items-center gap-1.5"
               >
-                <Search className="h-3.5 w-3.5" />
+                <Search className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
                 <span>{tx('Find a doctor or nurse')}</span>
               </button>
             }
@@ -1275,76 +1278,77 @@ export default function PatientDashboard({
                 <p className="text-xs text-slate-500">{tx('Try clearing your specialty or city filter to see all registered practitioners.')}</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {filteredDoctors.map(prof => (
                   <article key={prof.id} className="app-card-interactive app-card-equal p-5 group">
-                    <div className="space-y-2.5">
+                    <div className="space-y-3">
                       <div className="flex items-start gap-3">
-                        <UserAvatar src={prof.avatar} role="doctor" alt={prof.name} className="w-12 h-12 rounded-full object-cover border border-[color:var(--t-200)] shrink-0" />
+                        <div className="w-14 h-14 rounded-full overflow-hidden bg-[color:var(--t-100)] border-2 border-[color:var(--t-200)] shrink-0">
+                          <UserAvatar src={prof.avatar} role="doctor" alt={prof.name} className="w-full h-full object-cover" />
+                        </div>
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-2">
-                            <button type="button" onClick={() => onSelectProfessional(prof.id)} className="font-display font-extrabold text-xs text-[color:var(--ink)] hover:text-[color:var(--t-600)] text-left truncate block cursor-pointer">
-                              {prof.name}
-                            </button>
-                            <div className="shrink-0 flex items-center gap-1.5">
-                              {prof.rating > 0 && (
-                                <span className="inline-flex items-center gap-0.5 text-2xs font-mono font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5">
-                                  <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-500" /> {prof.rating.toFixed(1)}
-                                </span>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => (savedIds.includes(prof.id) ? removeSaved(prof.id) : restoreSaved(prof.id))}
-                                aria-label={savedIds.includes(prof.id) ? tx('Remove from My Care Team') : tx('Save to My Care Team')}
-                                title={savedIds.includes(prof.id) ? tx('Saved in My Care Team') : tx('Save to My Care Team')}
-                                className={`h-6 w-6 inline-flex items-center justify-center border transition-colors cursor-pointer ${
-                                  savedIds.includes(prof.id)
-                                    ? 'bg-rose-50 text-rose-600 border-rose-200'
-                                    : 'bg-white text-slate-400 border-[color:var(--t-200)] hover:text-rose-600 hover:border-rose-200'
-                                }`}
-                              >
-                                <Heart className={`h-3 w-3 ${savedIds.includes(prof.id) ? 'fill-rose-600 text-rose-600' : ''}`} />
-                              </button>
-                            </div>
-                          </div>
-                          <p className="text-xs text-[color:var(--t-700)] font-bold mt-0.5">{tx(prof.specialization)}</p>
-                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                            <span className="inline-flex items-center gap-1 text-2xs font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 border border-emerald-200">
-                              {tx('MMC Verified · Active')}
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="app-badge badge-brand">
+                              {tx('MMC Registered Specialist')}
                             </span>
-                            {prof.licenseNumber && (
-                              <span className="text-2xs font-mono font-semibold text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5">
-                                {prof.licenseNumber}
-                              </span>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => (savedIds.includes(prof.id) ? removeSaved(prof.id) : restoreSaved(prof.id))}
+                              aria-label={savedIds.includes(prof.id) ? tx('Remove from My Care Team') : tx('Save to My Care Team')}
+                              title={savedIds.includes(prof.id) ? tx('Saved in My Care Team') : tx('Save to My Care Team')}
+                              className={`h-6 w-6 inline-flex items-center justify-center border transition-colors cursor-pointer shrink-0 ${
+                                savedIds.includes(prof.id)
+                                  ? 'bg-rose-50 text-rose-600 border-rose-200'
+                                  : 'bg-white text-slate-400 border-[color:var(--t-200)] hover:text-rose-600 hover:border-rose-200'
+                              }`}
+                            >
+                              <Heart className={`h-3 w-3 ${savedIds.includes(prof.id) ? 'fill-rose-600 text-rose-600' : ''}`} />
+                            </button>
                           </div>
+                          <button
+                            type="button"
+                            onClick={() => onSelectProfessional(prof.id)}
+                            className="font-display font-bold text-sm text-slate-900 hover:text-[color:var(--t-700)] hover:underline leading-tight mt-1 truncate block text-left w-full cursor-pointer"
+                            title={prof.name}
+                          >
+                            {prof.name}
+                          </button>
+                          <div className="text-xs font-semibold text-[color:var(--t-700)] mt-0.5 truncate">{tx(prof.specialization)}</div>
                         </div>
                       </div>
 
-                      <div className="pt-2 border-t border-[color:var(--t-100)] text-xs text-slate-600 space-y-1">
-                        {(prof.practiceAddress || prof.city) && (
-                          <p className="flex items-center gap-1.5 truncate">
-                            <MapPin className="h-3.5 w-3.5 text-[color:var(--t-600)] shrink-0" />
-                            <span className="truncate">{prof.practiceAddress ? `${prof.practiceAddress}${prof.city && !prof.practiceAddress.includes(prof.city) ? `, ${tx(prof.city)}` : ''}` : tx(prof.city)}</span>
-                          </p>
-                        )}
-                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                          <span className="tag-pill font-bold uppercase tracking-wider text-slate-600 bg-[color:var(--t-bg)] border border-[color:var(--t-200)] px-2 py-0.5">
-                            {tx('{n} yrs exp', { n: prof.experienceYears })}
+                      <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed min-h-[2rem]">
+                        {prof.bio || tx('Consultant specialist providing comprehensive diagnostic evaluations and evidence-based clinical treatment.')}
+                      </p>
+
+                      <div className="app-info-box space-y-1.5">
+                        <div className="flex justify-between text-slate-600">
+                          <span>{tx('Experience:')}</span>
+                          <span className="font-semibold text-slate-900">{tx('{n} Years', { n: prof.experienceYears })}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-600">
+                          <span>{tx('Registration:')}</span>
+                          <span className="font-mono text-slate-900">{prof.licenseNumber}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-600 gap-2">
+                          <span className="shrink-0">{tx('Practice:')}</span>
+                          <span className="font-semibold text-slate-900 truncate text-right" title={prof.practiceAddress || prof.city}>
+                            {prof.practiceAddress || tx(prof.city)}
                           </span>
-                          {prof.consultationModes?.map(mode => (
-                            <span key={mode} className="text-2xs font-bold uppercase tracking-wider text-[color:var(--t-700)] bg-[color:var(--t-50)] border border-[color:var(--t-200)] px-2 py-0.5">
-                              {tx(String(mode))}
-                            </span>
-                          ))}
+                        </div>
+                        <div className="flex justify-between text-slate-600 gap-2">
+                          <span className="shrink-0">{tx('Consult Modes:')}</span>
+                          <span className="font-semibold text-slate-900 truncate text-right">
+                            {(prof.consultationModes ?? ['In-person', 'Telehealth']).map(m => tx(String(m))).join(', ')}
+                          </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="pt-2.5 border-t border-[color:var(--t-100)] flex items-center justify-between mt-auto">
+                    <div className="app-card-footer mt-4">
                       <div>
-                        <span className="text-2xs font-bold uppercase tracking-wider text-slate-600 block">{tx('Consultation Fee')}</span>
-                        <span className="font-mono text-xs font-extrabold text-[color:var(--ink)]">RM {prof.fee}</span>
+                        <span className="block text-xs text-slate-500">{tx('Consultation Fee')}</span>
+                        <span className="font-display font-black text-lg text-[color:var(--ink)]">RM {prof.fee}</span>
                       </div>
                       <button
                         type="button"
@@ -1352,7 +1356,6 @@ export default function PatientDashboard({
                         className="btn btn-sm btn-primary whitespace-nowrap shrink-0"
                       >
                         <span>{tx('Book Visit')}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </article>
@@ -1521,84 +1524,86 @@ export default function PatientDashboard({
                 <p className="text-xs text-slate-500">{tx('Try resetting your specialty or city filter to browse all registered nurses.')}</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {filteredNurses.map(prof => (
                   <article key={prof.id} className="app-card-interactive app-card-equal p-5 group">
-                    <div className="space-y-2.5">
+                    <div className="space-y-3">
                       <div className="flex items-start gap-3">
-                        <UserAvatar src={prof.avatar} role="nurse" alt={prof.name} className="w-12 h-12 rounded-full object-cover border border-[color:var(--t-200)] shrink-0" />
+                        <div className="w-14 h-14 rounded-full overflow-hidden bg-[color:var(--t-100)] border-2 border-[color:var(--t-200)] shrink-0">
+                          <UserAvatar src={prof.avatar} role="nurse" alt={prof.name} className="w-full h-full object-cover" />
+                        </div>
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-2">
-                            <button type="button" onClick={() => onSelectProfessional(prof.id)} className="font-display font-extrabold text-xs text-[color:var(--ink)] hover:text-[color:var(--t-600)] text-left truncate block cursor-pointer">
-                              {prof.name}
-                            </button>
-                            <div className="shrink-0 flex items-center gap-1.5">
-                              {prof.rating > 0 && (
-                                <span className="inline-flex items-center gap-0.5 text-2xs font-mono font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5">
-                                  <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-500" /> {prof.rating.toFixed(1)}
-                                </span>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => (savedIds.includes(prof.id) ? removeSaved(prof.id) : restoreSaved(prof.id))}
-                                aria-label={savedIds.includes(prof.id) ? tx('Remove from My Care Team') : tx('Save to My Care Team')}
-                                title={savedIds.includes(prof.id) ? tx('Saved in My Care Team') : tx('Save to My Care Team')}
-                                className={`h-6 w-6 inline-flex items-center justify-center border transition-colors cursor-pointer ${
-                                  savedIds.includes(prof.id)
-                                    ? 'bg-rose-50 text-rose-600 border-rose-200'
-                                    : 'bg-white text-slate-400 border-[color:var(--t-200)] hover:text-rose-600 hover:border-rose-200'
-                                }`}
-                              >
-                                <Heart className={`h-3 w-3 ${savedIds.includes(prof.id) ? 'fill-rose-600 text-rose-600' : ''}`} />
-                              </button>
-                            </div>
-                          </div>
-                          <p className="text-xs text-[color:var(--t-700)] font-bold mt-0.5">{tx(prof.specialization || 'Clinical Staff Nurse')}</p>
-                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                            <span className="inline-flex items-center gap-1 text-2xs font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 border border-emerald-200">
-                              {tx('LJM Verified · Active')}
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="app-badge badge-success">
+                              {tx('LJM Certified Nurse')}
                             </span>
-                            {prof.licenseNumber && (
-                              <span className="text-2xs font-mono font-semibold text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5">
-                                {prof.licenseNumber}
-                              </span>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => (savedIds.includes(prof.id) ? removeSaved(prof.id) : restoreSaved(prof.id))}
+                              aria-label={savedIds.includes(prof.id) ? tx('Remove from My Care Team') : tx('Save to My Care Team')}
+                              title={savedIds.includes(prof.id) ? tx('Saved in My Care Team') : tx('Save to My Care Team')}
+                              className={`h-6 w-6 inline-flex items-center justify-center border transition-colors cursor-pointer shrink-0 ${
+                                savedIds.includes(prof.id)
+                                  ? 'bg-rose-50 text-rose-600 border-rose-200'
+                                  : 'bg-white text-slate-400 border-[color:var(--t-200)] hover:text-rose-600 hover:border-rose-200'
+                              }`}
+                            >
+                              <Heart className={`h-3 w-3 ${savedIds.includes(prof.id) ? 'fill-rose-600 text-rose-600' : ''}`} />
+                            </button>
                           </div>
+                          <button
+                            type="button"
+                            onClick={() => onSelectProfessional(prof.id)}
+                            className="font-display font-bold text-sm text-slate-900 hover:text-[color:var(--t-700)] hover:underline leading-tight mt-1 truncate block text-left w-full cursor-pointer"
+                            title={prof.name}
+                          >
+                            {prof.name}
+                          </button>
+                          <div className="text-xs font-semibold text-[color:var(--t-700)] mt-0.5 truncate">{tx(prof.specialization || 'Clinical Staff Nurse')}</div>
                         </div>
                       </div>
 
-                      <div className="pt-2 border-t border-[color:var(--t-100)] text-xs text-slate-600 space-y-1">
-                        {(prof.practiceAddress || prof.city) && (
-                          <p className="flex items-center gap-1.5 truncate">
-                            <MapPin className="h-3.5 w-3.5 text-[color:var(--t-600)] shrink-0" />
-                            <span className="truncate">{prof.practiceAddress ? `${prof.practiceAddress}${prof.city && !prof.practiceAddress.includes(prof.city) ? `, ${tx(prof.city)}` : ''}` : tx(prof.city)}</span>
-                          </p>
-                        )}
-                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                          <span className="tag-pill font-bold uppercase tracking-wider text-slate-600 bg-[color:var(--t-bg)] border border-[color:var(--t-200)] px-2 py-0.5">
-                            {tx('{n} yrs exp', { n: prof.experienceYears })}
-                          </span>
-                          {prof.consultationModes?.map(mode => (
-                            <span key={mode} className="text-2xs font-bold uppercase tracking-wider text-[color:var(--t-700)] bg-[color:var(--t-50)] border border-[color:var(--t-200)] px-2 py-0.5">
-                              {tx(String(mode))}
-                            </span>
-                          ))}
+                      <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed min-h-[2rem]">
+                        {prof.bio || tx('Experienced nursing sister delivering evidence-based clinical nursing care and home rehabilitation.')}
+                      </p>
+
+                      <div className="app-info-box space-y-1.5">
+                        <div className="flex justify-between text-slate-600">
+                          <span>{tx('Experience:')}</span>
+                          <span className="font-semibold text-slate-900">{tx('{n} Years', { n: prof.experienceYears })}</span>
                         </div>
+                        <div className="flex justify-between text-slate-600">
+                          <span>{tx('Licence / Reg:')}</span>
+                          <span className="font-mono text-slate-900">{prof.licenseNumber}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-600 gap-2">
+                          <span className="shrink-0">{tx('Modes:')}</span>
+                          <span className="font-semibold text-slate-900 truncate text-right">
+                            {(prof.consultationModes ?? ['Home Visit']).map(m => tx(String(m))).join(', ')}
+                          </span>
+                        </div>
+                        {prof.shiftTypes && prof.shiftTypes.length > 0 && (
+                          <div className="flex justify-between text-slate-600 gap-2">
+                            <span className="shrink-0">{tx('Shifts:')}</span>
+                            <span className="font-semibold text-slate-900 truncate text-right">{prof.shiftTypes.join(', ')}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    <div className="pt-2.5 border-t border-[color:var(--t-100)] flex items-center justify-between mt-auto">
+                    <div className="app-card-footer mt-4">
                       <div>
-                        <span className="text-2xs font-bold uppercase tracking-wider text-slate-600 block">{tx('Care Rate')}</span>
-                        <span className="font-mono text-xs font-extrabold text-[color:var(--ink)]">RM {prof.fee || 60} / hr</span>
+                        <span className="block text-xs text-slate-500">{tx('Hourly Rate')}</span>
+                        <span className="font-display font-black text-lg text-[color:var(--ink)]">
+                          RM {prof.fee || 60}<span className="text-xs font-normal text-slate-500">/hr</span>
+                        </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => onSelectProfessional(prof.id)}
                         className="btn btn-sm btn-primary whitespace-nowrap shrink-0"
                       >
-                        <span>{tx('Book Nurse')}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
+                        <span>{tx('Book Home Visit')}</span>
                       </button>
                     </div>
                   </article>
@@ -1827,6 +1832,14 @@ export default function PatientDashboard({
             </div>
           </div>
         </div>
+      )}
+      {/* Contextual Commercial Partner Ribbon across non-urgent Patient Workspace tabs */}
+      {activeTab !== 'overview' && (
+        <SponsoredAdSlot
+          tab={activeTab}
+          variant="ribbon"
+          onNavigateTab={(t) => navigateToTab(t as PatientDashboardTab)}
+        />
       )}
       </Suspense>
       </div>

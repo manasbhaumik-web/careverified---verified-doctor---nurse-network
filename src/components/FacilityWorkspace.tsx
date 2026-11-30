@@ -8,11 +8,13 @@ import {
   Printer, Download, CreditCard, LifeBuoy
 } from 'lucide-react';
 import { useTr } from '../locale';
-import DashboardHeader, {
-  BannerRow, BannerIdentity, BannerBadge, BannerKpis, DashboardTab, bannerPrimaryBtn
+import {
+  BannerBadge, type DashboardTab,
 } from '../shared/ui/DashboardHeader';
+import WorkspaceOverviewHero from '../shared/ui/WorkspaceOverviewHero';
 import WorkspaceHeader from '../shared/ui/WorkspaceHeader';
 import FacilityShiftsTab from './facility/FacilityShiftsTab';
+import FacilityOverviewTab from './facility/FacilityOverviewTab';
 import FacilityLocumsTab from './facility/FacilityLocumsTab';
 import FacilityCasesTab from './facility/FacilityCasesTab';
 import { FacilityPackagesTab } from './facility/FacilityPackagesTab';
@@ -380,8 +382,52 @@ export default function FacilityWorkspace({ activeGroup, initialTab, currentUser
     <div className="w-full space-y-0" id="facility-workspace-root">
       {/* Main Facility Banner */}
       {!embedded && (
-        <DashboardHeader
-          fullWidth={true}
+        <WorkspaceOverviewHero<FacilityTabGroup>
+          badgeText={facility?.isLicenceValid ? tx('Act 586 Licensed') : tx('Healthcare Facility')}
+          extraBadges={
+            facility?.mhtcMember ? (
+              <span className="inline-flex items-center text-2xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 bg-[color:var(--t-50)] text-[color:var(--t-700)] border border-[color:var(--t-200)]">
+                {tx('MHTC Member')}
+              </span>
+            ) : undefined
+          }
+          title={facility?.name || tx('Healthcare Facility & Clinic')}
+          avatarUrl={currentUser?.avatarUrl || '/assets/facility_director_male.jpg'}
+          avatarRole="facility"
+          subtitle={
+            <>
+              <span className="font-bold text-slate-900">
+                {facility?.city && facility?.state && facility.city.toLowerCase() !== facility.state.toLowerCase()
+                  ? `${facility.city}, ${facility.state}`
+                  : facility?.city || facility?.state || tx('Kuala Lumpur')}
+              </span>
+              <span className="text-slate-400">&bull;</span>
+              <span className="font-mono font-bold text-slate-700">{facility?.licenceNo || tx('Act 586 Verified')}</span>
+            </>
+          }
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={loadFacilityData}
+                disabled={loading}
+                className="btn btn-sm btn-secondary whitespace-nowrap disabled:opacity-50"
+                title={tx('Refresh Data')}
+                aria-label={tx('Refresh Data')}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 text-[color:var(--t-600)] ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <span>{tx('Refresh')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowNewJobModal(true)}
+                className="btn btn-sm btn-primary whitespace-nowrap"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{tx('Post Job Vacancy')}</span>
+              </button>
+            </>
+          }
           tabs={[
             { key: 'staffing' as FacilityTabGroup, viewId: 'facility_staffing', icon: Calendar, count: stats.pendingApplicants || undefined },
             { key: 'care' as FacilityTabGroup, viewId: 'facility_care', icon: PackagePlus, count: stats.patientCases || undefined },
@@ -427,77 +473,54 @@ export default function FacilityWorkspace({ activeGroup, initialTab, currentUser
             setTab(FACILITY_GROUPS[grp].defaultTab);
           }}
           tabsLabel={tx('{name} sections', { name: tx(FACILITY_GROUPS[currentGroup].name) })}
-          tabsRight={facilityHelpTab}
-        >
-          <BannerRow
-            identity={
-              <BannerIdentity
-                as="h1"
-                avatarUrl={currentUser?.avatarUrl || '/assets/facility_director_male.jpg'}
-                role="facility"
-                name={facility?.name || tx('Healthcare Facility & Clinic')}
-                badges={
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {facility?.isLicenceValid && (
-                      <BannerBadge tone="success">
-                        <ShieldCheck className="h-3 w-3 inline mr-1" />
-                        {tx('Act 586 Licensed')}
-                      </BannerBadge>
-                    )}
-                    {facility?.mhtcMember && (
-                      <BannerBadge tone="brand">
-                        {tx('MHTC Member')}
-                      </BannerBadge>
-                    )}
-                  </div>
-                }
-                description={
-                  <span>
-                    {facility?.city && facility?.state && facility.city.toLowerCase() !== facility.state.toLowerCase()
-                      ? `${facility.city}, ${facility.state}`
-                      : facility?.city || facility?.state || tx('Kuala Lumpur')}{' '}
-                    &bull; {facility?.licenceNo || tx('Act 586 Verified')}
-                  </span>
-                }
-              />
-            }
-            aside={
-              <div className="flex flex-wrap items-center gap-2.5">
-                <BannerKpis
-                  items={[
-                    { label: tx('Active Jobs'), value: stats.activeVacancies },
-                    { label: tx('Applicants'), value: stats.pendingApplicants },
-                    { label: tx('Referrals'), value: stats.patientCases },
-                  ]}
-                />
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={loadFacilityData}
-                    disabled={loading}
-                    className="p-2 text-slate-600 hover:text-[color:var(--ink)] border border-[color:var(--t-200)] bg-white hover:bg-[color:var(--t-50)] cursor-pointer disabled:opacity-50 h-9 w-9 flex items-center justify-center rounded-none"
-                    title={tx('Refresh Data')}
-                    aria-label={tx('Refresh Data')}
-                  >
-                    <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowNewJobModal(true)}
-                    className={bannerPrimaryBtn}
-                  >
-                    <Plus className="h-4 w-4" />
-                    {tx('Post Job Vacancy')}
-                  </button>
-                </div>
-              </div>
-            }
-          />
-        </DashboardHeader>
+          onOpenHelp={() => {
+            window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'help' }));
+          }}
+          helpTitle={tx('Facility Help & Support Desk')}
+          telemetryLabel={tx('Facility operations summary')}
+          telemetry={tab === 'overview' ? [
+            {
+              icon: Calendar,
+              title: tx('{n} Active Vacancies', { n: stats.activeVacancies }),
+              subtitle: tx('Published locum & shift postings'),
+              onClick: () => {
+                window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'facility_staffing' }));
+                setTab('shifts');
+              },
+            },
+            {
+              icon: Users,
+              title: tx('{n} Pending Applicants', { n: stats.pendingApplicants }),
+              subtitle: tx('MMC & LJM verified clinician bids'),
+              onClick: () => {
+                window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'facility_staffing' }));
+                setTab('shifts');
+              },
+            },
+            {
+              icon: HeartPulse,
+              title: tx('{n} Patient Referrals', { n: stats.patientCases }),
+              subtitle: tx('Active triage & specialist handoffs'),
+              onClick: () => {
+                window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'facility_care' }));
+                setTab('cases');
+              },
+            },
+            {
+              icon: PackagePlus,
+              title: tx('{n} Health Packages', { n: packages.length }),
+              subtitle: tx('Screening & treatment plans listed'),
+              onClick: () => {
+                window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'facility_care' }));
+                setTab('packages');
+              },
+            },
+          ] : undefined}
+        />
       )}
 
       {/* Main Inner Workspace Content Container */}
-      <div className={embedded ? "space-y-6" : "page-w mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6"}>
+      <div className={embedded ? "space-y-5" : "page-w mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5"}>
         {/* Toast / Status Notification */}
         {notificationMsg && (
           <div
@@ -542,6 +565,36 @@ export default function FacilityWorkspace({ activeGroup, initialTab, currentUser
 
         {/* Main Tab Panels Wrapper */}
         <div className="space-y-6">
+          {tab === 'overview' && (
+            <FacilityOverviewTab
+              facility={facility}
+              stats={stats}
+              jobs={jobs}
+              cases={cases}
+              packages={packages}
+              packageOrders={packageOrders}
+              onPostJob={() => setShowNewJobModal(true)}
+              onOpenShifts={() => setTab('shifts')}
+              onOpenLocums={() => setTab('locums')}
+              onOpenCases={() => {
+                window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'facility_care' }));
+                setTab('cases');
+              }}
+              onOpenPackages={() => {
+                window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'facility_care' }));
+                setTab('packages');
+              }}
+              onOpenProfile={() => {
+                window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'facility_profile' }));
+                setTab('profile');
+              }}
+              onPreviewPublic={() => {
+                window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'facility_profile' }));
+                setTab('profile');
+              }}
+            />
+          )}
+
           {/* ========================================================================= */}
           {/* TAB 1: CLINICAL JOB POSTINGS & APPLICANTS */}
           {/* ========================================================================= */}

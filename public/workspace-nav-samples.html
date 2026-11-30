@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediCred — User Workspace Navigation Redesign Samples</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --t-50: #F0FDFA;
+        --t-100: #CCFBF1;
+        --t-200: #99F6E4;
+        --t-300: #5EEAD4;
+        --t-400: #2DD4BF;
+        --t-500: #14B8A6;
+        --t-600: #0A7A63;
+        --t-700: #0A6350;
+        --t-800: #0B4F41;
+        --t-900: #05332A;
+        --canvas: #E4EBF2;
+        --ink: #0F172A;
+        --ink-2: #475569;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+        background: var(--canvas);
+        color: var(--ink);
+        padding-bottom: 72px;
+      }
+      .top-banner {
+        background: #0F172A;
+        color: #FFFFFF;
+        padding: 18px 28px;
+        border-bottom: 2px solid var(--t-500);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+      }
+      .top-banner h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+      .top-banner p { font-size: 12px; color: #94A3B8; margin-top: 2px; }
+      .jump-links { display: flex; flex-wrap: wrap; gap: 6px; }
+      .jump-links a {
+        color: #E2E8F0;
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 6px 10px;
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.16);
+      }
+      .jump-links a:hover { background: var(--t-600); border-color: var(--t-500); color: #FFF; }
+
+      .wrap { max-width: 1200px; margin: 0 auto; padding: 28px 20px 0; display: flex; flex-direction: column; gap: 40px; }
+      .sample-block { display: flex; flex-direction: column; gap: 12px; }
+      .sample-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .sample-meta h2 { font-size: 16px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+      .sample-tag {
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 3px 8px;
+        background: var(--t-600);
+        color: #FFF;
+      }
+      .sample-tag.rec { background: #059669; }
+      .sample-meta p { font-size: 12.5px; color: var(--ink-2); }
+
+      /* Shared Mini Hero Context so user judges real Hero + Canvas contrast */
+      .stage {
+        border: 1px solid #CBD5E1;
+        background: var(--canvas);
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+      }
+      .mini-hero {
+        position: relative;
+        height: 116px;
+        background: #FFFFFF;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        padding: 0 28px 20px;
+      }
+      .mini-hero img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.8;
+      }
+      .mini-hero-inner {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .hero-id { display: flex; align-items: center; gap: 12px; }
+      .hero-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 9999px;
+        object-fit: cover;
+        border: 2px solid var(--t-600);
+        box-shadow: 0 2px 6px rgba(15,23,42,0.12);
+      }
+      .hero-title { font-size: 18px; font-weight: 800; color: #0F172A; }
+      .hero-title span { color: var(--t-600); }
+      .hero-sub { font-size: 12px; color: #334155; font-weight: 500; }
+      .hero-btns { display: flex; gap: 8px; }
+      .hbtn-p { background: var(--t-600); color: #FFF; border: 1px solid var(--t-700); padding: 7px 12px; font-size: 12px; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+      .hbtn-s { background: #FFF; color: #0F172A; border: 1px solid #CBD5E1; padding: 7px 12px; font-size: 12px; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+      .stage-body { padding: 0 24px 24px; margin-top: -26px; position: relative; z-index: 5; }
+      .mock-telemetry {
+        margin-top: 12px;
+        background: #FFF;
+        border: 1px solid #CBD5E1;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        font-size: 12px;
+      }
+      .mock-telemetry > div {
+        padding: 10px 14px;
+        border-right: 1px solid #E2E8F0;
+      }
+      .mock-telemetry > div:last-child { border-right: 0; }
+      .mock-telemetry strong { display: block; font-size: 12.5px; color: #0F172A; }
+      .mock-telemetry span { color: #64748B; font-size: 11.5px; }
+
+      .cnt { font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 700; padding: 1px 6px; line-height: 1.3; }
+      button { font-family: inherit; cursor: pointer; }
+      .ico { width: 15px; height: 15px; flex-shrink: 0; }
+
+      /* ========================================================
+         OPTION 1: Clinical Command Segmented Rail (Light & Crisp)
+         ======================================================== */
+      .opt1-nav {
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-top: 3px solid var(--t-600);
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      }
+      .opt1-row1 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 14px;
+        border-bottom: 1px solid #E2E8F0;
+      }
+      .opt1-track {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        background: #EEF3F7;
+        padding: 4px;
+        border: 1px solid #E2E8F0;
+      }
+      .opt1-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 7px 13px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #475569;
+        background: transparent;
+        border: 1px solid transparent;
+        transition: all 0.15s;
+      }
+      .opt1-tab:hover { color: #0F172A; background: rgba(255,255,255,0.65); }
+      .opt1-tab.active {
+        background: #FFFFFF;
+        color: var(--t-800);
+        font-weight: 800;
+        border-color: #CBD5E1;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      }
+      .opt1-tab.active .cnt { background: var(--t-600); color: #FFF; }
+      .opt1-tab:not(.active) .cnt { background: #DCE5EE; color: #334155; }
+      .opt1-util { display: flex; gap: 6px; }
+      .opt1-ubtn {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 7px 11px; font-size: 12px; font-weight: 600;
+        color: #334155; background: #F8FAFC; border: 1px solid #CBD5E1;
+      }
+      .opt1-ubtn:hover { background: var(--t-50); color: var(--t-700); border-color: var(--t-300); }
+      .opt1-row2 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        padding: 0 16px;
+        background: #FAFBFD;
+      }
+      .opt1-sub {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 10px 12px;
+        font-size: 12px; font-weight: 600; color: #475569;
+        background: transparent; border: 0; border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+      }
+      .opt1-sub:hover { color: var(--t-700); }
+      .opt1-sub.active { color: var(--t-700); font-weight: 800; border-bottom-color: var(--t-600); }
+      .opt1-sub .cnt { background: #E2E8F0; color: #334155; }
+      .opt1-sub.active .cnt { background: var(--t-100); color: var(--t-800); }
+
+      /* ========================================================
+         OPTION 2: Architectural Folder-Tab Deck (Seamless Seam)
+         ======================================================== */
+      .opt2-nav {
+        background: #FFFFFF;
+        border: 1px solid #0B4F41;
+        box-shadow: 0 6px 20px rgba(5, 51, 42, 0.12);
+      }
+      .opt2-row1 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 14px 0;
+        background: linear-gradient(90deg, #05332A 0%, #0B4F41 100%);
+      }
+      .opt2-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+      .opt2-tab {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 9px 15px;
+        font-size: 12.5px; font-weight: 600;
+        color: rgba(255,255,255,0.85);
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.14);
+        border-bottom: 0;
+      }
+      .opt2-tab:hover { background: rgba(255,255,255,0.16); color: #FFF; }
+      .opt2-tab.active {
+        background: #FFFFFF;
+        color: #05332A;
+        font-weight: 800;
+        border-color: #FFFFFF;
+        position: relative;
+        top: 1px;
+        padding-bottom: 10px;
+      }
+      .opt2-tab.active .cnt { background: var(--t-600); color: #FFF; }
+      .opt2-tab:not(.active) .cnt { background: rgba(255,255,255,0.16); color: #FFF; }
+      .opt2-util { display: flex; gap: 6px; padding-bottom: 8px; }
+      .opt2-ubtn {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 6px 11px; font-size: 12px; font-weight: 600;
+        color: #FFF; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+      }
+      .opt2-row2 {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+        padding: 10px 14px;
+        background: #FFFFFF;
+      }
+      .opt2-sub {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 6px 12px; font-size: 12px; font-weight: 600;
+        color: #475569; background: transparent; border: 1px solid transparent;
+      }
+      .opt2-sub:hover { background: #F1F5F9; color: #0F172A; }
+      .opt2-sub.active {
+        background: var(--t-50);
+        color: var(--t-800);
+        border-color: var(--t-400);
+        font-weight: 800;
+      }
+      .opt2-sub .cnt { background: #E2E8F0; color: #334155; }
+      .opt2-sub.active .cnt { background: var(--t-600); color: #FFF; }
+
+      /* ========================================================
+         OPTION 3: Compact Single-Row Split Bar (Ultra Low Chrome)
+         ======================================================== */
+      .opt3-nav {
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        border-left: 4px solid var(--t-600);
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+        padding: 8px 14px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .opt3-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .opt3-groups { display: flex; gap: 4px; padding-right: 12px; border-right: 1px solid #CBD5E1; }
+      .opt3-tab {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 7px 11px; font-size: 12px; font-weight: 700;
+        color: #334155; background: #F1F5F9; border: 1px solid #E2E8F0;
+      }
+      .opt3-tab.active { background: var(--t-800); color: #FFF; border-color: var(--t-900); }
+      .opt3-tab .cnt { background: rgba(0,0,0,0.08); color: inherit; }
+      .opt3-tab.active .cnt { background: rgba(255,255,255,0.22); color: #FFF; }
+      .opt3-subs { display: flex; flex-wrap: wrap; gap: 4px; }
+      .opt3-sub {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 6px 10px; font-size: 12px; font-weight: 600;
+        color: #475569; background: transparent; border: 1px solid transparent;
+      }
+      .opt3-sub:hover { color: var(--t-700); background: var(--t-50); }
+      .opt3-sub.active { color: var(--t-800); font-weight: 800; background: var(--t-100); border-color: var(--t-300); }
+      .opt3-util { display: flex; gap: 6px; }
+
+      /* ========================================================
+         OPTION 4: Elevated Soft-Teal Accent Strip (Airy MedTech)
+         ======================================================== */
+      .opt4-nav {
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(10px);
+        border: 1px solid #CBD5E1;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      }
+      .opt4-row1 {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        padding: 0 16px;
+        border-bottom: 1px solid #E2E8F0;
+      }
+      .opt4-tabs { display: flex; flex-wrap: wrap; gap: 2px; }
+      .opt4-tab {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 13px 14px; font-size: 12.5px; font-weight: 600;
+        color: #475569; background: transparent; border: 0; border-bottom: 3px solid transparent;
+        margin-bottom: -1px;
+      }
+      .opt4-tab:hover { color: #0F172A; }
+      .opt4-tab.active { color: var(--t-700); font-weight: 800; border-bottom-color: var(--t-600); }
+      .opt4-tab .cnt { background: #F1F5F9; color: #475569; border: 1px solid #E2E8F0; }
+      .opt4-tab.active .cnt { background: var(--t-600); color: #FFF; border-color: var(--t-600); }
+      .opt4-row2 {
+        padding: 9px 16px;
+        background: #F4F8FA;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      }
+      .opt4-sub {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 6px 12px; font-size: 12px; font-weight: 600;
+        color: #334155; background: #FFF; border: 1px solid #DCE5EE;
+        border-radius: 9999px;
+      }
+      .opt4-sub:hover { border-color: var(--t-400); color: var(--t-800); }
+      .opt4-sub.active { background: var(--t-600); color: #FFF; border-color: var(--t-700); font-weight: 700; }
+      .opt4-sub.active .cnt { background: rgba(255,255,255,0.22); color: #FFF; }
+      .opt4-sub:not(.active) .cnt { background: #EEF3F7; color: #334155; }
+
+      /* ========================================================
+         OPTION 5: Soft Clinical Slate Header + Sharp Sub-Bar
+         ======================================================== */
+      .opt5-nav {
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+      }
+      .opt5-row1 {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+        padding: 9px 14px;
+        background: #1E293B;
+        border-bottom: 2px solid var(--t-500);
+      }
+      .opt5-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+      .opt5-tab {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 7px 13px; font-size: 12px; font-weight: 600;
+        color: #CBD5E1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      }
+      .opt5-tab:hover { color: #FFF; background: rgba(255,255,255,0.14); }
+      .opt5-tab.active {
+        background: var(--t-600);
+        color: #FFF;
+        border-color: var(--t-400);
+        font-weight: 800;
+      }
+      .opt5-tab.active .cnt { background: #FFF; color: var(--t-800); }
+      .opt5-tab:not(.active) .cnt { background: rgba(255,255,255,0.14); color: #E2E8F0; }
+      .opt5-row2 {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+        padding: 9px 14px;
+        background: #FFFFFF;
+      }
+      .opt5-sub {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 6px 12px; font-size: 12px; font-weight: 600;
+        color: #475569; background: #F8FAFC; border: 1px solid #E2E8F0;
+      }
+      .opt5-sub:hover { color: #0F172A; border-color: #CBD5E1; }
+      .opt5-sub.active {
+        background: var(--t-50);
+        color: var(--t-800);
+        border-color: var(--t-300);
+        border-left: 3px solid var(--t-600);
+        font-weight: 800;
+      }
+      .opt5-sub .cnt { background: #E2E8F0; color: #334155; }
+      .opt5-sub.active .cnt { background: var(--t-600); color: #FFF; }
+    </style>
+  </head>
+  <body>
+    <header class="top-banner">
+      <div>
+        <h1>MediCred — User Workspace Navigation Redesign Samples</h1>
+        <p>Interactive preview for User Workspaces (Patient, Doctor, Nurse, Clinic/Hospital, Pharmacy) · Click any tab to test</p>
+      </div>
+      <nav class="jump-links">
+        <a href="#opt1">1. Segmented Rail</a>
+        <a href="#opt2">2. Folder-Tab Deck</a>
+        <a href="#opt3">3. Single-Row Split</a>
+        <a href="#opt4">4. Frosted Underline + Pills</a>
+        <a href="#opt5">5. Slate-800 + Accent Sub-Bar</a>
+      </nav>
+    </header>
+
+    <main class="wrap" id="samples-root"></main>
+
+    <script>
+      const GROUPS = [
+        { id: 'care', label: 'My Care', count: 4, subs: [
+          { id: 'overview', label: 'Overview' },
+          { id: 'appointments', label: 'Appointments', count: 4 },
+          { id: 'consult', label: 'Instant Consult' },
+          { id: 'messages', label: 'Messages' },
+          { id: 'team', label: 'My Care Team', count: 1 },
+        ]},
+        { id: 'records', label: 'Health Records', count: 3, subs: [
+          { id: 'vitals', label: 'Vitals & Profile' },
+          { id: 'rx', label: 'Prescriptions', count: 3 },
+          { id: 'labs', label: 'Lab Results' },
+          { id: 'mc', label: 'MC & Referrals' },
+        ]},
+        { id: 'find', label: 'Find Care', subs: [
+          { id: 'doctors', label: 'Doctors & Specialists' },
+          { id: 'nurses', label: 'Nurses & Home Care' },
+          { id: 'pharmacies', label: 'Pharmacies' },
+          { id: 'library', label: 'Health Library' },
+        ]},
+        { id: 'packages', label: 'Packages & Quotes', subs: [
+          { id: 'health-pkg', label: 'Health Packages' },
+          { id: 'quotes', label: 'Cost Quotes & Aid' },
+          { id: 'travel', label: 'Medical Travel' },
+        ]},
+      ];
+
+      const OPTIONS = [
+        {
+          id: 'opt1',
+          badge: 'Recommended · Cleanest',
+          rec: true,
+          title: 'Option 1 — Clinical Command Segmented Rail (Light & Crisp)',
+          desc: 'Pure white floating card with 3px brand top accent. Recessed slate-mist track for Row 1 (active group lifts in white) + clean underline sub-tabs on Row 2. Zero heavy dark band, ultra-scannable.',
+          renderNav: (st) => {
+            const g = GROUPS.find(x => x.id === st.group);
+            return `
+              <div class="opt1-nav">
+                <div class="opt1-row1">
+                  <div class="opt1-track">
+                    ${GROUPS.map(t => `<button class="opt1-tab ${t.id===st.group?'active':''}" data-g="${t.id}">${t.label}${t.count?` <span class="cnt">${t.count}</span>`:''}</button>`).join('')}
+                  </div>
+                  <div class="opt1-util">
+                    <button class="opt1-ubtn">Help &amp; Support</button>
+                    <button class="opt1-ubtn">^ Hide Banner</button>
+                  </div>
+                </div>
+                <div class="opt1-row2">
+                  ${g.subs.map(s => `<button class="opt1-sub ${s.id===st.sub?'active':''}" data-s="${s.id}">${s.label}${s.count?` <span class="cnt">${s.count}</span>`:''}</button>`).join('')}
+                </div>
+              </div>`;
+          }
+        },
+        {
+          id: 'opt2',
+          badge: 'Institutional',
+          title: 'Option 2 — Architectural Folder-Tab Deck (Seamless Active Merge)',
+          desc: 'Deep brand-teal top rail where the active primary tab rises in pure white and merges directly into the white Row 2 sub-bar below. Soft-tinted active sub-tab avoids competing solid fills.',
+          renderNav: (st) => {
+            const g = GROUPS.find(x => x.id === st.group);
+            return `
+              <div class="opt2-nav">
+                <div class="opt2-row1">
+                  <div class="opt2-tabs">
+                    ${GROUPS.map(t => `<button class="opt2-tab ${t.id===st.group?'active':''}" data-g="${t.id}">${t.label}${t.count?` <span class="cnt">${t.count}</span>`:''}</button>`).join('')}
+                  </div>
+                  <div class="opt2-util">
+                    <button class="opt2-ubtn">Help &amp; Support</button>
+                    <button class="opt2-ubtn">^ Hide Banner</button>
+                  </div>
+                </div>
+                <div class="opt2-row2">
+                  ${g.subs.map(s => `<button class="opt2-sub ${s.id===st.sub?'active':''}" data-s="${s.id}">${s.label}${s.count?` <span class="cnt">${s.count}</span>`:''}</button>`).join('')}
+                </div>
+              </div>`;
+          }
+        },
+        {
+          id: 'opt3',
+          badge: 'Ultra-Compact',
+          title: 'Option 3 — Single-Row Split Command Bar (Saves ~50px Height)',
+          desc: 'Combines primary groups and contextual sub-tabs into one clean horizontal rail with a left brand accent bar. Maximizes vertical screen space for clinical tables and cards.',
+          renderNav: (st) => {
+            const g = GROUPS.find(x => x.id === st.group);
+            return `
+              <div class="opt3-nav">
+                <div class="opt3-left">
+                  <div class="opt3-groups">
+                    ${GROUPS.map(t => `<button class="opt3-tab ${t.id===st.group?'active':''}" data-g="${t.id}">${t.label}${t.count?` <span class="cnt">${t.count}</span>`:''}</button>`).join('')}
+                  </div>
+                  <div class="opt3-subs">
+                    ${g.subs.map(s => `<button class="opt3-sub ${s.id===st.sub?'active':''}" data-s="${s.id}">${s.label}${s.count?` <span class="cnt">${s.count}</span>`:''}</button>`).join('')}
+                  </div>
+                </div>
+                <div class="opt3-util">
+                  <button class="opt1-ubtn">Help</button>
+                  <button class="opt1-ubtn">^ Banner</button>
+                </div>
+              </div>`;
+          }
+        },
+        {
+          id: 'opt4',
+          badge: 'Airy MedTech',
+          title: 'Option 4 — Frosted White Underline Rail + Rounded Sub-Pills',
+          desc: 'Translucent white top rail with a bold 3px teal underline indicator for primary groups, paired with soft rounded-full Quick-Explore pills on a pale tint strip underneath.',
+          renderNav: (st) => {
+            const g = GROUPS.find(x => x.id === st.group);
+            return `
+              <div class="opt4-nav">
+                <div class="opt4-row1">
+                  <div class="opt4-tabs">
+                    ${GROUPS.map(t => `<button class="opt4-tab ${t.id===st.group?'active':''}" data-g="${t.id}">${t.label}${t.count?` <span class="cnt">${t.count}</span>`:''}</button>`).join('')}
+                  </div>
+                  <div class="opt1-util">
+                    <button class="opt1-ubtn">Help &amp; Support</button>
+                    <button class="opt1-ubtn">^ Hide Banner</button>
+                  </div>
+                </div>
+                <div class="opt4-row2">
+                  ${g.subs.map(s => `<button class="opt4-sub ${s.id===st.sub?'active':''}" data-s="${s.id}">${s.label}${s.count?` <span class="cnt">${s.count}</span>`:''}</button>`).join('')}
+                </div>
+              </div>`;
+          }
+        },
+        {
+          id: 'opt5',
+          badge: 'High Contrast',
+          title: 'Option 5 — Slate-800 Executive Rail + Left-Accent Sub-Bar',
+          desc: 'Refined Slate-800 top bar (contrasts cleanly with the teal Top Header) with a crisp brand-teal active group button, paired with a pure-white Row 2 where the active sub-tab uses a sharp 3px teal left indicator.',
+          renderNav: (st) => {
+            const g = GROUPS.find(x => x.id === st.group);
+            return `
+              <div class="opt5-nav">
+                <div class="opt5-row1">
+                  <div class="opt5-tabs">
+                    ${GROUPS.map(t => `<button class="opt5-tab ${t.id===st.group?'active':''}" data-g="${t.id}">${t.label}${t.count?` <span class="cnt">${t.count}</span>`:''}</button>`).join('')}
+                  </div>
+                  <div class="opt1-util">
+                    <button class="opt2-ubtn">Help &amp; Support</button>
+                    <button class="opt2-ubtn">^ Hide Banner</button>
+                  </div>
+                </div>
+                <div class="opt5-row2">
+                  ${g.subs.map(s => `<button class="opt5-sub ${s.id===st.sub?'active':''}" data-s="${s.id}">${s.label}${s.count?` <span class="cnt">${s.count}</span>`:''}</button>`).join('')}
+                </div>
+              </div>`;
+          }
+        }
+      ];
+
+      const state = {};
+      OPTIONS.forEach(o => { state[o.id] = { group: 'care', sub: 'team' }; });
+
+      function renderAll() {
+        const root = document.getElementById('samples-root');
+        root.innerHTML = OPTIONS.map(o => `
+          <section class="sample-block" id="${o.id}">
+            <div class="sample-meta">
+              <h2><span class="sample-tag ${o.rec?'rec':''}">${o.badge}</span> ${o.title}</h2>
+              <p>${o.desc}</p>
+            </div>
+            <div class="stage">
+              <div class="mini-hero">
+                <img src="/assets/hero_patient_bg.jpg" alt="" />
+                <div class="mini-hero-inner">
+                  <div class="hero-id">
+                    <img class="hero-avatar" src="/assets/patient_female_malay.jpg" alt="Aisyah Rahman" />
+                    <div>
+                      <div class="hero-title">Good afternoon, <span>Aisyah Rahman</span></div>
+                      <div class="hero-sub">Next Visit: Dr. Ananya Sen, 12 Jul 2026</div>
+                    </div>
+                  </div>
+                  <div class="hero-btns">
+                    <span class="hbtn-p">On-Call Doctor →</span>
+                    <span class="hbtn-s">Symptom Triage</span>
+                    <span class="hbtn-s">Health Records</span>
+                  </div>
+                </div>
+              </div>
+              <div class="stage-body" data-opt="${o.id}">
+                ${o.renderNav(state[o.id])}
+                <div class="mock-telemetry">
+                  <div><strong>4 Upcoming Visits</strong><span>Next Visit: Dr. Ananya Sen</span></div>
+                  <div><strong>3 Active e-Prescriptions</strong><span>Digitally signed · Ready</span></div>
+                  <div><strong>BP 134/86 mmHg</strong><span>Personal health record</span></div>
+                  <div><strong>4 Care Team Clinicians</strong><span>100% MMC &amp; LJM verified</span></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        `).join('');
+
+        root.querySelectorAll('[data-opt]').forEach(box => {
+          const id = box.getAttribute('data-opt');
+          box.querySelectorAll('[data-g]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const gId = btn.getAttribute('data-g');
+              const grp = GROUPS.find(x => x.id === gId);
+              state[id] = { group: gId, sub: grp.subs[0].id };
+              renderAll();
+            });
+          });
+          box.querySelectorAll('[data-s]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state[id].sub = btn.getAttribute('data-s');
+              renderAll();
+            });
+          });
+        });
+      }
+      renderAll();
+    </script>
+  </body>
+</html>

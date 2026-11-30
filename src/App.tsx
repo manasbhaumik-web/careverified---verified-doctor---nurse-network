@@ -410,12 +410,14 @@ export default function App() {
 
   if (!sessionChecked) {
     return (
-      <div className="min-h-dvh flex flex-col items-center justify-center bg-[color:var(--t-bg)] text-slate-800 p-6 text-center animate-fade-in">
+      <div className="min-h-dvh flex flex-col items-center justify-center bg-[color:var(--ws-canvas)] text-slate-800 p-6 text-center">
         <div className="relative mb-4 flex items-center justify-center">
           <LoadingImage size={80} />
         </div>
-        <BrandLogo tone="light" size="md" />
-        <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mt-1">
+        <div className="text-lg font-extrabold tracking-tight text-slate-900">
+          Medi<span className="text-[color:var(--t-600)]">Cred</span>
+        </div>
+        <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mt-1.5">
           Verifying secure medical session…
         </p>
       </div>
@@ -423,8 +425,8 @@ export default function App() {
   }
 
   const routeFallback = (
-    <div role="status" aria-live="polite" className="min-h-[60vh] flex flex-col items-center justify-center bg-[color:var(--t-bg)] text-slate-700 p-6 text-center">
-      <LoadingImage size={56} />
+    <div role="status" aria-live="polite" className="min-h-[60vh] flex flex-col items-center justify-center bg-transparent text-slate-700 p-6 text-center">
+      <LoadingImage size={64} />
       <p className="text-xs font-bold uppercase tracking-widest text-slate-500 mt-3">{tt('Loading module…')}</p>
     </div>
   );
@@ -516,7 +518,7 @@ export default function App() {
   };
 
   return (
-    <div className="workspace-font-dm-sans min-h-dvh bg-[color:var(--t-bg)] text-slate-800 flex flex-col font-sans antialiased selection:bg-[color:var(--t-100)] selection:text-[color:var(--t-600)] pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div className="workspace-font-dm-sans min-h-dvh bg-[color:var(--ws-canvas)] text-slate-800 flex flex-col font-sans antialiased selection:bg-[color:var(--t-100)] selection:text-[color:var(--t-600)] pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
       {/* Skip to Main Content Link (WCAG 2.4.1 Bypass Blocks) */}
       <a
         href="#main-content"
@@ -580,6 +582,38 @@ export default function App() {
             <div className="hidden 2xl:block h-5 w-px bg-white/20 mx-0.5" aria-hidden="true" />
 
             {currentUser.role === 'patient' && <SOSButton />}
+            {!loading && (currentUser.role === 'practitioner' || currentUser.role === 'nurse') && (() => {
+              const myProf = currentUser.profileId ? professionals.find(p => p.id === currentUser.profileId) : null;
+              const todayIso = new Date().toISOString().slice(0, 10);
+              const statusStr = String(myProf?.verificationStatus || '');
+              const isVerified = statusStr.startsWith('Verified');
+              const isUnverified = !myProf || !isVerified;
+              const isExpired = !!myProf?.licenseExpiry && myProf.licenseExpiry < todayIso;
+              if (!isUnverified && !isExpired) return null;
+              const credView = currentUser.role === 'nurse' ? 'nurse_credentials' : 'practice_compliance';
+              const shortLabel = isExpired
+                ? tt('APC Expired · Renew')
+                : !myProf
+                ? tt('Verify Licence')
+                : tt('Pending Verification');
+              const fullDetail = isExpired
+                ? tt('Annual Practising Certificate (APC) expired on {date}. Clinical consultations, e-Rx, and shift applications are restricted until renewed.', { date: myProf?.licenseExpiry || '' })
+                : !myProf
+                ? tt('Board credentialing required: Submit your licence and registration details to unlock clinical consultations and shift applications.')
+                : tt('Credential verification status: {status}. Clinical consultations, e-Rx, and shift applications unlock once verified by the Board.', { status: statusStr });
+              return (
+                <button
+                  type="button"
+                  onClick={() => { setActiveView(credView); setSelectedProfId(null); }}
+                  title={fullDetail}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold border border-amber-300 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span className="w-2 h-2 rounded-full bg-rose-600 animate-pulse shrink-0" aria-hidden="true" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-slate-950 shrink-0" aria-hidden="true" />
+                  <span>{shortLabel}</span>
+                </button>
+              );
+            })()}
             <NotificationBell tone="onColor" />
 
             <div className="h-5 w-px bg-white/20 mx-0.5" aria-hidden="true" />
@@ -596,7 +630,17 @@ export default function App() {
               <div className="text-left hidden xl:block leading-tight mr-0.5">
                 <p className="text-xs font-black text-white leading-none truncate max-w-[140px]">{currentUser.name}</p>
                 <p className="text-2xs text-white/85 font-extrabold uppercase tracking-wider mt-0.5">
-                  {currentUser.role === 'admin' ? tt('Board Admin') : currentUser.role === 'practitioner' ? tt('Practitioner') : currentUser.role === 'pharmacy' ? tt('Pharmacy') : tt('Member')}
+                  {currentUser.role === 'admin'
+                    ? tt('Board Admin')
+                    : currentUser.role === 'practitioner'
+                    ? tt('Practitioner')
+                    : currentUser.role === 'nurse'
+                    ? tt('Nurse / Carer')
+                    : currentUser.role === 'pharmacy'
+                    ? tt('Pharmacy')
+                    : currentUser.role === 'facility'
+                    ? tt('Facility')
+                    : tt('Member')}
                 </p>
               </div>
 </button>
@@ -617,6 +661,38 @@ export default function App() {
           {/* Mobile Navigation Toggler - Standardized Gaps & Round Outlines */}
           <div className="flex lg:hidden items-center gap-2">
             {currentUser.role === 'patient' && <SOSButton />}
+            {!loading && (currentUser.role === 'practitioner' || currentUser.role === 'nurse') && (() => {
+              const myProf = currentUser.profileId ? professionals.find(p => p.id === currentUser.profileId) : null;
+              const todayIso = new Date().toISOString().slice(0, 10);
+              const statusStr = String(myProf?.verificationStatus || '');
+              const isVerified = statusStr.startsWith('Verified');
+              const isUnverified = !myProf || !isVerified;
+              const isExpired = !!myProf?.licenseExpiry && myProf.licenseExpiry < todayIso;
+              if (!isUnverified && !isExpired) return null;
+              const credView = currentUser.role === 'nurse' ? 'nurse_credentials' : 'practice_compliance';
+              const shortLabel = isExpired
+                ? tt('APC Expired · Renew')
+                : !myProf
+                ? tt('Verify Licence')
+                : tt('Pending Verification');
+              const fullDetail = isExpired
+                ? tt('Annual Practising Certificate (APC) expired on {date}. Clinical consultations, e-Rx, and shift applications are restricted until renewed.', { date: myProf?.licenseExpiry || '' })
+                : !myProf
+                ? tt('Board credentialing required: Submit your licence and registration details to unlock clinical consultations and shift applications.')
+                : tt('Credential verification status: {status}. Clinical consultations, e-Rx, and shift applications unlock once verified by the Board.', { status: statusStr });
+              return (
+                <button
+                  type="button"
+                  onClick={() => { setActiveView(credView); setSelectedProfId(null); }}
+                  title={fullDetail}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold border border-amber-300 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span className="w-2 h-2 rounded-full bg-rose-600 animate-pulse shrink-0" aria-hidden="true" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-slate-950 shrink-0" aria-hidden="true" />
+                  <span>{shortLabel}</span>
+                </button>
+              );
+            })()}
             <NotificationBell tone="onColor" />
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -753,39 +829,6 @@ export default function App() {
 
       {/* Primary Screen Area */}
       <main id="main-content" tabIndex={-1} className="flex-grow mt-0 pt-0 pb-4 sm:pb-8 w-full px-0 max-w-none focus:outline-none">
-        {!loading && (currentUser.role === 'practitioner' || currentUser.role === 'nurse') && (() => {
-          const myProf = currentUser.profileId ? professionals.find(p => p.id === currentUser.profileId) : null;
-          const todayIso = new Date().toISOString().slice(0, 10);
-          const isUnverified = !myProf || myProf.verificationStatus !== 'Verified';
-          const isExpired = !!myProf?.licenseExpiry && myProf.licenseExpiry < todayIso;
-          if (!isUnverified && !isExpired) return null;
-          const credView = currentUser.role === 'nurse' ? 'nurse_credentials' : 'practice_compliance';
-          return (
-            <div role="status" className="bg-amber-50 border-b border-amber-200 text-amber-950">
-              <div className="page-w mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-2 font-semibold">
-                  <ShieldCheck className="h-4 w-4 text-amber-700 shrink-0" aria-hidden="true" />
-                  <span>
-                    {isExpired
-                      ? tt('Annual Practising Certificate (APC) expired on {date}. Clinical consultations, e-Rx, and shift applications are restricted until renewed.', { date: myProf?.licenseExpiry || '' })
-                      : !myProf
-                      ? tt('Board credentialing required: Submit your licence and registration details to unlock clinical consultations and shift applications.')
-                      : tt('Credential verification status: {status}. Clinical consultations, e-Rx, and shift applications unlock once verified by the Board.', { status: myProf.verificationStatus })}
-                  </span>
-                </div>
-                {activeView !== credView && (
-                  <button
-                    type="button"
-                    onClick={() => { setActiveView(credView); setSelectedProfId(null); }}
-                    className="font-bold text-amber-900 bg-white border border-amber-300 hover:bg-amber-100 px-3 py-1 cursor-pointer transition-colors"
-                  >
-                    {tt('Open Credentials & Licensing')}
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })()}
         {loading ? (
           <div role="status" aria-live="polite" className="text-center min-h-[60vh] space-y-4 animate-fade-in flex flex-col items-center justify-center">
             <div className="relative flex items-center justify-center">

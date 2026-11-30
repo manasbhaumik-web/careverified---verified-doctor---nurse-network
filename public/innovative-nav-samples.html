@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediCred — Innovative Modern UI Navigation Samples</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --t-50: #F0FDFA;
+        --t-100: #CCFBF1;
+        --t-200: #99F6E4;
+        --t-300: #5EEAD4;
+        --t-400: #2DD4BF;
+        --t-500: #14B8A6;
+        --t-600: #0A7A63;
+        --t-700: #0A6350;
+        --t-800: #0B4F41;
+        --t-900: #05332A;
+        --canvas: #E4EBF2;
+        --ink: #0F172A;
+        --ink-2: #475569;
+        --border: #CBD5E1;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+        background: var(--canvas);
+        color: var(--ink);
+        padding-bottom: 84px;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input { font-family: inherit; }
+      button { cursor: pointer; }
+      button:focus-visible, input:focus-visible { outline: 2px solid var(--t-600); outline-offset: 1px; }
+
+      .topbar {
+        position: sticky; top: 0; z-index: 40;
+        background: #0F172A; color: #FFFFFF;
+        padding: 14px 28px;
+        border-bottom: 2px solid var(--t-500);
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      }
+      .topbar h1 { font-size: 15px; font-weight: 800; letter-spacing: -0.015em; }
+      .topbar p { font-size: 12px; color: #94A3B8; margin-top: 2px; }
+      .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+      .pills a {
+        color: #E2E8F0; text-decoration: none; font-size: 12px; font-weight: 600;
+        padding: 6px 11px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+        transition: all 150ms ease;
+      }
+      .pills a:hover { background: var(--t-600); border-color: var(--t-400); color: #FFF; }
+
+      .wrap { max-width: 1220px; margin: 0 auto; padding: 28px 20px 0; display: flex; flex-direction: column; gap: 46px; }
+      .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 12px; }
+      .head h2 { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+      .head p { font-size: 13px; color: var(--ink-2); max-width: 72ch; line-height: 1.5; }
+
+      .stage {
+        border: 1px solid var(--border);
+        background: var(--canvas);
+        box-shadow: 0 6px 22px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+      }
+      .mock-hdr {
+        height: 42px; background: var(--t-600); color: #FFF;
+        padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+        font-size: 12px; font-weight: 700;
+      }
+      .hero-wrap {
+        display: grid; grid-template-rows: 1fr; opacity: 1;
+        transition: grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+      }
+      .hero-wrap.collapsed { grid-template-rows: 0fr; opacity: 0; }
+      .hero-wrap > div { overflow: hidden; }
+      .mini-hero {
+        position: relative; height: 122px; background: #FFF;
+        display: flex; align-items: center; padding: 0 28px 22px;
+      }
+      .mini-hero img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.8; }
+      .hero-inner { position: relative; z-index: 2; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+      .hero-id { display: flex; align-items: center; gap: 14px; }
+      .hero-av { width: 56px; height: 56px; border-radius: 9999px; object-fit: cover; border: 2px solid var(--t-600); box-shadow: 0 2px 6px rgba(15,23,42,0.14); }
+      .hero-t { font-size: 19px; font-weight: 800; color: var(--ink); letter-spacing: -0.02em; }
+      .hero-t span { color: var(--t-600); }
+      .hero-s { font-size: 12.5px; color: #334155; font-weight: 500; margin-top: 2px; }
+      .hero-btns { display: flex; gap: 8px; }
+      .hb-p { height: 34px; padding: 0 12px; background: var(--t-600); color: #FFF; border: 1px solid var(--t-700); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+      .hb-s { height: 34px; padding: 0 12px; background: #FFF; color: var(--ink); border: 1px solid var(--border); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+      .body { padding: 0 24px 24px; margin-top: -28px; position: relative; z-index: 5; transition: all 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+      .body.collapsed { margin-top: 0; padding-top: 16px; }
+      .telemetry {
+        margin-top: 12px; background: #FFF; border: 1px solid var(--border);
+        display: grid; grid-template-columns: repeat(4, 1fr);
+      }
+      .telemetry > div { padding: 11px 14px; border-right: 1px solid #E2E8F0; }
+      .telemetry > div:last-child { border-right: 0; }
+      .telemetry strong { display: block; font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; }
+      .telemetry span { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+
+      .ico { width: 15px; height: 15px; flex-shrink: 0; stroke-width: 1.85; }
+      .cnt { font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 700; padding: 1px 6px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+      /* =================================================================
+         SAMPLE 1: Kinetic Sliding Dock + Integrated Quick-Find (Cmd+K)
+         ================================================================= */
+      .s1-card {
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      }
+      .s1-r1 {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 10px 14px;
+        border-bottom: 1px solid #E2E8F0;
+      }
+      .s1-track {
+        position: relative;
+        display: inline-flex; align-items: center; gap: 2px;
+        background: #EEF3F7;
+        padding: 4px;
+        border: 1px solid #DCE5EE;
+      }
+      .s1-slider {
+        position: absolute;
+        top: 4px; bottom: 4px;
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+        transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+      }
+      .s1-tab {
+        position: relative; z-index: 2;
+        height: 34px; padding: 0 13px;
+        display: inline-flex; align-items: center; gap: 7px;
+        background: transparent; border: 0;
+        font-size: 12.5px; font-weight: 600; color: #475569;
+        transition: color 180ms ease;
+      }
+      .s1-tab.active { color: var(--t-800); font-weight: 800; }
+      .s1-tab.active .ico { color: var(--t-600); }
+      .s1-tab .cnt { background: #DCE5EE; color: #334155; }
+      .s1-tab.active .cnt { background: var(--t-600); color: #FFF; }
+
+      .s1-right { display: flex; align-items: center; gap: 8px; flex: 1; justify-content: flex-end; min-width: 240px; }
+      .s1-search {
+        position: relative; flex: 1; max-width: 270px;
+      }
+      .s1-search input {
+        width: 100%; height: 36px; padding: 0 42px 0 32px;
+        background: #F8FAFC; border: 1px solid #CBD5E1;
+        font-size: 12px; color: var(--ink);
+        transition: all 150ms ease;
+      }
+      .s1-search input:focus { background: #FFF; border-color: var(--t-600); }
+      .s1-search .s-ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #64748B; pointer-events: none; }
+      .s1-kbd {
+        position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+        font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 700;
+        color: #64748B; background: #FFF; border: 1px solid #CBD5E1; padding: 2px 5px;
+      }
+      .s1-ubtn {
+        height: 36px; padding: 0 11px;
+        display: inline-flex; align-items: center; gap: 6px;
+        background: #F8FAFC; border: 1px solid #CBD5E1;
+        color: #334155; font-size: 12px; font-weight: 600;
+        transition: all 150ms ease;
+      }
+      .s1-ubtn:hover { background: var(--t-50); border-color: var(--t-300); color: var(--t-800); }
+
+      .s1-r2 {
+        position: relative;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+        padding: 0 16px;
+        background: #FAFBFD;
+      }
+      .s1-sub {
+        height: 40px; padding: 0 12px;
+        display: inline-flex; align-items: center; gap: 7px;
+        background: transparent; border: 0; border-bottom: 2px solid transparent;
+        font-size: 12.5px; font-weight: 600; color: #475569;
+        transition: color 150ms ease, border-color 150ms ease;
+      }
+      .s1-sub:hover { color: var(--ink); }
+      .s1-sub.active { color: var(--t-700); font-weight: 800; border-bottom-color: var(--t-600); }
+      .s1-sub .cnt { background: #E2E8F0; color: #334155; }
+      .s1-sub.active .cnt { background: var(--t-100); color: var(--t-800); }
+
+      /* =================================================================
+         SAMPLE 2: Floating Split-Island Deck (Spatial 1-Plane Layout)
+         ================================================================= */
+      .s2-wrap {
+        display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px;
+      }
+      .s2-island-dark {
+        background: #0F172A;
+        border: 1px solid #1E293B;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+        padding: 6px;
+        display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px;
+      }
+      .s2-tab {
+        height: 36px; padding: 0 12px;
+        display: inline-flex; align-items: center; gap: 7px;
+        background: transparent; border: 0;
+        color: #CBD5E1; font-size: 12px; font-weight: 600;
+        transition: all 160ms ease;
+      }
+      .s2-tab:hover { color: #FFF; background: rgba(255,255,255,0.08); }
+      .s2-tab.active { background: var(--t-500); color: #FFFFFF; font-weight: 800; }
+      .s2-tab .cnt { background: rgba(255,255,255,0.14); color: #E2E8F0; }
+      .s2-tab.active .cnt { background: #FFF; color: var(--t-900); }
+
+      .s2-island-light {
+        flex: 1;
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+        padding: 6px 10px;
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      }
+      .s2-subs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+      .s2-sub {
+        height: 36px; padding: 0 11px;
+        display: inline-flex; align-items: center; gap: 6px;
+        background: transparent; border: 1px solid transparent;
+        color: #475569; font-size: 12px; font-weight: 600;
+        transition: all 150ms ease;
+      }
+      .s2-sub:hover { color: var(--ink); background: #F1F5F9; }
+      .s2-sub.active { background: var(--t-50); color: var(--t-800); border-color: var(--t-300); font-weight: 800; }
+      .s2-sub .cnt { background: #E2E8F0; color: #334155; }
+      .s2-sub.active .cnt { background: var(--t-600); color: #FFF; }
+
+      /* =================================================================
+         SAMPLE 3: Contextual Action Ribbon (Stripe / Superhuman Style)
+         ================================================================= */
+      .s3-card {
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+      }
+      .s3-r1 {
+        display: flex; flex-wrap: wrap; align-items: stretch; justify-content: space-between; gap: 10px;
+        padding: 0 16px;
+        background: #F8FAFC;
+        border-bottom: 1px solid #E2E8F0;
+      }
+      .s3-tabs { display: flex; flex-wrap: wrap; gap: 2px; }
+      .s3-tab {
+        height: 46px; padding: 0 15px;
+        display: inline-flex; align-items: center; gap: 8px;
+        background: transparent; border: 0; border-top: 3px solid transparent;
+        color: #475569; font-size: 13px; font-weight: 600;
+        transition: all 150ms ease;
+      }
+      .s3-tab:hover { color: var(--ink); background: rgba(255,255,255,0.6); }
+      .s3-tab.active {
+        background: #FFFFFF; color: var(--t-800); font-weight: 800;
+        border-top-color: var(--t-600);
+        box-shadow: inset 1px 0 0 #E2E8F0, inset -1px 0 0 #E2E8F0;
+      }
+      .s3-tab .cnt { background: #E2E8F0; color: #334155; }
+      .s3-tab.active .cnt { background: var(--t-600); color: #FFF; }
+
+      .s3-actions { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+      .s3-ctx-cta {
+        height: 32px; padding: 0 12px;
+        background: var(--t-600); color: #FFF; border: 1px solid var(--t-700);
+        font-size: 12px; font-weight: 700;
+        display: inline-flex; align-items: center; gap: 6px;
+      }
+      .s3-ctx-cta:hover { background: var(--t-700); }
+      .s3-r2 {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        padding: 8px 16px;
+        background: #FFFFFF;
+      }
+      .s3-subs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .s3-sub {
+        height: 32px; padding: 0 11px;
+        display: inline-flex; align-items: center; gap: 6px;
+        background: transparent; border: 0;
+        color: #475569; font-size: 12.5px; font-weight: 600;
+        position: relative;
+      }
+      .s3-sub:hover { color: var(--ink); background: #F1F5F9; }
+      .s3-sub.active { color: var(--t-700); font-weight: 800; background: var(--t-50); }
+      .s3-sub.active::after {
+        content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; background: var(--t-600);
+      }
+      .s3-sub .cnt { background: #E2E8F0; color: #334155; }
+      .s3-sub.active .cnt { background: var(--t-100); color: var(--t-800); }
+
+      /* =================================================================
+         SAMPLE 4: Rich Descriptive Clinical Tray (Zero-Guessing UX)
+         ================================================================= */
+      .s4-card {
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      }
+      .s4-r1 {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 8px 14px;
+        background: linear-gradient(90deg, #063D32 0%, #0B5647 100%);
+        color: #FFF;
+      }
+      .s4-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+      .s4-tab {
+        height: 36px; padding: 0 13px;
+        display: inline-flex; align-items: center; gap: 7px;
+        background: transparent; border: 1px solid transparent;
+        color: rgba(255,255,255,0.82); font-size: 12.5px; font-weight: 600;
+        transition: all 150ms ease;
+      }
+      .s4-tab:hover { color: #FFF; background: rgba(255,255,255,0.1); }
+      .s4-tab.active { background: #FFFFFF; color: var(--t-900); font-weight: 800; border-color: #FFF; }
+      .s4-tab.active .ico { color: var(--t-600); }
+      .s4-tab .cnt { background: rgba(255,255,255,0.16); color: #FFF; }
+      .s4-tab.active .cnt { background: var(--t-600); color: #FFF; }
+
+      .s4-r2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        border-top: 1px solid #E2E8F0;
+        background: #FFFFFF;
+      }
+      .s4-tile {
+        text-align: left;
+        padding: 11px 14px;
+        background: #FFFFFF;
+        border: 0;
+        border-right: 1px solid #E2E8F0;
+        border-bottom: 2px solid transparent;
+        display: flex; align-items: flex-start; gap: 10px;
+        transition: background-color 150ms ease, border-color 150ms ease;
+      }
+      .s4-tile:last-child { border-right: 0; }
+      .s4-tile:hover { background: #F8FAFC; }
+      .s4-tile.active {
+        background: var(--t-50);
+        border-bottom-color: var(--t-600);
+      }
+      .s4-tile-ico {
+        width: 30px; height: 30px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        background: #F1F5F9; color: #475569;
+      }
+      .s4-tile.active .s4-tile-ico { background: var(--t-600); color: #FFFFFF; }
+      .s4-tile-t { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+      .s4-tile.active .s4-tile-t { color: var(--t-800); }
+      .s4-tile-d { display: block; font-size: 11px; color: #64748B; margin-top: 2px; line-height: 1.3; }
+      .s4-tile .cnt { background: #E2E8F0; color: #334155; }
+      .s4-tile.active .cnt { background: var(--t-600); color: #FFF; }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Innovative Modern UI — User Workspace Navigation Concepts</h1>
+        <p>4 next-generation clinical navigation patterns · Interactive sliding indicators, Quick-Find &amp; live Banner collapse</p>
+      </div>
+      <nav class="pills">
+        <a href="#s1">1. Kinetic Sliding + ⌘K</a>
+        <a href="#s2">2. Floating Split-Islands</a>
+        <a href="#s3">3. Contextual Action Ribbon</a>
+        <a href="#s4">4. Descriptive Clinical Tray</a>
+      </nav>
+    </header>
+
+    <main class="wrap" id="root"></main>
+
+    <script>
+      const I = {
+        heart: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+        folder: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',
+        search: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+        box: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
+        grid: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3"/><rect width="7" height="7" x="14" y="3"/><rect width="7" height="7" x="14" y="14"/><rect width="7" height="7" x="3" y="14"/></svg>',
+        cal: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>',
+        video: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12"/></svg>',
+        msg: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+        help: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>',
+        up: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>',
+        down: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+        plus: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
+      };
+
+      const GROUPS = [
+        { id: 'care', label: 'My Care', icon: 'heart', count: 4, cta: 'Start Instant Consult', subs: [
+          { id: 'overview', label: 'Overview', desc: 'Today at a glance', icon: 'grid' },
+          { id: 'appointments', label: 'Appointments', desc: 'Visits & reschedules', icon: 'cal', count: 4 },
+          { id: 'consult', label: 'Instant Consult', desc: '24/7 video & triage', icon: 'video' },
+          { id: 'messages', label: 'Messages', desc: 'Encrypted doctor chat', icon: 'msg' },
+          { id: 'team', label: 'My Care Team', desc: 'Saved clinicians', icon: 'heart', count: 1 },
+        ]},
+        { id: 'records', label: 'Health Records', icon: 'folder', count: 3, cta: 'Log New Vitals', subs: [
+          { id: 'vitals', label: 'Vitals & Profile', desc: 'BP, allergies & EHR', icon: 'grid' },
+          { id: 'rx', label: 'Prescriptions', desc: 'Active e-Rx & refills', icon: 'box', count: 3 },
+          { id: 'labs', label: 'Lab Results', desc: 'Panels & imaging', icon: 'folder' },
+          { id: 'mc', label: 'MC & Referrals', desc: 'QR-verified letters', icon: 'folder' },
+        ]},
+        { id: 'find', label: 'Find Care', icon: 'search', cta: 'Book a Specialist', subs: [
+          { id: 'doctors', label: 'Doctors & Specialists', desc: 'MMC-verified search', icon: 'search' },
+          { id: 'nurses', label: 'Nurses & Home Care', desc: 'LJM-verified nursing', icon: 'heart' },
+          { id: 'pharmacies', label: 'Pharmacies', desc: 'Cold-chain pickup', icon: 'box' },
+        ]},
+        { id: 'packages', label: 'Packages & Quotes', icon: 'box', cta: 'Request Quote', subs: [
+          { id: 'pkg', label: 'Health Packages', desc: 'Act 586 screening', icon: 'box' },
+          { id: 'aid', label: 'Cost Quotes & Aid', desc: 'Treatment estimates', icon: 'folder' },
+          { id: 'travel', label: 'Medical Travel', desc: 'Cross-border care', icon: 'video' },
+        ]},
+      ];
+
+      const SAMPLES = [
+        {
+          id: 's1',
+          title: 'Sample 1 — Kinetic Sliding Pill Dock + Integrated Quick-Find (⌘K)',
+          desc: 'Eliminates all 11 boxed borders and fills the dead-space canyon with a live Quick-Jump search input. Clicking primary tabs glides a smooth spring-animated white indicator pill across the recessed track.',
+          render: (st) => {
+            const g = GROUPS.find(x => x.id === st.group);
+            return `
+              <nav class="s1-card">
+                <div class="s1-r1">
+                  <div class="s1-track" data-slider-track="s1">
+                    <span class="s1-slider" data-slider-bar="s1"></span>
+                    ${GROUPS.map(t => `<button type="button" class="s1-tab ${t.id===g.id?'active':''}" data-g="${t.id}">${I[t.icon]}<span>${t.label}</span>${t.count?`<span class="cnt">${t.count}</span>`:''}</button>`).join('')}
+                  </div>
+                  <div class="s1-right">
+                    <div class="s1-search">
+                      <span class="s-ico">${I.search}</span>
+                      <input type="text" placeholder="Jump to visits, doctors, Rx…" aria-label="Quick search" />
+                      <span class="s1-kbd">⌘K</span>
+                    </div>
+                    <button type="button" class="s1-ubtn">${I.help}<span>Help</span></button>
+                    <button type="button" class="s1-ubtn" data-col="1">${st.col?I.down:I.up}</button>
+                  </div>
+                </div>
+                <div class="s1-r2">
+                  ${g.subs.map(s => `<button type="button" class="s1-sub ${s.id===st.sub?'active':''}" data-s="${s.id}">${I[s.icon]}<span>${s.label}</span>${s.count?`<span class="cnt">${s.count}</span>`:''}</button>`).join('')}
+                </div>
+              </nav>`;
+          }
+        },
+        {
+          id: 's2',
+          title: 'Sample 2 — Floating Split-Island Deck (Spatial Single-Plane Layout)',
+          desc: 'Breaks the heavy stacked rectangle into two crisp floating islands on ONE horizontal plane: a compact dark Midnight-Ink primary switcher on the left, paired with a bright white contextual sub-view island on the right. Saves ~52px of height.',
+          render: (st) => {
+            const g = GROUPS.find(x => x.id === st.group);
+            return `
+              <nav class="s2-wrap">
+                <div class="s2-island-dark">
+                  ${GROUPS.map(t => `<button type="button" class="s2-tab ${t.id===g.id?'active':''}" data-g="${t.id}">${I[t.icon]}<span>${t.label}</span>${t.count?`<span class="cnt">${t.count}</span>`:''}</button>`).join('')}
+                </div>
+                <div class="s2-island-light">
+                  <div class="s2-subs">
+                    ${g.subs.map(s => `<button type="button" class="s2-sub ${s.id===st.sub?'active':''}" data-s="${s.id}">${I[s.icon]}<span>${s.label}</span>${s.count?`<span class="cnt">${s.count}</span>`:''}</button>`).join('')}
+                  </div>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="s1-ubtn" style="height:34px;">${I.help}</button>
+                    <button type="button" class="s1-ubtn" style="height:34px;" data-col="1">${st.col?I.down:I.up}</button>
+                  </div>
+                </div>
+              </nav>`;
+          }
+        },
+        {
+          id: 's3',
+          title: 'Sample 3 — Contextual Action Ribbon (Stripe / Superhuman Style)',
+          desc: 'Replaces the dead empty space on the right with a dynamic section CTA that adapts automatically as you switch groups ("Start Instant Consult" → "Log New Vitals" → "Book a Specialist"). Active tab gets a crisp 3px top architectural bar.',
+          render: (st) => {
+            const g = GROUPS.find(x => x.id === st.group);
+            return `
+              <nav class="s3-card">
+                <div class="s3-r1">
+                  <div class="s3-tabs">
+                    ${GROUPS.map(t => `<button type="button" class="s3-tab ${t.id===g.id?'active':''}" data-g="${t.id}">${I[t.icon]}<span>${t.label}</span>${t.count?`<span class="cnt">${t.count}</span>`:''}</button>`).join('')}
+                  </div>
+                  <div class="s3-actions">
+                    <button type="button" class="s3-ctx-cta">${I.plus}<span>${g.cta}</span></button>
+                    <button type="button" class="s1-ubtn" style="height:32px;">${I.help}<span>Help</span></button>
+                    <button type="button" class="s1-ubtn" style="height:32px;" data-col="1">${st.col?I.down:I.up}</button>
+                  </div>
+                </div>
+                <div class="s3-r2">
+                  <div class="s3-subs">
+                    ${g.subs.map(s => `<button type="button" class="s3-sub ${s.id===st.sub?'active':''}" data-s="${s.id}">${I[s.icon]}<span>${s.label}</span>${s.count?`<span class="cnt">${s.count}</span>`:''}</button>`).join('')}
+                  </div>
+                </div>
+              </nav>`;
+          }
+        },
+        {
+          id: 's4',
+          title: 'Sample 4 — Descriptive Clinical Tray (Zero-Guessing Patient UX)',
+          desc: 'Keeps the rich deep-teal brand header rail (with borderless inactive tabs and crisp white active tab) and upgrades Row 2 into a clean horizontal grid of scannable tiles with 3-word clinical subtitles — eliminating guesswork for first-time patients.',
+          render: (st) => {
+            const g = GROUPS.find(x => x.id === st.group);
+            return `
+              <nav class="s4-card">
+                <div class="s4-r1">
+                  <div class="s4-tabs">
+                    ${GROUPS.map(t => `<button type="button" class="s4-tab ${t.id===g.id?'active':''}" data-g="${t.id}">${I[t.icon]}<span>${t.label}</span>${t.count?`<span class="cnt">${t.count}</span>`:''}</button>`).join('')}
+                  </div>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" class="s4-tab" style="border-color:rgba(255,255,255,0.2);">${I.help}<span>Help &amp; Support</span></button>
+                    <button type="button" class="s4-tab" style="border-color:rgba(255,255,255,0.2);" data-col="1">${st.col?I.down:I.up}<span>${st.col?'Show Banner':'Hide Banner'}</span></button>
+                  </div>
+                </div>
+                <div class="s4-r2">
+                  ${g.subs.map(s => `
+                    <button type="button" class="s4-tile ${s.id===st.sub?'active':''}" data-s="${s.id}">
+                      <span class="s4-tile-ico">${I[s.icon]}</span>
+                      <span>
+                        <span class="s4-tile-t">${s.label}${s.count?` <span class="cnt">${s.count}</span>`:''}</span>
+                        <span class="s4-tile-d">${s.desc}</span>
+                      </span>
+                    </button>`).join('')}
+                </div>
+              </nav>`;
+          }
+        }
+      ];
+
+      const stMap = {};
+      SAMPLES.forEach(s => { stMap[s.id] = { group: 'care', sub: 'team', col: false }; });
+
+      function updateSlider() {
+        const track = document.querySelector('[data-slider-track="s1"]');
+        const bar = document.querySelector('[data-slider-bar="s1"]');
+        if (!track || !bar) return;
+        const active = track.querySelector('.s1-tab.active');
+        if (!active) return;
+        bar.style.width = active.offsetWidth + 'px';
+        bar.style.transform = `translateX(${active.offsetLeft - 4}px)`;
+      }
+
+      function render() {
+        const root = document.getElementById('root');
+        root.innerHTML = SAMPLES.map(s => {
+          const st = stMap[s.id];
+          return `
+            <section id="${s.id}">
+              <div class="head">
+                <h2>${s.title}</h2>
+                <p>${s.desc}</p>
+              </div>
+              <div class="stage">
+                <div class="mock-hdr"><span>MediCred &nbsp;|&nbsp; MEMBER PORTAL</span><span>Aisyah Rahman</span></div>
+                <div class="hero-wrap ${st.col?'collapsed':''}">
+                  <div>
+                    <div class="mini-hero">
+                      <img class="bg" src="/assets/hero_patient_bg.jpg" alt="" />
+                      <div class="hero-inner">
+                        <div class="hero-id">
+                          <img class="hero-av" src="/assets/patient_female_malay.jpg" alt="Aisyah Rahman" />
+                          <div>
+                            <div class="hero-t">Good afternoon, <span>Aisyah Rahman</span></div>
+                            <div class="hero-s">Next Visit: Dr. Ananya Sen, 12 Jul 2026</div>
+                          </div>
+                        </div>
+                        <div class="hero-btns">
+                          <span class="hb-p">On-Call Doctor →</span>
+                          <span class="hb-s">Symptom Triage</span>
+                          <span class="hb-s">Health Records</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="body ${st.col?'collapsed':''}" data-sid="${s.id}">
+                  ${s.render(st)}
+                  <div class="telemetry">
+                    <div><strong>4 Upcoming Visits</strong><span>Next Visit: Dr. Ananya Sen</span></div>
+                    <div><strong>3 Active e-Prescriptions</strong><span>Digitally signed &amp; verified</span></div>
+                    <div><strong>BP 134/86 mmHg</strong><span>Patient-owned health record</span></div>
+                    <div><strong>4 Care Team Clinicians</strong><span>100% MMC &amp; LJM verified</span></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          `;
+        }).join('');
+
+        root.querySelectorAll('[data-sid]').forEach(box => {
+          const sid = box.getAttribute('data-sid');
+          box.querySelectorAll('[data-g]').forEach(b => {
+            b.addEventListener('click', () => {
+              const gid = b.getAttribute('data-g');
+              stMap[sid].group = gid;
+              stMap[sid].sub = GROUPS.find(x => x.id === gid).subs[0].id;
+              render();
+            });
+          });
+          box.querySelectorAll('[data-s]').forEach(b => {
+            b.addEventListener('click', () => {
+              stMap[sid].sub = b.getAttribute('data-s');
+              render();
+            });
+          });
+          box.querySelectorAll('[data-col]').forEach(b => {
+            b.addEventListener('click', () => {
+              stMap[sid].col = !stMap[sid].col;
+              render();
+            });
+          });
+        });
+
+        requestAnimationFrame(updateSlider);
+      }
+
+      window.addEventListener('resize', updateSlider);
+      render();
+    </script>
+  </body>
+</html>

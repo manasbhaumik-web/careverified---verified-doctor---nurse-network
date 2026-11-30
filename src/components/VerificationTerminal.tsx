@@ -526,32 +526,7 @@ export default function VerificationTerminal({
                   <ArrowRight className="h-3.5 w-3.5 ml-0.5" />
                 </button>
               }
-            >
-              {/* Compact Next Patient Strip */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[color:var(--t-50)]/60 border border-[color:var(--t-200)] px-3.5 py-2.5">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Calendar className="h-4 w-4 text-[color:var(--t-600)] shrink-0" />
-                  <span className="text-2xs font-bold uppercase tracking-widest text-[color:var(--t-700)] shrink-0">
-                    {tx('Next Patient')}:
-                  </span>
-                  {nextUpcomingBooking ? (
-                    <p className="text-xs font-bold text-[color:var(--ink)] truncate">
-                      <span>{nextUpcomingBooking.patientName}</span>
-                      <span className="text-slate-400 mx-1.5">&bull;</span>
-                      <span className="tabular-nums text-[color:var(--ink-2)]">{nextUpcomingBooking.date} {nextUpcomingBooking.timeSlot}</span>
-                      <span className="text-slate-400 mx-1.5">&bull;</span>
-                      <span className="text-[color:var(--t-700)]">{nextUpcomingBooking.mode}</span>
-                    </p>
-                  ) : (
-                    <p className="text-xs text-[color:var(--ink-2)]">{tx('No upcoming patient consultations queued for today.')}</p>
-                  )}
-                </div>
-
-                <span className="text-xs font-bold text-[color:var(--t-700)] tabular-nums shrink-0">
-                  {tx('{n} Scheduled', { n: upcomingBookingsCount })}
-                </span>
-              </div>
-            </WorkspaceHeader>
+            />
             <PractitionerOverviewTab
               matchedProfile={matchedProfile}
               isDoc={isDoc}

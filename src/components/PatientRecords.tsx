@@ -216,7 +216,7 @@ export default function PatientRecords({
               const d = await act(() => jpost('/api/records/items', item), 'Added.');
               if (d.status === 'success') setItem({ ...item, name: '', detail: '' });
             }}
-            className="bg-white border border-[color:var(--t-100)] shadow-sm p-4 sm:p-5 flex flex-col gap-4"
+            className="bg-white border border-slate-200/90 shadow-sm p-4 sm:p-5 flex flex-col gap-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display font-extrabold text-base text-[color:var(--ink)]">{tx('Add to your record')}</h2>
@@ -274,7 +274,7 @@ export default function PatientRecords({
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
             <div className="lg:col-span-2 space-y-5">
               {/* ALLERGIES */}
-              <section className="bg-white border border-[color:var(--t-100)] shadow-sm p-5">
+              <section className="bg-white border border-slate-200/90 shadow-sm p-5">
                 {cardHead(AlertTriangle, 'bg-rose-50 text-rose-700', 'Documented Allergies', nAllergies,
                   nAllergies > 0 ? 'bg-rose-50 text-rose-800 border-rose-200' : saidNoAllergies ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-300')}
                 {nAllergies === 0 ? (
@@ -298,7 +298,7 @@ export default function PatientRecords({
               </section>
 
               {/* CHRONIC CONDITIONS */}
-              <section className="bg-white border border-[color:var(--t-100)] shadow-sm p-5">
+              <section className="bg-white border border-slate-200/90 shadow-sm p-5">
                 {cardHead(Activity, 'bg-[color:var(--t-50)] text-[color:var(--t-700)]', 'Chronic Conditions', nConditions, 'bg-[color:var(--t-50)] text-[color:var(--t-700)] border-[color:var(--t-200)]')}
                 {nConditions === 0
                   ? emptyState('No chronic conditions', 'condition')
@@ -307,7 +307,7 @@ export default function PatientRecords({
             </div>
 
             {/* MEDICATIONS */}
-            <section className="lg:col-span-3 bg-white border border-[color:var(--t-100)] shadow-sm p-5">
+            <section className="lg:col-span-3 bg-white border border-slate-200/90 shadow-sm p-5">
               {cardHead(Pill, 'bg-cyan-50 text-cyan-700', 'Active Medications', nMedicines + prescribed.length, 'bg-cyan-50 text-cyan-800 border-cyan-200')}
 
               {prescribed.length > 0 && (

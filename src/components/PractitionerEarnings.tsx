@@ -40,7 +40,7 @@ export default function PractitionerEarnings({ embedded = false }: { embedded?: 
     else setMsg({ ok: false, text: r.message || tx('Could not save.') });
   };
 
-  if (error) return <p role="alert" className="text-xs text-rose-800 p-4">{error}</p>;
+  if (error) return <p role="alert" className="text-xs text-red-900 bg-red-50 border border-red-300 p-4 font-semibold">{error}</p>;
   if (!d) return <p role="status" className="text-xs text-slate-600 p-4">{tx('Loading…')}</p>;
   const t = d.terms, s = d.summary;
   const bankStatus = d.bank?.status;
@@ -86,7 +86,7 @@ export default function PractitionerEarnings({ embedded = false }: { embedded?: 
             <p className="text-slate-700">Account holder: {d.bank.accountName}</p>
             {bankStatus === 'verified' && <p className="inline-flex items-center gap-1.5 text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs font-bold"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{tx('Verified by the board')}</p>}
             {bankStatus === 'unverified' && <p className="inline-flex items-center gap-1.5 text-amber-950 bg-amber-50 border border-amber-300 px-2.5 py-1 text-xs font-bold"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />{tx('Waiting for the board to verify it. You will not be paid until it is.')}</p>}
-            {bankStatus === 'rejected' && <p className="text-rose-900 bg-rose-50 border border-rose-300 px-2.5 py-1.5 text-xs font-bold">The board could not verify this account{d.bank.note ? `: ${d.bank.note}` : '.'} Please enter it again.</p>}
+            {bankStatus === 'rejected' && <p className="text-red-900 bg-red-50 border border-red-300 px-2.5 py-1.5 text-xs font-bold">The board could not verify this account{d.bank.note ? `: ${d.bank.note}` : '.'} Please enter it again.</p>}
             {bankStatus === 'unverified' && d.bank.note && <p className="text-xs text-slate-700">{d.bank.note}</p>}
             <button type="button" onClick={() => setEditing(true)} className="btn btn-sm btn-secondary whitespace-nowrap shrink-0 mt-1">{tx('Change bank details')}</button>
           </div>
@@ -96,7 +96,7 @@ export default function PractitionerEarnings({ embedded = false }: { embedded?: 
             <p className="sm:col-span-3 text-xs text-slate-700">{tx('A Malaysian bank account in your own name. Changing details pauses payouts until the board verifies them again, and you must enter your password.')}</p>
             <div>
               <label htmlFor="pb-bank" className={label}>{tx('Bank *')}</label>
-              <input id="pb-bank" list="pb-banks" className={input} value={form.bankName} onChange={e => setForm({ ...form, bankName: e.target.value })} required minLength={2} maxLength={60} autoComplete="off" />
+              <input id="pb-bank" list="pb-banks" placeholder={tx('Select or type bank (e.g. Maybank)…')} className={input} value={form.bankName} onChange={e => setForm({ ...form, bankName: e.target.value })} required minLength={2} maxLength={60} autoComplete="off" />
               <datalist id="pb-banks">{BANKS.map(b => <option key={b} value={b} />)}</datalist>
             </div>
             <div>
@@ -117,7 +117,7 @@ export default function PractitionerEarnings({ embedded = false }: { embedded?: 
             </div>
           </form>
         )}
-        {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-xs font-bold p-3 border ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-200' : 'text-rose-900 bg-rose-50 border-rose-200'}`}>{msg.text}</p>}
+        {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-xs font-bold p-3 border ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-200' : 'text-red-900 bg-red-50 border-red-300'}`}>{msg.text}</p>}
       </section>
 
       {/* What is coming */}
@@ -142,10 +142,10 @@ export default function PractitionerEarnings({ embedded = false }: { embedded?: 
                   </tr>
                 ))}
                 {d.adjustments.map(a => (
-                  <tr key={a.paymentId} className="border-t border-slate-100 bg-rose-50/40">
+                  <tr key={a.paymentId} className="border-t border-slate-100 bg-red-50/50">
                     <td className="py-2 pr-3">{a.description}</td>
-                    <td className="pr-3 text-rose-900 font-bold">{tx('Refund adjustment')}</td>
-                    <td className="text-right tabular-nums font-bold text-rose-900">{formatMoney(a.amount)}</td>
+                    <td className="pr-3 text-red-900 font-bold">{tx('Refund adjustment')}</td>
+                    <td className="text-right tabular-nums font-bold text-red-900">{formatMoney(a.amount)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -170,11 +170,11 @@ export default function PractitionerEarnings({ embedded = false }: { embedded?: 
                       <span className={`app-badge ${
                         p.status === 'paid' ? 'badge-success' :
                         p.status === 'pending' ? 'badge-brand' :
-                        p.status === 'failed' ? 'bg-rose-50 text-rose-800 border-rose-200' : 'badge-neutral'
+                        p.status === 'failed' ? 'bg-red-50 text-red-900 border-red-300' : 'badge-neutral'
                       }`}>
                         {p.status === 'pending' ? tx('Being prepared') : p.status === 'paid' ? tx('Paid') : p.status === 'failed' ? tx('Could not be sent') : p.status}
                       </span>
-                      {p.failureReason ? <span className="block font-normal text-rose-700 mt-1">{p.failureReason}</span> : null}
+                      {p.failureReason ? <span className="block font-normal text-red-800 mt-1">{p.failureReason}</span> : null}
                     </td>
                     <td className="pr-3">{p.bank}</td>
                     <td className="pr-3 font-mono">{p.reference ?? ''}</td>

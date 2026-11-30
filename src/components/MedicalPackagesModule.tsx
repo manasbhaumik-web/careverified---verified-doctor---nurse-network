@@ -531,72 +531,25 @@ export default function MedicalPackagesModule({
               </div>
             ) : (
               <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {visiblePackages.map((pkg) => (
-                  <article
-                    key={pkg.id}
-                    className="group bg-white border border-[color:var(--t-200)] hover:border-[color:var(--t-400)] transition-colors shadow-2xs flex flex-col overflow-hidden"
-                  >
-                    <div className="relative aspect-21/9 overflow-hidden bg-[color:var(--t-50)]">
-                      <PackageImage src={pkg.image_url} alt={pkg.title} category={pkg.category} />
-                      <span className="absolute top-2.5 left-2.5 tag-pill font-bold uppercase tracking-wider px-2 py-0.5 bg-[color:var(--t-600)] text-white shadow-xs">
-                        {tx(pkg.category)}
-                      </span>
-                    </div>
-
-                    <div className="p-4 space-y-2.5 flex-1 flex flex-col">
-                      <div>
-                        <h3 className="font-extrabold text-base text-[color:var(--ink)] leading-snug">
-                          {pkg.title}
-                        </h3>
-                        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-700">
-                          <span className="flex items-center gap-1 font-semibold">
-                            <Building2 className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
-                            {pkg.facility_name}, {tx(pkg.facility_city)}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {visiblePackages.map((pkg) => (
+                    <article
+                      key={pkg.id}
+                      className="group h-full flex flex-col bg-white border border-[color:var(--t-200)] hover:border-[color:var(--t-600)] transition-all shadow-xs hover:shadow-md overflow-hidden"
+                    >
+                      <div className="relative aspect-[4/3] overflow-hidden bg-[color:var(--t-100)]">
+                        <PackageImage src={pkg.image_url} alt={pkg.title} category={pkg.category} />
+                        {pkg.featured && (
+                          <span className="absolute top-3 right-3 text-xs font-bold text-[color:var(--t-900)] bg-[color:var(--t-100)] px-2.5 py-1">
+                            {tx('Featured')}
                           </span>
-                          {Boolean(pkg.verified_facilitator) && (
-                            <span className="flex items-center gap-1 font-semibold text-emerald-800">
-                              <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> {tx('Verified facilitator')}
-                            </span>
-                          )}
-                          {Boolean(pkg.mhtc_member) && <span className="font-semibold text-sky-800">{tx('MHTC member')}</span>}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <span className="text-2xl font-extrabold text-[color:var(--ink)] tabular-nums">RM {pkg.priceMyr.toLocaleString()}</span>
-                        {pkg.originalPriceMyr ? (
-                          <>
-                            <span className="text-xs text-slate-700 line-through">RM {pkg.originalPriceMyr.toLocaleString()}</span>
-                            <span className="text-2xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5">
-                              {tx('Save {pct}%', { pct: Math.round(savingPct(pkg) * 100) })}
-                            </span>
-                          </>
-                        ) : null}
-                      </div>
-
-                      <p className="text-xs text-slate-700 flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" /> {pkg.duration}</span>
-                        {pkg.fastingRequired && <span className="font-bold text-amber-900">{tx('Fasting required')}</span>}
-                      </p>
-
-                      <p className="text-xs text-slate-700 line-clamp-2">{pkg.description}</p>
-
-                      <ul className="space-y-1 pt-2.5 mt-auto border-t border-slate-100">
-                        {pkg.inclusions.slice(0, 2).map((inc, i) => (
-                          <li key={i} className="flex items-start gap-1.5 text-xs text-slate-800">
-                            <Check className="h-3.5 w-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-                            <span className="line-clamp-1">{inc}</span>
-                          </li>
-                        ))}
-                        {pkg.inclusions.length > 2 && (
-                          <li className="text-xs font-semibold text-[color:var(--t-700)]">{tx('+ {n} more in Details', { n: pkg.inclusions.length - 2 })}</li>
                         )}
-                      </ul>
-                    </div>
+                      </div>
 
-                    <div className="p-4 bg-slate-50 border-t border-[color:var(--t-100)] space-y-1.5">
-                      <div className="flex items-center gap-2">
+                      <div className="p-4 flex flex-col gap-2 flex-1">
+                        <span className="text-xs font-extrabold uppercase tracking-wide text-[color:var(--t-700)]">
+                          {tx(pkg.category)}
+                        </span>
                         <button
                           type="button"
                           onClick={() => {
@@ -605,28 +558,70 @@ export default function MedicalPackagesModule({
                             setPromoError(null);
                             setPromoSuccess(null);
                           }}
-                          className="flex-1 min-h-[44px] px-3 text-xs font-bold border border-slate-300 hover:border-slate-400 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer"
+                          className="font-semibold text-sm leading-snug text-[color:var(--ink)] line-clamp-2 group-hover:text-[color:var(--t-700)] group-hover:underline text-left cursor-pointer"
                         >
-                          {tx('Details')}
+                          {pkg.title}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setBookingModal(pkg);
-                            setBookingMode('deposit');
-                            setDepositReceipt(null);
-                            setBookFeedback(null);
-                          }}
-                          className="flex-1 min-h-[44px] px-4 text-xs font-extrabold bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white cursor-pointer shadow-xs"
-                        >
-                          {tx('Request this package')}
-                        </button>
+                        <span className="text-xs text-slate-600 flex items-start gap-1">
+                          <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0 text-slate-500" aria-hidden="true" />
+                          <span>{pkg.facility_name}, {tx(pkg.facility_city)}</span>
+                        </span>
+                        {pkg.duration && (
+                          <span className="text-xs text-slate-600 flex items-center gap-1">
+                            <Clock className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+                            <span>{pkg.duration}</span>
+                          </span>
+                        )}
+
+                        <ul className="space-y-1 pt-2 border-t border-[color:var(--t-100)]">
+                          {pkg.inclusions.slice(0, 2).map((inc, i) => (
+                            <li key={i} className="flex items-start gap-1.5 text-xs text-slate-700">
+                              <Check className="h-3.5 w-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+                              <span className="line-clamp-1">{inc}</span>
+                            </li>
+                          ))}
+                          {pkg.inclusions.length > 2 && (
+                            <li className="text-xs font-semibold text-[color:var(--t-700)]">
+                              {tx('+ {n} more in Details', { n: pkg.inclusions.length - 2 })}
+                            </li>
+                          )}
+                        </ul>
+
+                        <div className="mt-auto pt-3 border-t border-[color:var(--t-100)] space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-display font-black text-xl text-[color:var(--ink)] tabular-nums">
+                              RM {pkg.priceMyr.toLocaleString()}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedPackage(pkg);
+                                setAppliedPromo(null);
+                                setPromoError(null);
+                                setPromoSuccess(null);
+                              }}
+                              className="text-xs font-bold px-2.5 py-1.5 bg-[color:var(--t-50)] hover:bg-[color:var(--t-600)] text-[color:var(--t-700)] hover:text-white border border-[color:var(--t-200)] transition-colors cursor-pointer"
+                            >
+                              {tx('Details')}
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBookingModal(pkg);
+                              setBookingMode('deposit');
+                              setDepositReceipt(null);
+                              setBookFeedback(null);
+                            }}
+                            className="btn btn-sm btn-primary w-full"
+                          >
+                            {tx('Request this package')}
+                          </button>
+                        </div>
                       </div>
-                      <p className="text-xs text-slate-700">{tx('No payment is taken. The hospital confirms and tells you how any deposit is paid.')}</p>
-                    </div>
-                  </article>
-                ))}
-              </div>
+                    </article>
+                  ))}
+                </div>
               </div>
             )}
           </div>

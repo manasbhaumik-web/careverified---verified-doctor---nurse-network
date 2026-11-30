@@ -1,0 +1,37 @@
+# MediCred behind a Cloudflare Tunnel: the app and the tunnel run together on one server.
+#   docker compose -f deploy/docker-compose.cloudflare.yml up -d --build
+# Needs two files at the repo root, each made from its example in deploy/ (neither is committed):
+#   .env.production  the app's settings and secrets   (from deploy/production.env.example)
+#   .env.tunnel      the tunnel token from Cloudflare (from deploy/tunnel.env.example)
+# They are separate so the app never sees the tunnel token.
+# No ports are published: only the tunnel can reach the app, so nothing on the server is open to the internet.
+services:
+  medicred:
+    build: ..
+    restart: unless-stopped
+    env_file: ../.env.production
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATA_DIR: /data
+    volumes:
+      - medicred-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/on-call/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    env_file: ../.env.tunnel
+    depends_on:
+      medicred:
+        condition: service_healthy
+
+volumes:
+  # One instance only: SQLite is a single file. Back this volume up (see docs/DEPLOY.md).
+  medicred-data:
