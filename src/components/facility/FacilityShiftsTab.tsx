@@ -115,7 +115,7 @@ export default function FacilityShiftsTab({
             placeholder={tx('Search job postings by title, specialty, ward or location…')}
             value={jobSearch}
             onChange={(e) => setJobSearch(e.target.value)}
-            className="w-full h-9 pl-9 pr-3 bg-[color:var(--t-bg)] border border-[color:var(--t-200)] focus:border-[color:var(--t-600)] text-xs font-medium text-[color:var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 rounded-none"
+            className="w-full h-10 pl-9 pr-3 bg-white border border-[color:var(--t-200)] focus:border-[color:var(--t-600)] text-xs font-medium text-[color:var(--ink)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 rounded-none"
           />
         </div>
 
@@ -212,7 +212,7 @@ export default function FacilityShiftsTab({
                     onClick={() => setExpandedJobId(job.id)}
                     className={`w-full text-left p-4 transition-colors cursor-pointer block ${
                       isSelected
-                        ? 'bg-[color:var(--t-50)]/70 border-l-2 border-l-[color:var(--t-600)]'
+                        ? 'bg-[color:var(--t-50)]/70 ring-1 ring-inset ring-[color:var(--t-600)]'
                         : 'hover:bg-slate-50/70'
                     }`}
                   >
@@ -403,7 +403,7 @@ export default function FacilityShiftsTab({
                                   <button
                                     type="button"
                                     onClick={() => onOpenDecision(selectedJob.id, app, 'declined')}
-                                    className="px-3 py-1.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 text-xs font-black uppercase tracking-wider cursor-pointer rounded-none"
+                                    className="px-3 py-1.5 bg-white hover:bg-red-50 text-red-700 border border-red-300 text-xs font-black uppercase tracking-wider cursor-pointer rounded-none"
                                   >
                                     {tx('Decline')}
                                   </button>

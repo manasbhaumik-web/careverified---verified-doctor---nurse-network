@@ -73,7 +73,7 @@ export default function AdminAuditLog({ onClose, isEmbedded = false }: AdminAudi
 
   const getActionTone = (action: string) => {
     if (action.includes('suspend') || action.includes('reject') || action.includes('breach')) {
-      return 'bg-rose-100 text-rose-800 border-rose-300';
+      return 'bg-red-100 text-red-800 border-red-300';
     }
     if (action.includes('sanction') || action.includes('warning') || action.includes('info')) {
       return 'bg-amber-100 text-amber-800 border-amber-300';
@@ -228,13 +228,13 @@ export default function AdminAuditLog({ onClose, isEmbedded = false }: AdminAudi
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold uppercase tracking-wider text-xs">
-                <th className="p-2.5">{tx('Log ID')}</th>
-                <th className="p-2.5">{tx('Timestamp')}</th>
+                <th className="p-2.5 whitespace-nowrap">{tx('Log ID')}</th>
+                <th className="p-2.5 whitespace-nowrap">{tx('Timestamp')}</th>
                 <th className="p-2.5">{tx('Actor (Role)')}</th>
                 <th className="p-2.5">{tx('Action')}</th>
-                <th className="p-2.5">{tx('Target')}</th>
-                <th className="p-2.5">{tx('Details')}</th>
-                <th className="p-2.5 text-right">{tx('Inspect')}</th>
+                <th className="p-2.5 hidden lg:table-cell">{tx('Target')}</th>
+                <th className="p-2.5 hidden md:table-cell">{tx('Details')}</th>
+                <th className="p-2.5 text-right whitespace-nowrap">{tx('Inspect')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-150">
@@ -254,14 +254,14 @@ export default function AdminAuditLog({ onClose, isEmbedded = false }: AdminAudi
               ) : (
                 filteredLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="p-2.5 font-mono text-xs text-slate-500 font-bold">#{log.id}</td>
-                    <td className="p-2.5 font-mono text-xs text-slate-600 whitespace-nowrap">
+                    <td className="p-2.5 font-mono text-xs text-slate-500 font-bold whitespace-nowrap tabular-nums">#{log.id}</td>
+                    <td className="p-2.5 font-mono text-xs text-slate-600 whitespace-nowrap tabular-nums">
                       {new Date(log.ts).toLocaleString([], { 
-                        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
+                        month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
                       })}
                     </td>
                     <td className="p-2.5">
-                      <span className="font-bold text-slate-900 block truncate max-w-[130px]" title={log.actor_id || 'system'}>
+                      <span className="font-bold text-slate-900 block truncate max-w-[120px]" title={log.actor_id || 'system'}>
                         {log.actor_id || tx('System Daemon')}
                       </span>
                       <span className="text-xs font-mono text-slate-500 block uppercase font-semibold">
@@ -269,25 +269,25 @@ export default function AdminAuditLog({ onClose, isEmbedded = false }: AdminAudi
                       </span>
                     </td>
                     <td className="p-2.5">
-                      <span className={`text-2xs font-bold uppercase px-2 py-0.5 border ${getActionTone(log.action)}`}>
+                      <span className={`text-2xs font-bold uppercase px-2 py-0.5 border whitespace-nowrap ${getActionTone(log.action)}`}>
                         {log.action}
                       </span>
                     </td>
-                    <td className="p-2.5 font-mono text-xs text-slate-700">
+                    <td className="p-2.5 font-mono text-xs text-slate-700 hidden lg:table-cell whitespace-nowrap">
                       {log.target_type ? `${log.target_type}:${log.target_id?.slice(0, 10)}` : '—'}
                     </td>
-                    <td className="p-2.5 text-slate-600 max-w-xs truncate" title={log.details || ''}>
+                    <td className="p-2.5 text-slate-600 max-w-[190px] truncate hidden md:table-cell" title={log.details || ''}>
                       {log.details ? (
-                        <span className="font-mono text-xs">{log.details.slice(0, 60)}{log.details.length > 60 ? '...' : ''}</span>
+                        <span className="font-mono text-xs">{log.details.slice(0, 48)}{log.details.length > 48 ? '...' : ''}</span>
                       ) : (
                         <span className="text-slate-400 italic">{tx('None')}</span>
                       )}
                     </td>
-                    <td className="p-2.5 text-right">
+                    <td className="p-2.5 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => setSelectedLog(log)}
-                        className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="min-h-[44px] sm:min-h-[30px] px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <Eye className="h-3 w-3" />
                         <span>{tx('Inspect')}</span>

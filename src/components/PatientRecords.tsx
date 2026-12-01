@@ -145,7 +145,7 @@ export default function PatientRecords({
             type="button"
             aria-label={tx('Remove {name}', { name: i.name })}
             onClick={() => removeItem(i)}
-            className="h-11 w-11 flex items-center justify-center text-slate-600 hover:text-rose-700 hover:bg-white/70 transition-all cursor-pointer shrink-0 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100"
+            className="h-11 w-11 flex items-center justify-center text-slate-600 hover:text-red-700 hover:bg-white/70 transition-all cursor-pointer shrink-0 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -177,11 +177,11 @@ export default function PatientRecords({
           className={`text-xs font-bold p-3 flex items-center justify-between gap-3 border shadow-xs animate-fade-in ${
             msg.ok
               ? 'text-emerald-800 bg-emerald-50 border-emerald-200'
-              : 'text-rose-800 bg-rose-50 border-rose-200'
+              : 'text-red-800 bg-red-50 border-red-200'
           }`}
         >
           <div className="flex items-center gap-2">
-            {msg.ok ? <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" /> : <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />}
+            {msg.ok ? <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" /> : <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />}
             <span>{tx(msg.text)}</span>
           </div>
           <button
@@ -275,8 +275,8 @@ export default function PatientRecords({
             <div className="lg:col-span-2 space-y-5">
               {/* ALLERGIES */}
               <section className="bg-white border border-slate-200/90 shadow-sm p-5">
-                {cardHead(AlertTriangle, 'bg-rose-50 text-rose-700', 'Documented Allergies', nAllergies,
-                  nAllergies > 0 ? 'bg-rose-50 text-rose-800 border-rose-200' : saidNoAllergies ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-300')}
+                {cardHead(AlertTriangle, 'bg-red-50 text-red-700', 'Documented Allergies', nAllergies,
+                  nAllergies > 0 ? 'bg-red-50 text-red-800 border-red-200' : saidNoAllergies ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-300')}
                 {nAllergies === 0 ? (
                   saidNoAllergies ? (
                     <div className="py-3 px-4 bg-emerald-50 space-y-1">
@@ -294,7 +294,7 @@ export default function PatientRecords({
                       </div>
                     </div>
                   )
-                ) : itemRows('allergy', 'bg-rose-50/60', 'text-rose-900')}
+                ) : itemRows('allergy', 'bg-red-50/60', 'text-red-900')}
               </section>
 
               {/* CHRONIC CONDITIONS */}
@@ -371,7 +371,7 @@ export default function PatientRecords({
               <button className="w-full sm:w-auto sm:mt-1.5 h-11 px-6 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-extrabold cursor-pointer border border-[color:var(--t-700)] shadow-xs transition-colors">{tx('Save Reading')}</button>
             </div>
           </form>
-          {vitalFlag && <p role="alert" className="bg-rose-50 border-2 border-rose-300 text-rose-900 text-xs font-bold p-3 flex gap-2"><AlertTriangle className="h-5 w-5 shrink-0" />{vitalFlag}</p>}
+          {vitalFlag && <p role="alert" className="bg-red-50 border-2 border-red-300 text-red-900 text-xs font-bold p-3 flex gap-2"><AlertTriangle className="h-5 w-5 shrink-0" />{vitalFlag}</p>}
           {/* Trend and the list of readings sit side by side on wide screens, stacked on narrow ones */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
           <section aria-labelledby="trend-heading" className="min-w-0 bg-white border-t-2 border-t-[color:var(--t-600)] border-x border-b border-[color:var(--t-200)] shadow-xs p-5 space-y-3">
@@ -407,10 +407,10 @@ export default function PatientRecords({
                       <tr key={v.id} className="hover:bg-[color:var(--t-50)]/30 transition-colors">
                         <td className="py-2.5 font-mono text-slate-600">{new Date(v.ts).toLocaleString()}</td>
                         <td className="font-bold text-[color:var(--ink)]">{tx(VITAL_LABEL[v.kind])}</td>
-                        <td className={`py-2 font-mono font-bold ${v.flag?.level === 'urgent' ? 'text-rose-700' : 'text-slate-800'}`}>
+                        <td className={`py-2 font-mono font-bold ${v.flag?.level === 'urgent' ? 'text-red-700' : 'text-slate-800'}`}>
                           {v.value1}{v.value2 ? `/${v.value2}` : ''} {v.unit}
                           {v.flag && (
-                            <span className={`mt-1 flex items-start gap-1.5 font-sans font-semibold text-xs leading-snug max-w-md ${v.flag.level === 'urgent' ? 'text-rose-800' : 'text-amber-900'}`}>
+                            <span className={`mt-1 flex items-start gap-1.5 font-sans font-semibold text-xs leading-snug max-w-md ${v.flag.level === 'urgent' ? 'text-red-800' : 'text-amber-900'}`}>
                               <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                               <span><span className="sr-only">{tx(v.flag.level === 'urgent' ? 'Urgent: ' : 'Watch: ')}</span>{v.flag.text}</span>
                             </span>
@@ -420,7 +420,7 @@ export default function PatientRecords({
                           <button
                             aria-label={tx('Delete reading')}
                             onClick={() => removeReading(v)}
-                            className="h-11 w-11 inline-flex items-center justify-center text-slate-600 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                            className="h-11 w-11 inline-flex items-center justify-center text-slate-600 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -659,7 +659,7 @@ export default function PatientRecords({
                       <button
                         type="button"
                         onClick={() => act(() => jpost(`/api/records/grants/${g.id}`, undefined, 'DELETE'), 'Sharing stopped.')}
-                        className="h-9 px-3 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer transition-colors"
+                        className="h-9 px-3 bg-white hover:bg-red-50 text-red-700 border border-red-200 text-xs font-bold cursor-pointer transition-colors"
                       >
                         {tx('Stop sharing')}
                       </button>

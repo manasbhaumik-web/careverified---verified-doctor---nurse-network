@@ -63,7 +63,7 @@ export default function AdminPartners({ say }: { say: (t: string) => void }) {
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {STATUSES.filter(s => s !== r.status).map(s => <button key={s} type="button" onClick={() => move(r, s)} className="px-3 min-h-[36px] border border-slate-300 font-bold cursor-pointer hover:bg-slate-50">Mark {s}</button>)}
-                  <button type="button" onClick={() => remove(r)} className="px-3 min-h-[36px] border border-rose-300 text-rose-800 font-bold cursor-pointer hover:bg-rose-50 ml-auto">{tx('Delete')}</button>
+                  <button type="button" onClick={() => remove(r)} className="px-3 min-h-[36px] border border-red-300 text-red-800 font-bold cursor-pointer hover:bg-red-50 ml-auto">{tx('Delete')}</button>
                 </div>
               </div>
             )}

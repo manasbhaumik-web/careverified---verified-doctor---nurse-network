@@ -11,7 +11,7 @@ const jpost = (url: string, body?: unknown, method = 'POST') =>
   fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }).then(r => r.json());
 
 const SEV: Record<string, string> = {
-  contraindicated: 'bg-rose-100 border-rose-400 text-rose-900',
+  contraindicated: 'bg-red-100 border-red-400 text-red-900',
   major: 'bg-amber-100 border-amber-400 text-amber-900',
   moderate: 'bg-slate-100 border-slate-300 text-slate-800',
 };
@@ -152,13 +152,13 @@ export default function ClinicalWorkspace({ kind, refId }: Props) {
           </button>
         ))}
       </div>
-      {error && <p className="text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 p-3">{error}</p>}
+      {error && <p className="text-xs font-bold text-red-800 bg-red-50 border border-red-200 p-3">{error}</p>}
       {ok && <p className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 p-3">{ok}</p>}
 
       {tab === 'record' && (
         ctx.record ? (
           <div className="space-y-4 text-xs bg-white border border-[color:var(--t-200)] p-5 shadow-xs">
-            <section><h4 className={label}>{tx('Allergies & Sensitivities')}</h4>{ctx.record.allergies.length ? ctx.record.allergies.map((a: any, i: number) => <p key={i} className="font-bold text-rose-700 bg-rose-50 border border-rose-200 p-2 my-1">{a.name}{a.severity ? ` (${a.severity})` : ''}{a.detail ? ` — ${a.detail}` : ''}</p>) : <p className="text-slate-500">{tx('None recorded.')}</p>}</section>
+            <section><h4 className={label}>{tx('Allergies & Sensitivities')}</h4>{ctx.record.allergies.length ? ctx.record.allergies.map((a: any, i: number) => <p key={i} className="font-bold text-red-700 bg-red-50 border border-red-200 p-2 my-1">{a.name}{a.severity ? ` (${a.severity})` : ''}{a.detail ? ` — ${a.detail}` : ''}</p>) : <p className="text-slate-500">{tx('None recorded.')}</p>}</section>
             <section><h4 className={label}>{tx('Chronic Medical Conditions')}</h4>{ctx.record.conditions.length ? ctx.record.conditions.map((c: any, i: number) => <p key={i} className="font-semibold text-slate-800 py-0.5">{c.name}{c.detail ? ` — ${c.detail}` : ''}</p>) : <p className="text-slate-500">{tx('None recorded.')}</p>}</section>
             <section><h4 className={label}>{tx('Current Active Medications')}</h4>{ctx.record.medications.length ? ctx.record.medications.map((m: any, i: number) => <p key={i} className="font-semibold text-slate-800 py-0.5">{m.name}{m.detail ? ` — ${m.detail}` : ''}</p>) : <p className="text-slate-500">{tx('None recorded.')}</p>}</section>
             <section><h4 className={label}>{tx('Vitals & Physiological Readings')}</h4>{ctx.record.vitals.length ? ctx.record.vitals.slice(0, 8).map((v: any, i: number) => <p key={i} className="tabular-nums font-mono py-0.5">{new Date(v.ts).toLocaleDateString()} · {v.kind.replace('_', ' ')}: <b className="text-[color:var(--t-700)]">{v.value1}{v.value2 ? `/${v.value2}` : ''} {v.unit}</b></p>) : <p className="text-slate-500">{tx('None.')}</p>}</section>
@@ -208,7 +208,7 @@ export default function ClinicalWorkspace({ kind, refId }: Props) {
                 <div className="col-span-2 sm:col-span-4"><label className={label}>{tx('Instructions')}</label><input className={field} value={it.instructions} onChange={e => setItem(i, { instructions: e.target.value })} placeholder={tx('After meals')} maxLength={200} /></div>
                 <div className="col-span-2 sm:col-span-4"><label className={label}>{tx('NPRA registration no. (optional)')}</label><input className={`${field} font-mono`} value={it.npraReg ?? ''} onChange={e => setItem(i, { npraReg: e.target.value.toUpperCase() })} placeholder={tx('MAL12345678A')} maxLength={20} /></div>
               </div>
-              {items.length > 1 && <button onClick={() => { setItems(items.filter((_, x) => x !== i)); setWarnings(null); }} className="text-xs font-bold text-rose-700 flex items-center gap-1 cursor-pointer"><Trash2 className="h-3 w-3" /> {tx('Remove')}</button>}
+              {items.length > 1 && <button onClick={() => { setItems(items.filter((_, x) => x !== i)); setWarnings(null); }} className="text-xs font-bold text-red-700 flex items-center gap-1 cursor-pointer"><Trash2 className="h-3 w-3" /> {tx('Remove')}</button>}
             </fieldset>
           ))}
           <button onClick={() => { setItems([...items, blankItem()]); setWarnings(null); }} disabled={items.length >= 12} className="text-xs font-bold border border-slate-300 px-3 py-1.5 cursor-pointer">{tx('+ Add medicine')}</button>
@@ -229,7 +229,7 @@ export default function ClinicalWorkspace({ kind, refId }: Props) {
           {warnings && (
             <div className="space-y-2" aria-live="polite">
               {policyBlock && (
-                <div role="alert" className="border border-rose-300 bg-rose-50 text-rose-900 p-2.5 text-xs space-y-1">
+                <div role="alert" className="border border-red-300 bg-red-50 text-red-900 p-2.5 text-xs space-y-1">
                   <p className="font-extrabold flex items-center gap-1.5"><Ban className="h-3.5 w-3.5" /> {tx('NOT ALLOWED FOR THIS CONSULTATION')}</p>
                   <p>{policyBlock}</p>
                   <p className="font-bold">{tx('Cannot be issued.')}</p>
@@ -268,7 +268,7 @@ export default function ClinicalWorkspace({ kind, refId }: Props) {
                         code: p.code,
                         medications: p.items.map((i: any) => i.name).join(', ')
                       })}
-                      className="font-bold text-rose-700 cursor-pointer hover:underline"
+                      className="font-bold text-red-700 cursor-pointer hover:underline"
                     >
                       Cancel
                     </button>

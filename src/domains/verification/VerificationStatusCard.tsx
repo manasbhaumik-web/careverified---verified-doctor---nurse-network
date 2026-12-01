@@ -67,15 +67,15 @@ export default function VerificationStatusCard({ onChanged }: { onChanged?: () =
   });
 
   const toneBorder = verified
-    ? 'border-l-4 border-l-emerald-600 border-t border-r border-b border-[color:var(--t-200)] bg-white'
+    ? 'border-t-2 border-t-emerald-600 border-x border-b border-[color:var(--t-200)] bg-white'
     : suspended || rejected
-    ? 'border-l-4 border-l-rose-600 border-t border-r border-b border-[color:var(--t-200)] bg-white'
-    : 'border-l-4 border-l-amber-500 border-t border-r border-b border-[color:var(--t-200)] bg-white';
+    ? 'border-t-2 border-t-red-600 border-x border-b border-[color:var(--t-200)] bg-white'
+    : 'border-t-2 border-t-amber-500 border-x border-b border-[color:var(--t-200)] bg-white';
 
   const statusBadgeTone = verified
     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
     : suspended || rejected
-    ? 'bg-rose-50 text-rose-800 border-rose-200'
+    ? 'bg-red-50 text-red-900 border-red-300'
     : 'bg-amber-50 text-amber-800 border-amber-200';
 
   const Icon = verified ? CheckCircle2 : suspended || rejected ? ShieldOff : infoRequested ? AlertCircle : Clock;
@@ -125,7 +125,7 @@ export default function VerificationStatusCard({ onChanged }: { onChanged?: () =
               </div>
             )}
             {suspended && info.suspensionReason && (
-              <p className="text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 px-3 py-1.5 mt-1.5">
+              <p className="text-xs font-bold text-red-900 bg-red-50 border border-red-300 px-3 py-1.5 mt-1.5">
                 Reason: {info.suspensionReason}
               </p>
             )}
@@ -224,7 +224,7 @@ export default function VerificationStatusCard({ onChanged }: { onChanged?: () =
         </div>
       )}
       {msg && (
-        <p role="status" className={`text-xs font-bold p-3 border ${msg.ok ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200'}`}>
+        <p role="status" className={`text-xs font-bold p-3 border ${msg.ok ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-red-900 bg-red-50 border-red-300'}`}>
           {msg.text}
         </p>
       )}

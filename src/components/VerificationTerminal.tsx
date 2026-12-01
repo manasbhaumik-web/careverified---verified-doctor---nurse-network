@@ -456,7 +456,7 @@ export default function VerificationTerminal({
       <div className="w-full space-y-0" id="practitioner-dashboard-root">
         {/* Absolute Toast Alert */}
         {toastMessage && (
-          <div role="status" aria-live="polite" className="fixed bottom-6 right-6 bg-[color:var(--dark)] text-white text-xs font-semibold px-4 py-3 rounded-none shadow-lg border border-slate-850 flex items-center gap-2 z-50 transition-colors duration-200">
+          <div role="status" aria-live="polite" className="fixed bottom-6 right-6 bg-[color:var(--dark)] text-white text-xs font-semibold px-4 py-3 rounded-none shadow-lg border border-slate-800 flex items-center gap-2 z-50 transition-colors duration-200">
             <CheckCircle2 className="h-4 w-4 text-emerald-400 animate-pulse" />
             <span>{toastMessage}</span>
           </div>
@@ -1035,7 +1035,7 @@ export default function VerificationTerminal({
                 placeholder={role === UserRole.DOCTOR ? tx('MMC-REG-XXXXX') : tx('LJM-REG-XXXXX')}
                 value={licenseNumber}
                 onChange={(e) => setLicenseNumber(e.target.value)}
-                className="w-full text-xs border border-slate-250 rounded-none py-2.5 px-3 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 focus:ring-1 focus:ring-[color:var(--t-600)] font-black font-mono text-slate-850"
+                className="w-full text-xs border border-slate-300 rounded-none py-2.5 px-3 outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 focus:ring-1 focus:ring-[color:var(--t-600)] font-black font-mono text-slate-900"
                 required
               />
             </div>

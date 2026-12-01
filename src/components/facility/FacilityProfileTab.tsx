@@ -105,7 +105,7 @@ export const FacilityProfileTab: React.FC<FacilityProfileTabProps> = ({
                   </div>
 
                   <p className="text-slate-500 leading-relaxed">
-                    {tx('Registered under the Private Healthcare Facilities and Services Act 1998 (Act 586).')}
+                    {tx('Registered under the Private Healthcare Facilities and Services Act 1998 (Act 586).')}{' '}
                     {tx('Authorised for inpatient specialist medicine, daycare surgery, outpatient consultations, and verified locum practitioner staffing.')}
                   </p>
                 </div>
@@ -127,7 +127,7 @@ export const FacilityProfileTab: React.FC<FacilityProfileTabProps> = ({
                           </div>
                           <span className={`px-2 py-0.5 text-2xs font-black uppercase border ${
                             acc.status === 'Expired'
-                              ? 'bg-rose-100 text-rose-800 border-rose-300'
+                              ? 'bg-red-50 text-red-900 border-red-300'
                               : 'bg-emerald-100 text-emerald-800 border-emerald-300'
                           }`}>
                             {acc.status || tx('Valid')}
@@ -259,7 +259,7 @@ export const FacilityProfileTab: React.FC<FacilityProfileTabProps> = ({
                       <button
                         type="button"
                         onClick={() => setEquipmentList(equipmentList.filter((_, idx) => idx !== i))}
-                        className="text-slate-400 hover:text-rose-600 font-bold ml-1 cursor-pointer"
+                        className="text-slate-400 hover:text-red-700 font-bold ml-1 cursor-pointer"
                       >
                         &times;
                       </button>
@@ -310,7 +310,7 @@ export const FacilityProfileTab: React.FC<FacilityProfileTabProps> = ({
                       <button
                         type="button"
                         onClick={() => setAmenitiesList(amenitiesList.filter((_, idx) => idx !== i))}
-                        className="text-amber-500 hover:text-rose-600 font-bold ml-1 cursor-pointer"
+                        className="text-amber-500 hover:text-red-700 font-bold ml-1 cursor-pointer"
                       >
                         &times;
                       </button>

@@ -56,7 +56,7 @@ export default function FacilityPublicProfile() {
   };
 
   const banner = p.approvalStatus === 'pending' ? { cls: 'bg-amber-50 border-amber-300 text-amber-950', text: tx('Waiting for the board to approve your facility. Your profile is not public yet.') }
-    : p.approvalStatus === 'rejected' ? { cls: 'bg-rose-50 border-rose-300 text-rose-900', text: `${tx('Your registration was not approved.')} ${p.approvalNote ?? ''}` } : null;
+    : p.approvalStatus === 'rejected' ? { cls: 'bg-red-50 border-red-300 text-red-900', text: `${tx('Your registration was not approved.')} ${p.approvalNote ?? ''}` } : null;
 
   return (
     <section aria-labelledby="fp-h" className="space-y-4">
@@ -76,10 +76,10 @@ export default function FacilityPublicProfile() {
       )}
       {banner && <p role="status" className={`text-xs font-bold p-3 border ${banner.cls}`}>{banner.text}</p>}
       {!admin && <p className="text-xs text-slate-700 bg-white border border-[color:var(--t-200)] p-3">{tx('Only a facility admin can change the profile or the staff. You can read them here.')}</p>}
-      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-xs font-bold p-3 border ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-200' : 'text-rose-900 bg-rose-50 border-rose-200'}`}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-xs font-bold p-3 border ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-200' : 'text-red-900 bg-red-50 border-red-300'}`}>{msg.text}</p>}
 
       <form onSubmit={saveProfile} className="app-card grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="sm:col-span-3"><label htmlFor="fp-desc" className="form-label">{tx('About the facility')}</label><textarea id="fp-desc" rows={3} className="form-input" disabled={!admin} value={p.description ?? ''} onChange={e => set('description', e.target.value)} /></div>
+        <div className="sm:col-span-3"><label htmlFor="fp-desc" className="form-label">{tx('About the facility')}</label><textarea id="fp-desc" rows={3} className={`form-input ${!admin ? 'resize-none bg-slate-50' : ''}`} disabled={!admin} value={p.description ?? ''} onChange={e => set('description', e.target.value)} /></div>
         {([['phone', 'Phone'], ['website', 'Website (https://…)'], ['address', 'Address'], ['city', 'City'], ['state', 'State']] as const).map(([k, l]) => (
           <div key={k}><label htmlFor={`fp-${k}`} className="form-label">{tx(l)}</label><input id={`fp-${k}`} className="form-input" disabled={!admin} value={(p[k] as string | null) ?? ''} onChange={e => set(k, e.target.value)} /></div>
         ))}

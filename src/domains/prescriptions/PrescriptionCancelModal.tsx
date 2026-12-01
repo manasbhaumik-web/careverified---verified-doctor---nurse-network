@@ -61,15 +61,15 @@ export default function PrescriptionCancelModal({
         if (e.key === 'Escape' && !busy) onClose();
       }}
     >
-      <div className="bg-white border-2 border-rose-600 max-w-lg w-full shadow-2xl p-6 space-y-5 rounded-none max-h-[92vh] overflow-y-auto">
+      <div className="bg-white border-2 border-red-600 max-w-lg w-full shadow-2xl p-6 space-y-5 rounded-none max-h-[92vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-rose-100 pb-3">
+        <div className="flex items-start justify-between border-b border-red-100 pb-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-none">
+            <div className="p-2 bg-red-50 border border-red-200 text-red-700 rounded-none">
               <Ban className="h-5 w-5" />
             </div>
             <div>
-              <span className="tag-pill font-bold uppercase tracking-wider text-rose-800 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-none">
+              <span className="tag-pill font-bold uppercase tracking-wider text-red-800 bg-red-50 border border-red-200 px-2 py-0.5 rounded-none">
                 Poisons Act 1952 Audit Revocation
               </span>
               <h2 id="cancel-rx-modal-title" className="text-sm font-black text-slate-900 mt-1">
@@ -91,7 +91,7 @@ export default function PrescriptionCancelModal({
         {/* Prescription Details Callout */}
         <div className="bg-slate-50 border border-slate-250 p-3 text-xs space-y-1 rounded-none">
           <p className="font-mono font-bold text-slate-800">
-            Prescription Code: <span className="text-rose-700 font-extrabold">{rxCode || 'Pending'}</span>
+            Prescription Code: <span className="text-red-700 font-extrabold">{rxCode || 'Pending'}</span>
           </p>
           {rxMedications && (
             <p className="text-slate-600 font-medium">
@@ -103,7 +103,7 @@ export default function PrescriptionCancelModal({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div role="alert" className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-xs font-bold rounded-none">
+            <div role="alert" className="p-3 bg-red-50 border border-red-300 text-red-900 text-xs font-bold rounded-none">
               {error}
             </div>
           )}
@@ -116,7 +116,7 @@ export default function PrescriptionCancelModal({
               id="cancel-reason"
               value={selectedReason}
               onChange={e => setSelectedReason(e.target.value)}
-              className="form-select w-full h-10 border border-slate-300 bg-white px-3 text-xs font-semibold rounded-none outline-none focus:border-rose-600"
+              className="form-select w-full h-10 border border-slate-300 bg-white px-3 text-xs font-semibold rounded-none outline-none focus:border-red-600"
             >
               {COMMON_CANCELLATION_REASONS.map(r => (
                 <option key={r} value={r}>
@@ -137,19 +137,19 @@ export default function PrescriptionCancelModal({
               onChange={e => setCustomNotes(e.target.value)}
               maxLength={300}
               placeholder="e.g. Patient advised to discontinue immediately; replacement prescription issued."
-              className="w-full border border-slate-300 bg-white p-3 text-xs font-semibold rounded-none outline-none focus:border-rose-600"
+              className="w-full border border-slate-300 bg-white p-3 text-xs font-semibold rounded-none outline-none focus:border-red-600"
             />
           </div>
 
-          <label className="flex items-start gap-2.5 p-3 bg-rose-50/60 border border-rose-200 cursor-pointer">
+          <label className="flex items-start gap-2.5 p-3 bg-red-50/60 border border-red-200 cursor-pointer">
             <input
               type="checkbox"
               checked={confirmedRisk}
               onChange={e => setConfirmedRisk(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded-none accent-rose-700"
+              className="mt-0.5 h-4 w-4 rounded-none accent-red-700"
             />
-            <span className="text-xs text-rose-950 font-semibold leading-relaxed">
-              <ShieldAlert className="h-3.5 w-3.5 text-rose-700 inline mr-1" />
+            <span className="text-xs text-red-950 font-semibold leading-relaxed">
+              <ShieldAlert className="h-3.5 w-3.5 text-red-700 inline mr-1" />
               I confirm that revoking this prescription immediately notifies the patient, bars all pharmacies from dispensing, and commits a permanent revocation audit event.
             </span>
           </label>
@@ -159,7 +159,7 @@ export default function PrescriptionCancelModal({
             <button
               type="submit"
               disabled={busy || !confirmedRisk}
-              className="h-10 px-5 bg-rose-700 hover:bg-rose-800 disabled:bg-slate-300 text-white text-xs font-bold uppercase tracking-wider rounded-none cursor-pointer transition-colors"
+              className="h-10 px-5 bg-red-700 hover:bg-red-800 disabled:bg-slate-300 text-white text-xs font-bold uppercase tracking-wider rounded-none cursor-pointer transition-colors"
             >
               {busy ? 'Revoking Prescription…' : 'Revoke & Cancel Prescription'}
             </button>

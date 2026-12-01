@@ -164,7 +164,7 @@ export default function AdminOps({
             >
               {t.label}
               {t.id === 'roster' && openSos.length > 0 && (
-                <span className="count-badge ml-1.5 bg-rose-100 text-rose-700">{openSos.length}</span>
+                <span className="count-badge ml-1.5 bg-red-100 text-red-700">{openSos.length}</span>
               )}
               {t.id === 'pharmacies' && pharmacies.length > 0 && (
                 <span className="count-badge ml-1.5 bg-slate-100 text-slate-700">{pharmacies.length}</span>
@@ -178,8 +178,8 @@ export default function AdminOps({
 
       {sub === 'roster' && (
         <>
-          <section className={`border p-5 space-y-3 rounded-none ${openSos.length ? 'bg-rose-50 border-rose-300' : 'bg-white border-[color:var(--t-200)]'}`}>
-            <h3 className="text-sm font-extrabold flex items-center gap-2"><Siren className="h-4 w-4 text-rose-600" /> SOS alerts ({openSos.length} open)</h3>
+          <section className={`border p-5 space-y-3 rounded-none ${openSos.length ? 'bg-red-50 border-red-300' : 'bg-white border-[color:var(--t-200)]'}`}>
+            <h3 className="text-sm font-extrabold flex items-center gap-2"><Siren className="h-4 w-4 text-red-600" /> SOS alerts ({openSos.length} open)</h3>
             {emergencies.length === 0 ? <p className="text-xs text-slate-500">{tx('No SOS alerts.')}</p> : (
               <ul className="space-y-2 text-xs">
                 {emergencies.slice(0, 20).map(e => (
@@ -189,7 +189,7 @@ export default function AdminOps({
                       {e.lat != null && <> · <a className="underline" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${e.lat}&mlon=${e.lng}#map=15/${e.lat}/${e.lng}`}>location</a></>}
                       {e.note && <> · “{e.note}”</>}
                     </span>
-                    {e.status === 'open' ? <button onClick={() => handle(e.id)} className="font-bold text-rose-700 cursor-pointer">{tx('Mark handled')}</button> : <span className="text-slate-400">handled</span>}
+                    {e.status === 'open' ? <button onClick={() => handle(e.id)} className="font-bold text-red-700 cursor-pointer">{tx('Mark handled')}</button> : <span className="text-slate-400">handled</span>}
                   </li>
                 ))}
               </ul>
@@ -199,7 +199,7 @@ export default function AdminOps({
           <section className="bg-white border border-[color:var(--t-200)] p-5 space-y-3 rounded-none">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-extrabold">{tx('24/7 roster coverage')}</h3>
-              {coverage && <p className="text-xs font-bold">{coverage.onlineNow} doctor(s) online now · {coverage.queued} waiting · {coverage.active} in consultation · <span className={gaps ? 'text-rose-700' : 'text-emerald-700'}>{gaps} uncovered hour(s) per week</span></p>}
+              {coverage && <p className="text-xs font-bold">{coverage.onlineNow} doctor(s) online now · {coverage.queued} waiting · {coverage.active} in consultation · <span className={gaps ? 'text-red-700' : 'text-emerald-700'}>{gaps} uncovered hour(s) per week</span></p>}
             </div>
             {coverage && (
               <div className="overflow-x-auto">
@@ -211,7 +211,7 @@ export default function AdminOps({
                         <th className="pr-2 text-right font-bold text-slate-600">{DAYS[d]}</th>
                         {row.map((n, h) => (
                           <td key={h} title={`${DAYS[d]} ${h}:00 — ${n} doctor(s)`}
-                            className={`w-6 h-6 text-center font-bold ${n === 0 ? 'bg-rose-100 text-rose-700' : n === 1 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>{n}</td>
+                            className={`w-6 h-6 text-center font-bold ${n === 0 ? 'bg-red-100 text-red-700' : n === 1 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>{n}</td>
                         ))}
                       </tr>
                     ))}
@@ -223,19 +223,20 @@ export default function AdminOps({
           </section>
 
           {/* 30-Day Locum Shift Fill Rates & Urgent Care Roster Telemetry */}
-          <section className="bg-white border border-[color:var(--t-200)] p-5 space-y-4 rounded-none">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-[color:var(--t-600)] text-white rounded-none">
-                  <TrendingUp className="h-4 w-4" />
+          <section className="bg-white border border-[color:var(--t-200)] border-t-2 border-t-[color:var(--t-600)] p-5 space-y-4 rounded-none shadow-xs">
+            <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-3 pb-3 border-b border-[color:var(--t-200)]">
+              <div className="min-w-0">
+                <div className="text-2xs font-extrabold uppercase tracking-widest text-[color:var(--t-700)]">
+                  {tx('Staffing Telemetry')}
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-extrabold text-slate-900">{tx('30-Day Shift Fill Rate & Locum Telemetry')}</h3>
-                    <span className="text-2xs font-mono font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 px-2 py-0.5">{tx('Live SQLite · 30-Day')}</span>
-                  </div>
-                  <p className="text-xs text-slate-600 font-medium mt-0.5">{tx('Live tracking of posted clinical shifts and locum applications from SQLite.')}</p>
+                <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                  <h3 className="font-display text-base font-bold text-slate-900 flex items-center gap-2">
+                    <TrendingUp className="h-4.5 w-4.5 text-[color:var(--t-600)] shrink-0" aria-hidden="true" />
+                    <span>{tx('30-Day Shift Fill Rate & Locum Telemetry')}</span>
+                  </h3>
+                  <span className="text-2xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">{tx('Live SQLite · 30-Day')}</span>
                 </div>
+                <p className="text-xs text-slate-600 font-medium mt-0.5">{tx('Live tracking of posted clinical shifts and locum applications from SQLite.')}</p>
               </div>
               <div className="flex items-center gap-3">
                 <div className="text-right">
@@ -344,7 +345,7 @@ export default function AdminOps({
                         <td className="pr-3">{p.description}</td>
                         <td className="pr-3 tabular-nums">{formatMoney(p.amount_sen, { fromMinor: true })}</td>
                         <td className="pr-3 font-bold">{p.status}{p.provider === 'sandbox' ? ' (test)' : ''}</td>
-                        <td>{p.status === 'paid' && <button onClick={() => refund(p.id)} className="font-bold text-rose-700 cursor-pointer">{tx('Refund')}</button>}</td>
+                        <td>{p.status === 'paid' && <button onClick={() => refund(p.id)} className="font-bold text-red-700 cursor-pointer">{tx('Refund')}</button>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -506,7 +507,7 @@ export default function AdminOps({
                     {summary[p.id].verification ? (
                       <p className="[overflow-wrap:anywhere]">{tx('Verified by the board · licence')} <b>{summary[p.id].verification.licenceNumber}</b> {tx('· pharmacist')} <b>{summary[p.id].verification.pharmacistName}</b> ({summary[p.id].verification.pharmacistRegNo}) · {new Date(summary[p.id].verification.verifiedAt).toLocaleDateString()}
                         {summary[p.id].verification.licenceExpiry ? <> {tx('· licence expires')} <b>{summary[p.id].verification.licenceExpiry}</b>{tx(', pharmacist certificate')} <b>{summary[p.id].verification.pharmacistApcExpiry ?? 'not recorded'}</b></> : <> · <b className="text-amber-700">{tx('no expiry dates on file')}</b></>}
-                        {summary[p.id].verification.problem && <b className="text-rose-700"> · {summary[p.id].verification.problem} The pharmacy is suspended and hidden from patients.</b>}
+                        {summary[p.id].verification.problem && <b className="text-red-700"> · {summary[p.id].verification.problem} The pharmacy is suspended and hidden from patients.</b>}
                         {' '}<button onClick={() => { setVerifyFor(p.id); setVerifyDraft({ ...blankVerify, licenceNumber: summary[p.id].verification.licenceNumber ?? '', pharmacistName: summary[p.id].verification.pharmacistName ?? '', pharmacistRegNo: summary[p.id].verification.pharmacistRegNo ?? '' }); }} className="font-bold underline cursor-pointer">{tx('Renew / update')}</button></p>
                     ) : null}
                     {verifyFor === p.id ? (

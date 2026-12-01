@@ -159,7 +159,7 @@ export default function PaymentDialog({ kind, refId, description, onPaid, onCanc
         )}
         {state === 'error' && (
           <div className="space-y-3">
-            <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 p-3">{error}</p>
+            <p className="text-xs font-bold text-red-900 bg-red-50 border border-red-300 p-3">{error}</p>
             <button onClick={onCancel} className="text-xs font-bold text-slate-700 border border-slate-200 px-4 py-2 cursor-pointer">
               {tx('Close')}
             </button>
@@ -342,7 +342,7 @@ export default function PaymentDialog({ kind, refId, description, onPaid, onCanc
               </div>
             )}
 
-            {error && <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 p-2.5">{error}</p>}
+            {error && <p className="text-xs font-bold text-red-900 bg-red-50 border border-red-300 p-2.5">{error}</p>}
 
             {state === 'sandbox' ? (
               <button

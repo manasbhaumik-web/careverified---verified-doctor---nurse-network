@@ -415,7 +415,7 @@ export const FacilityModals: React.FC<FacilityModalsProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-900">
+                <div className="p-3 bg-red-50 border border-red-300 text-red-900">
                   {tx('Declining this application will notify the applicant that the vacancy is proceeding with other candidates. No charges or escrow holds will occur.')}
                 </div>
               )}
@@ -449,7 +449,7 @@ export const FacilityModals: React.FC<FacilityModalsProps> = ({
                 className={`px-4 py-2 text-xs font-black uppercase tracking-wider text-white border cursor-pointer ${
                   decisionModal.action === 'accepted'
                     ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-700'
-                    : 'bg-rose-600 hover:bg-rose-700 border-rose-700'
+                    : 'bg-red-600 hover:bg-red-700 border-red-700'
                 }`}
               >
                 {actionSubmitting ? 'Processing…' : decisionModal.action === 'accepted' ? tx('Confirm Acceptance') : tx('Confirm Decline')}
@@ -1131,7 +1131,7 @@ export const FacilityModals: React.FC<FacilityModalsProps> = ({
                       <button
                         type="button"
                         onClick={() => setPkgInclusions(pkgInclusions.filter((_, idx) => idx !== i))}
-                        className="text-slate-400 hover:text-rose-600 font-bold ml-1 cursor-pointer"
+                        className="text-slate-400 hover:text-red-700 font-bold ml-1 cursor-pointer"
                       >
                         &times;
                       </button>

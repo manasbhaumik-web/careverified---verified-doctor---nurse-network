@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MediCred — Board Admin Console (PWA Layout Preview)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --t-50: #ECFEFF;
+      --t-100: #CFFAFE;
+      --t-200: #A5F3FC;
+      --t-300: #67E8F9;
+      --t-500: #06B6D4;
+      --t-600: #0891B2;
+      --t-700: #0E7490;
+      --t-800: #155E75;
+      --t-900: #164E63;
+      --ws-canvas: color-mix(in srgb, var(--t-100) 12%, #E4EBF2);
+      --ink: #0F172A;
+      --ink-2: #334155;
+      --muted: #64748B;
+      --border: var(--t-200);
+      --danger-bg: #FEF2F2;
+      --danger-border: #FCA5A5;
+      --danger-ink: #991B1B;
+      --danger-solid: #DC2626;
+      --ok-bg: #ECFDF5;
+      --ok-border: #A7F3D0;
+      --ok-ink: #065F46;
+      --ok-solid: #059669;
+      --warn-bg: #FFFBEB;
+      --warn-border: #FCD34D;
+      --warn-ink: #92400E;
+    }
+    :root[data-theme="jade"] {
+      --t-50: #F2FCF9; --t-100: #D9F7EF; --t-200: #B3EEDD; --t-300: #7FE0C8;
+      --t-500: #26B394; --t-600: #0A7A63; --t-700: #0A6350; --t-800: #0B4F41; --t-900: #05332A;
+    }
+    :root[data-theme="cobalt"] {
+      --t-50: #F0F9FF; --t-100: #E0F2FE; --t-200: #BAE6FD; --t-300: #7DD3FC;
+      --t-500: #0EA5E9; --t-600: #0270A9; --t-700: #0369A1; --t-800: #075985; --t-900: #0C4A6E;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+      background: var(--ws-canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    /* Strict 0px sharp card/button/input geometry; 9999px only on pills, dots, avatars */
+    button, input, select, div, section, article, aside, table, header, nav {
+      border-radius: 0px;
+      font-family: inherit;
+    }
+    .pill, .dot, .avatar, .swatch { border-radius: 9999px !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Preview Control Strip */
+    .preview-bar {
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 8px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      border-bottom: 1px solid #1E293B;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+    }
+    .preview-bar .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .preview-badge {
+      background: var(--t-600);
+      color: #FFF;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 3px 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .mode-btn {
+      height: 30px;
+      padding: 0 12px;
+      border: 1px solid #334155;
+      background: #1E293B;
+      color: #CBD5E1;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: var(--t-600);
+      border-color: var(--t-500);
+      color: #FFFFFF;
+    }
+    .swatch {
+      width: 18px; height: 18px; border: 2px solid transparent; cursor: pointer;
+    }
+    .swatch.active { border-color: #FFFFFF; box-shadow: 0 0 0 1px #94A3B8; }
+
+    /* Shell Wrapper: Desktop full width vs Mobile PWA 390x844 frame */
+    .stage {
+      width: 100%;
+      transition: all 0.2s ease;
+    }
+    .stage.mobile-mode {
+      padding: 20px 16px 36px;
+      display: flex;
+      justify-content: center;
+    }
+    .app-shell {
+      width: 100%;
+      background: var(--ws-canvas);
+      min-height: calc(100vh - 47px);
+      display: flex;
+      flex-direction: column;
+    }
+    .stage.mobile-mode .app-shell {
+      width: 390px;
+      height: 820px;
+      min-height: 820px;
+      border: 2px solid #0F172A;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+      position: relative;
+      overflow: hidden;
+    }
+    .stage.mobile-mode .mobile-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 72px;
+    }
+
+    /* 1. Top Console Header (56px) — Global Utilities live here, zero overflow */
+    .top-header {
+      height: 56px;
+      background: var(--t-600);
+      color: #FFFFFF;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--t-700);
+      flex-shrink: 0;
+    }
+    .stage.mobile-mode .top-header { padding: 0 14px; }
+    .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .logo-mark {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 16px; letter-spacing: -0.02em; color: #FFF;
+    }
+    .logo-box {
+      width: 26px; height: 26px; background: #FFF; color: var(--t-700);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;
+    }
+    .portal-tag {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      padding-left: 12px; border-left: 1px solid rgba(255,255,255,0.3); color: #E0F7FA;
+      white-space: nowrap;
+    }
+    .header-utils { display: flex; align-items: center; gap: 8px; }
+    .hdr-btn {
+      height: 36px; padding: 0 11px;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22);
+      color: #FFFFFF; font-size: 12px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .hdr-btn:hover { background: rgba(255,255,255,0.22); }
+    .hdr-btn.role-chip { background: var(--t-800); border-color: rgba(255,255,255,0.28); }
+    .notif-btn {
+      width: 36px; height: 36px; padding: 0; justify-content: center; position: relative;
+    }
+    .notif-count {
+      position: absolute; top: -4px; right: -4px; background: var(--danger-solid); color: #FFF;
+      font-size: 10px; font-weight: 700; padding: 1px 5px;
+    }
+    .avatar {
+      width: 32px; height: 32px; background: #FFF; color: var(--t-800);
+      font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+      border: 2px solid rgba(255,255,255,0.6);
+    }
+    .stage.mobile-mode .desktop-only { display: none !important; }
+    .stage:not(.mobile-mode) .mobile-only { display: none !important; }
+
+    /* 2. Primary Governance Bar (44px, Desktop Only — ONLY 4 Groups, fits ~740px!) */
+    .gov-nav {
+      height: 44px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--t-600);
+      padding: 0 24px;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .gov-tabs { display: flex; align-items: stretch; gap: 4px; }
+    .gov-tab {
+      background: transparent; border: none; border-bottom: 2px solid transparent;
+      padding: 0 14px; font-size: 13px; font-weight: 600; color: var(--ink-2);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    .gov-tab:hover { background: var(--t-50); color: var(--t-800); }
+    .gov-tab.active {
+      color: var(--t-700); border-bottom-color: var(--t-600); background: var(--t-50); font-weight: 700;
+    }
+    .tab-badge {
+      background: var(--danger-bg); color: var(--danger-ink); border: 1px solid var(--danger-border);
+      font-size: 11px; font-weight: 700; padding: 1px 6px;
+    }
+    .gov-meta {
+      display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); white-space: nowrap;
+    }
+
+    /* Main Workspace Canvas */
+    .content-wrap {
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .stage.mobile-mode .content-wrap { padding: 12px 12px 20px; gap: 10px; }
+
+    /* 3. Unified Light 4-Cell Telemetry Strip (72px — replaces 210px dark navy box!) */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .stage.mobile-mode .telemetry-strip { grid-template-columns: repeat(2, 1fr); }
+    .kpi-cell {
+      padding: 12px 16px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .kpi-cell:last-child { border-right: none; }
+    .kpi-cell:hover { background: var(--t-50); }
+    .stage.mobile-mode .kpi-cell { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .stage.mobile-mode .kpi-cell:nth-child(2n) { border-right: none; }
+    .stage.mobile-mode .kpi-cell:nth-child(n+3) { border-bottom: none; }
+    .kpi-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+    }
+    .kpi-val-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .kpi-val { font-size: 20px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+    .kpi-sub { font-size: 11px; color: var(--muted); }
+    .kpi-cell.danger .kpi-val { color: var(--danger-ink); }
+    .kpi-cell.danger { background: #FFFBFB; }
+
+    /* Compact Section Title Row */
+    .section-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--t-600);
+    }
+    .section-title { font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+    .stage.mobile-mode .section-title { font-size: 16px; }
+    .section-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .sub-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sub-pill {
+      height: 34px; padding: 0 12px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: #FFFFFF; color: var(--ink-2); cursor: pointer;
+    }
+    .sub-pill.active { background: var(--t-600); border-color: var(--t-700); color: #FFFFFF; }
+    .stage.mobile-mode .sub-pill { height: 44px; flex: 1; }
+
+    /* 4. Master-Detail Split Workbench (40% Queue / 60% Live Inspector) */
+    .workbench {
+      display: grid;
+      grid-template-columns: 40% 60%;
+      gap: 16px;
+      align-items: start;
+    }
+    .stage.mobile-mode .workbench { grid-template-columns: 1fr; gap: 12px; }
+
+    .ws-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .ws-card-top { border-top: 2px solid var(--t-600); }
+    .ws-head {
+      padding: 12px 16px;
+      background: color-mix(in srgb, var(--t-50) 55%, #F8FAFC);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ws-head h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink); }
+
+    /* Unified 40px Single-Box Toolbar */
+    .queue-tools {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .field {
+      height: 40px; padding: 0 12px; border: 1px solid #CBD5E1; background: #FFFFFF;
+      color: var(--ink); font-size: 13px; outline: none;
+    }
+    .field:focus { border-color: var(--t-600); box-shadow: 0 0 0 1px var(--t-600); }
+    .stage.mobile-mode .field { height: 44px; }
+    .search-in { flex: 1; min-width: 160px; }
+
+    /* Queue Rows */
+    .queue-list { max-height: 520px; overflow-y: auto; }
+    .queue-row {
+      width: 100%;
+      text-align: left;
+      background: #FFFFFF;
+      border: none;
+      border-bottom: 1px solid #E2E8F0;
+      padding: 13px 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: background 0.12s;
+    }
+    .queue-row:hover { background: var(--t-50); }
+    .queue-row.selected {
+      background: color-mix(in srgb, var(--t-50) 75%, #FFFFFF);
+      box-shadow: inset 0 0 0 1px var(--t-600);
+    }
+    .row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row-name { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .row-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Semantic Badges (True Red for Danger!) */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border: 1px solid; white-space: nowrap;
+    }
+    .badge-danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-ink); }
+    .badge-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+    .badge-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-ink); }
+    .badge-brand { background: var(--t-50); border-color: var(--t-200); color: var(--t-800); }
+
+    /* Right Live Credential Inspector */
+    .inspector-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+    .stage.mobile-mode .inspector-body { padding: 14px; gap: 12px; }
+    .insp-header {
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .insp-title { font-size: 18px; font-weight: 700; color: var(--ink); }
+    .insp-sub { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+    .info-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+    }
+    .stage.mobile-mode .info-grid { grid-template-columns: 1fr; }
+    .info-box {
+      padding: 10px 12px; background: #F8FAFC; border: 1px solid #E2E8F0;
+    }
+    .info-k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .info-v { font-size: 13px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+
+    .doc-list { display: flex; flex-direction: column; gap: 8px; }
+    .doc-item {
+      padding: 10px 12px; border: 1px solid var(--border); background: #FFFFFF;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px;
+    }
+    .doc-item strong { color: var(--ink); }
+
+    .decision-bar {
+      padding-top: 14px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .btn {
+      height: 40px; padding: 0 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid;
+      white-space: nowrap;
+    }
+    .stage.mobile-mode .btn { height: 44px; min-height: 44px; }
+    .btn-primary { background: var(--t-600); border-color: var(--t-700); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--t-700); }
+    .btn-ok { background: var(--ok-solid); border-color: #047857; color: #FFFFFF; }
+    .btn-ok:hover { background: #047857; }
+    .btn-danger { background: #FFFFFF; border-color: var(--danger-border); color: var(--danger-ink); }
+    .btn-danger:hover { background: var(--danger-bg); }
+    .btn-secondary { background: #FFFFFF; border-color: var(--border); color: var(--ink); }
+    .btn-secondary:hover { background: var(--t-50); }
+
+    /* Operations Roster Heatmap (True Crimson Red for 0 Uncovered!) */
+    .roster-grid {
+      display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px;
+    }
+    .stage.mobile-mode .roster-grid { grid-template-columns: repeat(6, 1fr); }
+    .slot {
+      padding: 8px 4px; text-align: center; font-size: 11px; font-weight: 700; border: 1px solid;
+    }
+    .slot.zero { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-ink); }
+    .slot.one { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-ink); }
+    .slot.good { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-ink); }
+
+    /* Mobile PWA Bottom Bar (Fixed inside mobile frame) */
+    .pwa-bottom-nav {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 60px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 30;
+    }
+    .pwa-nav-btn {
+      background: transparent; border: none; color: var(--muted);
+      font-size: 11px; font-weight: 600; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      min-height: 44px;
+    }
+    .pwa-nav-btn.active { color: var(--t-700); background: var(--t-50); font-weight: 700; border-top: 2px solid var(--t-600); }
+
+    /* Audit Trail Slide-Over Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 80;
+      display: none; justify-content: flex-end;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: min(680px, 100%); background: #FFFFFF; height: 100%;
+      border-left: 2px solid var(--t-600); display: flex; flex-direction: column;
+    }
+    .drawer-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .drawer-table th, .drawer-table td { padding: 10px 12px; border-bottom: 1px solid #E2E8F0; text-align: left; }
+    .drawer-table th { background: #F8FAFC; font-size: 11px; text-transform: uppercase; color: var(--muted); }
+    .nowrap { white-space: nowrap; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 90;
+      background: #0F172A; color: #FFFFFF; padding: 12px 16px; font-size: 13px; font-weight: 600;
+      border-top: 2px solid var(--t-500); box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <!-- Preview Control Bar -->
+  <div class="preview-bar">
+    <div class="group">
+      <span class="preview-badge">Redesigned Admin Console</span>
+      <strong>PWA Layout Preview</strong>
+      <span style="color:#94A3B8;">· Queue starts at y ~ 200px (vs 620px) · Zero Nav Clipping · True Crimson Alerts</span>
+    </div>
+    <div class="group">
+      <button type="button" class="mode-btn active" id="btn-desktop" onclick="setViewport('desktop')">Desktop (1440px)</button>
+      <button type="button" class="mode-btn" id="btn-mobile" onclick="setViewport('mobile')">Mobile PWA (390×844)</button>
+      <span style="color:#64748B; margin-left:6px;">Theme:</span>
+      <button type="button" class="swatch active" style="background:#0891B2;" title="Cyan" onclick="setTheme('', this)"></button>
+      <button type="button" class="swatch" style="background:#0A7A63;" title="Jade" onclick="setTheme('jade', this)"></button>
+      <button type="button" class="swatch" style="background:#0270A9;" title="Cobalt" onclick="setTheme('cobalt', this)"></button>
+    </div>
+  </div>
+
+  <!-- Stage -->
+  <div class="stage" id="stage">
+    <div class="app-shell">
+      <!-- 1. Global Top Console Header (56px — Utilities live here, freeing the Gov Nav Bar!) -->
+      <header class="top-header">
+        <div class="brand-left">
+          <span class="logo-mark">
+            <span class="logo-box">M</span>
+            MediCred
+          </span>
+          <span class="portal-tag desktop-only">Board Console</span>
+        </div>
+        <div class="header-utils">
+          <button type="button" class="hdr-btn role-chip desktop-only" onclick="showToast('Persona Switcher: Super-Admin (Act 50 & Act 586)')">
+            Role: Super-Admin ▾
+          </button>
+          <button type="button" class="hdr-btn desktop-only" onclick="toggleAudit(true)">
+            Audit Trail
+          </button>
+          <button type="button" class="hdr-btn desktop-only" onclick="showToast('Hospital HR Webhooks: 3 active endpoints (Pantai KL, KPJ, Gleneagles)')">
+            Webhooks (3)
+          </button>
+          <button type="button" class="hdr-btn notif-btn" aria-label="Notifications" onclick="showToast('8 statutory notifications awaiting acknowledgement')">
+            🔔<span class="notif-count pill">8</span>
+          </button>
+          <span class="avatar" title="Board Administrator">BA</span>
+        </div>
+      </header>
+
+      <!-- 2. Primary Governance Bar (44px, Desktop ONLY — ONLY 4 Groups, ~720px wide, zero overflow!) -->
+      <nav class="gov-nav desktop-only" aria-label="Governance sections">
+        <div class="gov-tabs">
+          <button type="button" class="gov-tab active" data-section="registry" onclick="setSection('registry')">
+            Licensing &amp; Registry <span class="tab-badge pill tabular" id="nav-pending-badge">5</span>
+          </button>
+          <button type="button" class="gov-tab" data-section="operations" onclick="setSection('operations')">
+            Operations &amp; Quality
+          </button>
+          <button type="button" class="gov-tab" data-section="facilities" onclick="setSection('facilities')">
+            Facilities &amp; Shifts <span class="badge badge-brand pill" style="padding:1px 6px;">1</span>
+          </button>
+          <button type="button" class="gov-tab" data-section="growth" onclick="setSection('growth')">
+            Global Care &amp; Content
+          </button>
+        </div>
+        <div class="gov-meta">
+          <span>National Medical Council Board · Act 50 &amp; Act 586</span>
+        </div>
+      </nav>
+
+      <!-- Scrollable Workspace Content -->
+      <div class="mobile-scroll">
+        <main class="content-wrap">
+          <!-- 3. Unified Light 4-Cell Telemetry Strip (72px — replaces 210px dark navy card) -->
+          <section class="telemetry-strip" aria-label="Board SLA Telemetry">
+            <div class="kpi-cell" onclick="setSection('registry')">
+              <span class="kpi-label">Pending Queue</span>
+              <div class="kpi-val-row">
+                <span class="kpi-val tabular" id="kpi-pending">5</span>
+                <span class="badge badge-brand pill">MMC / LJM / LFM</span>
+              </div>
+              <span class="kpi-sub">Awaiting board verification</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Verified Active</span>
+              <div class="kpi-val-row">
+                <span class="kpi-val tabular" id="kpi-verified">33</span>
+                <span class="badge badge-ok pill">APC Valid</span>
+              </div>
+              <span class="kpi-sub">Practitioners in good standing</span>
+            </div>
+            <div class="kpi-cell danger" onclick="setSection('registry')">
+              <span class="kpi-label">SLA Overdue (&gt;24h)</span>
+              <div class="kpi-val-row">
+                <span class="kpi-val tabular" id="kpi-sla">3</span>
+                <span class="badge badge-danger pill">Action Needed</span>
+              </div>
+              <span class="kpi-sub">Priority statutory escalation</span>
+            </div>
+            <div class="kpi-cell" onclick="setSection('operations')">
+              <span class="kpi-label">Roster Coverage</span>
+              <div class="kpi-val-row">
+                <span class="kpi-val tabular" style="color:var(--danger-ink);">108h</span>
+                <span class="badge badge-danger pill">Uncovered</span>
+              </div>
+              <span class="kpi-sub">Weekly on-call gaps flagged</span>
+            </div>
+          </section>
+
+          <!-- SECTION A: LICENSING & REGISTRY (Master-Detail Split Workbench) -->
+          <section id="sec-registry">
+            <div class="section-bar" style="margin-bottom:14px;">
+              <div>
+                <h1 class="section-title">Practitioner Accreditation &amp; Approval Queue</h1>
+                <p class="section-sub">Select an applicant to inspect MMC / LJM / LFM credentials inline — zero modal switching.</p>
+              </div>
+              <div class="sub-pills">
+                <button type="button" class="sub-pill active" onclick="showToast('Viewing Pending Approvals')">Pending Approvals</button>
+                <button type="button" class="sub-pill" onclick="showToast('Viewing Trust & Watchlist')">Trust &amp; Watchlist</button>
+                <button type="button" class="sub-pill" onclick="showToast('Viewing Verified Directory (49)')">Verified Directory</button>
+              </div>
+            </div>
+
+            <div class="workbench">
+              <!-- LEFT: APPROVAL QUEUE (40%) -->
+              <div class="ws-card">
+                <div class="ws-head">
+                  <h3>Approval Queue (<span id="queue-count">5</span>)</h3>
+                  <button type="button" class="badge badge-brand" style="cursor:pointer;" onclick="toggleAudit(true)">Audit Log</button>
+                </div>
+                <div class="queue-tools">
+                  <input type="text" id="q-search" class="field search-in" placeholder="Search name, MMC/LJM no…" oninput="renderQueue()" />
+                  <select id="q-council" class="field" aria-label="Council filter" onchange="renderQueue()">
+                    <option value="all">All Councils</option>
+                    <option value="MMC">MMC (Doctors)</option>
+                    <option value="LJM">LJM (Nurses)</option>
+                    <option value="LFM">LFM (Pharmacy)</option>
+                  </select>
+                </div>
+                <div class="queue-list" id="queue-list"></div>
+              </div>
+
+              <!-- RIGHT: LIVE CREDENTIAL INSPECTOR (60%) -->
+              <div class="ws-card ws-card-top" id="inspector-panel"></div>
+            </div>
+          </section>
+
+          <!-- SECTION B: OPERATIONS & QUALITY (True Red Roster Heatmap!) -->
+          <section id="sec-operations" style="display:none;">
+            <div class="section-bar" style="margin-bottom:14px;">
+              <div>
+                <h1 class="section-title">On-Call Roster &amp; Emergency SOS Coverage</h1>
+                <p class="section-sub">Legend: <strong style="color:var(--danger-ink);">Red = 0 rostered (critical)</strong> · <strong style="color:var(--warn-ink);">Amber = 1 doctor</strong> · <strong style="color:var(--ok-ink);">Green = 2+ doctors</strong>.</p>
+              </div>
+              <div class="sub-pills">
+                <button type="button" class="sub-pill active">Roster &amp; SOS</button>
+                <button type="button" class="sub-pill" onclick="showToast('Settlements & Payouts queue')">Payouts</button>
+                <button type="button" class="sub-pill" onclick="showToast('Partner Pharmacies Network')">Pharmacies</button>
+              </div>
+            </div>
+
+            <div class="ws-card ws-card-top">
+              <div class="ws-head">
+                <h3>24-Hour Telehealth On-Call Coverage (Today)</h3>
+                <span class="badge badge-danger pill">6 Uncovered Hours (True Red)</span>
+              </div>
+              <div class="inspector-body">
+                <div class="roster-grid" id="roster-grid"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION C: FACILITIES & SHIFTS -->
+          <section id="sec-facilities" style="display:none;">
+            <div class="section-bar" style="margin-bottom:14px;">
+              <div>
+                <h1 class="section-title">Act 586 Private Healthcare Facility Approvals</h1>
+                <p class="section-sub">All mobile action controls enforce ≥ 44px touch targets for rapid PWA triage.</p>
+              </div>
+            </div>
+            <div class="ws-card ws-card-top">
+              <div class="ws-head">
+                <h3>Melaka Riverside Clinic (Pending Licence Check)</h3>
+                <span class="badge badge-warn pill">Awaiting Board Review</span>
+              </div>
+              <div class="inspector-body">
+                <div class="info-grid">
+                  <div class="info-box"><div class="info-k">Act 586 Licence No.</div><div class="info-v tabular">KKM-MLK/C/2026-089</div></div>
+                  <div class="info-box"><div class="info-k">Location</div><div class="info-v">Melaka Tengah, Melaka</div></div>
+                </div>
+                <div class="decision-bar">
+                  <input type="text" class="field" style="flex:1; min-width:200px;" placeholder="Decision notes or rejection reason…" />
+                  <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-danger" onclick="showToast('Facility rejected with statutory note')">Reject</button>
+                    <button type="button" class="btn btn-ok" onclick="showToast('Melaka Riverside Clinic approved & published')">Approve Facility</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION D: GLOBAL CARE & CONTENT -->
+          <section id="sec-growth" style="display:none;">
+            <div class="section-bar" style="margin-bottom:14px;">
+              <div>
+                <h1 class="section-title">International Desk, Medical Library &amp; SEO</h1>
+                <p class="section-sub">Unified card grammar with zero nested-button hydration errors.</p>
+              </div>
+            </div>
+            <div class="ws-card ws-card-top">
+              <div class="ws-head"><h3>MHTC Cross-Border Facilitation &amp; SEO Health</h3><span class="badge badge-ok pill">All Checks Passing</span></div>
+              <div class="inspector-body">
+                <p style="font-size:13px; color:var(--ink-2);">3 active international patient referrals, 142 indexed MedlinePlus &amp; PubMed clinical summaries, and valid JSON-LD schemas.</p>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- Mobile PWA Bottom Navigation Bar (5-Slot Thumb Bar, visible in Mobile PWA mode) -->
+      <nav class="pwa-bottom-nav mobile-only" aria-label="Mobile PWA navigation">
+        <button type="button" class="pwa-nav-btn active" data-section="registry" onclick="setSection('registry')">
+          <span>🛡️</span><span>Registry</span>
+        </button>
+        <button type="button" class="pwa-nav-btn" data-section="operations" onclick="setSection('operations')">
+          <span>📈</span><span>Ops</span>
+        </button>
+        <button type="button" class="pwa-nav-btn" data-section="facilities" onclick="setSection('facilities')">
+          <span>🏥</span><span>Facilities</span>
+        </button>
+        <button type="button" class="pwa-nav-btn" data-section="growth" onclick="setSection('growth')">
+          <span>🌐</span><span>Growth</span>
+        </button>
+        <button type="button" class="pwa-nav-btn" onclick="toggleAudit(true)">
+          <span>📋</span><span>Audit</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Slide-Over Audit Trail Drawer (Clean, Unclipped Table) -->
+  <div class="drawer-backdrop" id="audit-drawer" onclick="if(event.target===this) toggleAudit(false)">
+    <div class="drawer">
+      <div class="ws-head" style="padding:14px 18px;">
+        <h3>Regulatory Action Audit Trail</h3>
+        <button type="button" class="btn btn-secondary" style="height:34px; padding:0 10px;" onclick="toggleAudit(false)">Close ×</button>
+      </div>
+      <div style="overflow:auto; flex:1;">
+        <table class="drawer-table">
+          <thead>
+            <tr>
+              <th class="nowrap">Log ID</th>
+              <th>Action</th>
+              <th>Actor</th>
+              <th class="nowrap">Timestamp</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="nowrap tabular"><strong>#351</strong></td><td>Approved APC Renewal — Dr. Arjun Menon</td><td>Board Admin</td><td class="nowrap tabular">Today, 10:14</td></tr>
+            <tr><td class="nowrap tabular"><strong>#350</strong></td><td>Verified Act 586 Licence — Pantai Bangsar</td><td>Board Admin</td><td class="nowrap tabular">Today, 09:42</td></tr>
+            <tr><td class="nowrap tabular"><strong>#349</strong></td><td>Issued Dual-Signoff Notice — Case #992</td><td>Registrar</td><td class="nowrap tabular">Yesterday</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const applicants = [
+      { id: 'a1', name: 'Dr. Amina Khalid', council: 'MMC', reg: 'MMC-74102', specialty: 'Internal Medicine', city: 'Kuala Lumpur', sla: 'overdue', slaText: 'SLA Overdue (31h)', apc: 'Valid until 31 Dec 2026', docs: ['MMC Full Registration Certificate.pdf', 'APC 2026 Renewal Slip.pdf', 'MyKad Verification Match'] },
+      { id: 'a2', name: 'Sr. Siti Nurhaliza', council: 'LJM', reg: 'LJM-48821', specialty: 'ICU & Home Nursing', city: 'Petaling Jaya', sla: 'overdue', slaText: 'SLA Overdue (28h)', apc: 'Valid until 31 Dec 2026', docs: ['LJM Annual Practising Certificate.pdf', 'Post-Basic ICU Qualification.pdf'] },
+      { id: 'a3', name: 'Dr. Jason Lim Wei', council: 'MMC', reg: 'MMC-81290', specialty: 'Paediatric Cardiology', city: 'Penang', sla: 'overdue', slaText: 'SLA Overdue (25h)', apc: 'Valid until 31 Dec 2026', docs: ['NSR Specialist Register Entry.pdf', 'MMC APC 2026.pdf'] },
+      { id: 'a4', name: 'Farmasi Harmoni Sdn Bhd', council: 'LFM', reg: 'LFM-P-2219', specialty: 'Community Pharmacy', city: 'Subang Jaya', sla: 'ok', slaText: 'On Track (6h)', apc: 'Poison Licence Type A Valid', docs: ['LFM Pharmacist Registration.pdf', 'Poison Licence Type A (2026).pdf'] },
+      { id: 'a5', name: 'Dr. Kavitha Nair', council: 'MMC', reg: 'MMC-69314', specialty: 'Family Medicine', city: 'Johor Bahru', sla: 'ok', slaText: 'On Track (3h)', apc: 'Valid until 31 Dec 2026', docs: ['MMC Full Registration.pdf', 'APC 2026.pdf'] },
+    ];
+
+    let selectedId = 'a1';
+    let verifiedCount = 33;
+
+    function setTheme(theme, el) {
+      if (theme) document.documentElement.setAttribute('data-theme', theme);
+      else document.documentElement.removeAttribute('data-theme');
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function setViewport(mode) {
+      const stage = document.getElementById('stage');
+      stage.classList.toggle('mobile-mode', mode === 'mobile');
+      document.getElementById('btn-desktop').classList.toggle('active', mode === 'desktop');
+      document.getElementById('btn-mobile').classList.toggle('active', mode === 'mobile');
+    }
+
+    function setSection(sec) {
+      ['registry', 'operations', 'facilities', 'growth'].forEach(id => {
+        document.getElementById('sec-' + id).style.display = id === sec ? 'block' : 'none';
+      });
+      document.querySelectorAll('.gov-tab, .pwa-nav-btn[data-section]').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-section') === sec);
+      });
+    }
+
+    function toggleAudit(open) {
+      document.getElementById('audit-drawer').classList.toggle('open', open);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function updateCounters() {
+      const pending = applicants.length;
+      const overdue = applicants.filter(a => a.sla === 'overdue').length;
+      document.getElementById('kpi-pending').textContent = pending;
+      document.getElementById('kpi-verified').textContent = verifiedCount;
+      document.getElementById('kpi-sla').textContent = overdue;
+      document.getElementById('nav-pending-badge').textContent = pending;
+      document.getElementById('queue-count').textContent = pending;
+    }
+
+    function decide(action) {
+      const idx = applicants.findIndex(a => a.id === selectedId);
+      if (idx === -1) return;
+      const item = applicants[idx];
+      applicants.splice(idx, 1);
+      if (action === 'approve') {
+        verifiedCount += 1;
+        showToast(`Approved & verified ${item.name} (${item.reg})`);
+      } else {
+        showToast(`Rejected ${item.name} — statutory notice logged`);
+      }
+      selectedId = applicants[0]?.id || null;
+      updateCounters();
+      renderQueue();
+    }
+
+    function renderQueue() {
+      const q = (document.getElementById('q-search').value || '').toLowerCase();
+      const c = document.getElementById('q-council').value;
+      const filtered = applicants.filter(a => {
+        if (c !== 'all' && a.council !== c) return false;
+        if (q && !(a.name.toLowerCase().includes(q) || a.reg.toLowerCase().includes(q) || a.specialty.toLowerCase().includes(q))) return false;
+        return true;
+      });
+      const list = document.getElementById('queue-list');
+      if (filtered.length === 0) {
+        list.innerHTML = '<div style="padding:28px; text-align:center; font-size:13px; color:#64748B;">No pending applicants match your filter.</div>';
+      } else {
+        if (!filtered.some(a => a.id === selectedId)) selectedId = filtered[0].id;
+        list.innerHTML = filtered.map(a => `
+          <button type="button" class="queue-row ${a.id === selectedId ? 'selected' : ''}" onclick="selectedId='${a.id}'; renderQueue();">
+            <div class="row-top">
+              <span class="row-name">${a.name}</span>
+              <span class="badge ${a.sla === 'overdue' ? 'badge-danger' : 'badge-ok'} pill">${a.slaText}</span>
+            </div>
+            <div class="row-meta">
+              <span class="badge badge-brand">${a.council} · ${a.reg}</span>
+              <span>${a.specialty}</span>
+              <span>· ${a.city}</span>
+            </div>
+          </button>
+        `).join('');
+      }
+      renderInspector();
+    }
+
+    function renderInspector() {
+      const panel = document.getElementById('inspector-panel');
+      const a = applicants.find(x => x.id === selectedId);
+      if (!a) {
+        panel.innerHTML = '<div class="inspector-body" style="text-align:center; padding:48px 20px;"><strong style="font-size:15px;">All pending registrations reviewed!</strong><p style="font-size:13px; color:#64748B; margin-top:4px;">Queue is clear and compliant with 24-hour statutory SLA.</p></div>';
+        return;
+      }
+      panel.innerHTML = `
+        <div class="ws-head">
+          <h3>Live Credential Inspector</h3>
+          <span class="badge ${a.sla === 'overdue' ? 'badge-danger' : 'badge-ok'} pill">${a.slaText}</span>
+        </div>
+        <div class="inspector-body">
+          <div class="insp-header">
+            <div>
+              <div class="insp-title">${a.name}</div>
+              <div class="insp-sub">${a.specialty} · ${a.city}</div>
+            </div>
+            <span class="badge badge-brand tabular">${a.council} · ${a.reg}</span>
+          </div>
+          <div class="info-grid">
+            <div class="info-box"><div class="info-k">Statutory Registry</div><div class="info-v">${a.council} Verified Match</div></div>
+            <div class="info-box"><div class="info-k">APC / Licence Status</div><div class="info-v" style="color:var(--ok-ink);">${a.apc}</div></div>
+          </div>
+          <div>
+            <div class="info-k" style="margin-bottom:8px;">Submitted Statutory Documents (${a.docs.length})</div>
+            <div class="doc-list">
+              ${a.docs.map(d => `<div class="doc-item"><strong>${d}</strong><span class="badge badge-ok pill">Verified PDF</span></div>`).join('')}
+            </div>
+          </div>
+          <div class="decision-bar">
+            <span style="font-size:12px; color:var(--muted);">Logged immutably to Statutory Audit Trail</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-danger" onclick="decide('reject')">× Reject</button>
+              <button type="button" class="btn btn-ok" onclick="decide('approve')">✓ Approve &amp; Issue</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRoster() {
+      const counts = [0,0,0,0,1,1,2,3,3,2,2,2,2,2,3,3,2,2,1,1,1,0,0,1];
+      document.getElementById('roster-grid').innerHTML = counts.map((n, h) => {
+        const cls = n === 0 ? 'zero' : n === 1 ? 'one' : 'good';
+        return `<div class="slot ${cls} tabular">${String(h).padStart(2,'0')}:00<br/>${n} dr</div>`;
+      }).join('');
+    }
+
+    updateCounters();
+    renderQueue();
+    renderRoster();
+  </script>
+</body>
+</html>

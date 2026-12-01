@@ -119,7 +119,7 @@ function Support({ say }: { say: (t: string) => void }) {
     <div className="space-y-4">
       {data && <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[['Open tickets', data.stats.open], ['Overdue', data.stats.overdue], ['Median first reply', data.stats.medianFirstResponseMinutes == null ? '—' : `${data.stats.medianFirstResponseMinutes} min`], ['Replied within target', data.stats.targetMetPct == null ? '—' : `${data.stats.targetMetPct}%`]].map(([l, v]) => (
-          <div key={l as string} className={`bg-white border p-3 ${l === 'Overdue' && (v as number) > 0 ? 'border-rose-300' : 'border-slate-200'}`}><p className={lab}>{l}</p><p className="text-xl font-black tabular-nums">{v}</p></div>
+          <div key={l as string} className={`bg-white border p-3 ${l === 'Overdue' && (v as number) > 0 ? 'border-red-300' : 'border-slate-200'}`}><p className={lab}>{l}</p><p className="text-xl font-black tabular-nums">{v}</p></div>
         ))}</div>}
       <div className="flex gap-2 text-xs font-bold">{(['active', 'resolved'] as const).map(v => <button key={v} onClick={() => setView(v)} className={`px-3 py-1.5 cursor-pointer ${view === v ? 'bg-[color:var(--t-600)] text-white' : 'bg-slate-100'}`}>{v}</button>)}</div>
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-4">
@@ -127,7 +127,7 @@ function Support({ say }: { say: (t: string) => void }) {
           {(data?.tickets ?? []).length === 0 && <li className="p-4 text-xs text-slate-500">{tx('No tickets.')}</li>}
           {(data?.tickets ?? []).map((t: any) => (
             <li key={t.id}><button onClick={() => openT(t.id)} className="w-full text-left p-3 cursor-pointer hover:bg-slate-50">
-              <p className="font-bold truncate">{t.subject} {t.overdue && <span className="text-2xs bg-rose-100 text-rose-800 px-1.5 py-0.5 ml-1">{tx('OVERDUE')}</span>}</p>
+              <p className="font-bold truncate">{t.subject} {t.overdue && <span className="text-2xs bg-red-100 text-red-800 px-1.5 py-0.5 ml-1">{tx('OVERDUE')}</span>}</p>
               <p className="text-xs text-slate-500">{t.requester} · {t.category} · {t.priority} · {t.firstResponseAt ? 'replied' : `reply due ${when(t.firstResponseDue)}`}</p></button></li>
           ))}
         </ul>
@@ -255,7 +255,7 @@ function Reviews({ say, initialMode }: { say: (t: string) => void; initialMode?:
               {r.reportedAt && <p className="text-xs bg-amber-50 border border-amber-200 rounded-none p-2">Reported: {r.reportReason}</p>}
               {r.moderatedAt && <p className="text-xs text-slate-500">Decided: {r.moderationReason}</p>}
               <div className="flex gap-4 pt-1">
-                {r.status !== 'hidden' && <button className={`${btn} text-rose-700`} onClick={() => decide(r.id, 'hide')}>{tx('Remove')}</button>}
+                {r.status !== 'hidden' && <button className={`${btn} text-red-700`} onClick={() => decide(r.id, 'hide')}>{tx('Remove')}</button>}
                 {r.reportedAt && !r.moderatedAt && <button className={btn} onClick={() => decide(r.id, 'keep')}>{tx('Keep')}</button>}
                 {r.status === 'hidden' && <button className={`${btn} text-emerald-700`} onClick={() => decide(r.id, 'restore')}>{tx('Restore')}</button>}
               </div>
@@ -288,7 +288,7 @@ function Incidents({ say }: { say: (t: string) => void }) {
       },
     });
   };
-  const tone: Record<string, string> = { critical: 'bg-rose-200 text-rose-900', high: 'bg-rose-100 text-rose-800', medium: 'bg-amber-100 text-amber-800', low: 'bg-slate-100 text-slate-700' };
+  const tone: Record<string, string> = { critical: 'bg-red-200 text-red-900', high: 'bg-red-100 text-red-800', medium: 'bg-amber-100 text-amber-800', low: 'bg-slate-100 text-slate-700' };
   return (
     <div className="space-y-3">
       <AdminActionModal config={modal} onClose={() => setModal(null)} />
@@ -406,14 +406,14 @@ function Credentials({ say }: { say: (t: string) => void }) {
         <h3 className="text-sm font-extrabold">CPD entries to verify ({data.pendingCpd.length})</h3>
         {data.pendingCpd.map((e: any) => (
           <div key={e.id} className="flex flex-wrap justify-between gap-2 text-xs border-t border-slate-100 pt-2"><span><b>{e.professionalName}</b> · {e.title} · {e.points} pts · {e.activity_date} · {evidence(e.document_id)}</span>
-            <span className="flex gap-3"><button className={`${btn} text-emerald-700`} onClick={() => decide('cpd', e.id, 'approved')}>{tx('Approve')}</button><button className={`${btn} text-rose-700`} onClick={() => decide('cpd', e.id, 'rejected')}>{tx('Reject')}</button></span></div>
+            <span className="flex gap-3"><button className={`${btn} text-emerald-700`} onClick={() => decide('cpd', e.id, 'approved')}>{tx('Approve')}</button><button className={`${btn} text-red-700`} onClick={() => decide('cpd', e.id, 'rejected')}>{tx('Reject')}</button></span></div>
         ))}
       </section>
       <section className="bg-white border border-slate-200 p-4 space-y-2">
         <h3 className="text-sm font-extrabold">Specialty certificates to verify ({data.pendingCerts.length})</h3>
         {data.pendingCerts.map((c: any) => (
           <div key={c.id} className="flex flex-wrap justify-between gap-2 text-xs border-t border-slate-100 pt-2"><span><b>{c.professionalName}</b> · {c.name} · {c.issuer} · {c.expiry_date ? `expires ${c.expiry_date}` : 'no expiry'} · {evidence(c.document_id)}</span>
-            <span className="flex gap-3"><button className={`${btn} text-emerald-700`} onClick={() => decide('specialty-certs', c.id, 'approved')}>{tx('Approve')}</button><button className={`${btn} text-rose-700`} onClick={() => decide('specialty-certs', c.id, 'rejected')}>{tx('Reject')}</button></span></div>
+            <span className="flex gap-3"><button className={`${btn} text-emerald-700`} onClick={() => decide('specialty-certs', c.id, 'approved')}>{tx('Approve')}</button><button className={`${btn} text-red-700`} onClick={() => decide('specialty-certs', c.id, 'rejected')}>{tx('Reject')}</button></span></div>
         ))}
       </section>
       <section className="bg-white border border-slate-200 p-4">

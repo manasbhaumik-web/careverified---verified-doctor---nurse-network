@@ -152,7 +152,7 @@ export default function AdminLiterature({
       {/* Global alert feedback banner */}
       {msg && (
         <p role="status" className={`text-xs font-bold p-3 border rounded-none flex items-center justify-between ${
-          msg.ok ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200'
+          msg.ok ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-red-700 bg-red-50 border-red-200'
         }`}>
           <span>{msg.text}</span>
           <button onClick={() => setMsg(null)} className="text-xs uppercase font-mono font-bold text-slate-500 hover:text-slate-800 cursor-pointer ml-4">{tx('Dismiss')}</button>
@@ -164,7 +164,7 @@ export default function AdminLiterature({
         <div className="space-y-5">
           <div className="bg-white border border-[color:var(--t-200)] p-4 rounded-none flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-wide">{tx('PubMed Clinical Studies Queue')}</h3>
+              <h3 className="font-display text-base font-bold text-slate-900">{tx('PubMed Clinical Studies Queue')}</h3>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">{tx('Approve, reject, or edit clinical summaries and takeaways before public display.')}</p>
             </div>
             <div role="tablist" className="flex flex-wrap items-center gap-1.5">
@@ -263,7 +263,7 @@ export default function AdminLiterature({
                       </div>
                     </div>
                   )}
-                  {(p.status === 'rejected' || p.status === 'withdrawn') && p.adminNote && <p className="text-xs text-rose-700 pt-2 border-t border-slate-100">Note: {p.adminNote}</p>}
+                  {(p.status === 'rejected' || p.status === 'withdrawn') && p.adminNote && <p className="text-xs text-red-700 pt-2 border-t border-slate-100">Note: {p.adminNote}</p>}
                 </article>
               ))}
             </div>
@@ -276,7 +276,7 @@ export default function AdminLiterature({
         <div className="space-y-6">
           <section className="bg-white border border-[color:var(--t-200)] p-5 space-y-4 rounded-none">
             <div>
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-wide">{tx('MedlinePlus Condition Fact Sheets Ingestion')}</h3>
+              <h3 className="font-display text-base font-bold text-slate-900">{tx('MedlinePlus Condition Fact Sheets Ingestion')}</h3>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">{tx("Plain-language clinical condition overviews from the U.S. National Library of Medicine. They appear on the condition's guide page in MediCred once verified and approved.")}</p>
             </div>
             <form onSubmit={fetchSheet} className="flex flex-col sm:flex-row gap-3 max-w-xl">
@@ -353,7 +353,7 @@ export default function AdminLiterature({
           <section className="bg-white border border-[color:var(--t-200)] p-5 space-y-4 rounded-none">
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-wide">{tx('Automated Topic Ingestion Watchlist')}</h3>
+                <h3 className="font-display text-base font-bold text-slate-900">{tx('Automated Topic Ingestion Watchlist')}</h3>
                 <p className="text-xs text-slate-500 font-semibold mt-0.5">PubMed is polled weekly for these clinical conditions; incoming literature is routed to the Research Papers Queue for moderation.</p>
               </div>
               <button onClick={runTopics} disabled={busy || topics.length === 0} className="border border-slate-200 hover:bg-slate-50 text-xs font-bold uppercase tracking-wider px-4 py-2 cursor-pointer inline-flex items-center gap-2 disabled:opacity-50">
@@ -367,7 +367,7 @@ export default function AdminLiterature({
                 <li key={t.condition} className="inline-flex items-center gap-2 border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold rounded-none">
                   <b className="text-slate-800">{t.condition}</b>
                   <span className="text-slate-500 text-xs font-mono">{t.lastRunAt ? `last synced ${when(t.lastRunAt)}, +${t.lastAdded ?? 0}` : 'pending initial sync'}</span>
-                  <button onClick={() => removeTopic(t.condition)} aria-label={`Stop tracking ${t.condition}`} className="text-slate-400 hover:text-rose-700 cursor-pointer font-bold text-xs">×</button>
+                  <button onClick={() => removeTopic(t.condition)} aria-label={`Stop tracking ${t.condition}`} className="text-slate-400 hover:text-red-700 cursor-pointer font-bold text-xs">×</button>
                 </li>
               ))}
             </ul>

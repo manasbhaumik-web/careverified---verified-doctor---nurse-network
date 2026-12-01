@@ -31,7 +31,7 @@ export function TestimonialForm() {
         <div className="space-y-1">
           <p>Your testimonial is <b>{state.mine.status}</b>{state.mine.status === 'approved' ? ' and shown on our home page' : state.mine.status === 'pending' ? ': our team will review it' : ''}.</p>
           <p className="text-slate-600">“{state.mine.text}”</p>
-          <button className="font-bold text-rose-700 underline cursor-pointer" onClick={async () => { if (confirm('Remove your testimonial?')) { const d = await jsend('DELETE', '/api/testimonials/mine'); setMsg(d.message); load(); } }}>Remove it</button>
+          <button className="font-bold text-red-700 underline cursor-pointer" onClick={async () => { if (confirm('Remove your testimonial?')) { const d = await jsend('DELETE', '/api/testimonials/mine'); setMsg(d.message); load(); } }}>Remove it</button>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-2">

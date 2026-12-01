@@ -528,14 +528,14 @@ export default function FacilityWorkspace({ activeGroup, initialTab, currentUser
             className={`p-4 border text-xs font-bold flex items-center justify-between shadow-xs animate-fade-in ${
               notificationMsg.type === 'success'
                 ? 'bg-emerald-50 text-emerald-800 border-emerald-300 border-t-2 border-t-emerald-600'
-                : 'bg-rose-50 text-rose-800 border-rose-300 border-t-2 border-t-rose-600'
+                : 'bg-red-50 text-red-900 border-red-300 border-t-2 border-t-red-600'
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               {notificationMsg.type === 'success' ? (
                 <CheckCircle2 className="h-4.5 w-4.5 text-emerald-600 shrink-0" />
               ) : (
-                <AlertCircle className="h-4.5 w-4.5 text-rose-600 shrink-0" />
+                <AlertCircle className="h-4.5 w-4.5 text-red-700 shrink-0" />
               )}
               <span className="leading-snug">{notificationMsg.text}</span>
             </div>
@@ -558,7 +558,7 @@ export default function FacilityWorkspace({ activeGroup, initialTab, currentUser
         )}
 
         {error && (
-          <div className="p-4 bg-rose-50 text-rose-800 text-xs font-bold border border-rose-300 border-t-2 border-t-rose-600 shadow-xs">
+          <div className="p-4 bg-red-50 text-red-900 text-xs font-bold border border-red-300 border-t-2 border-t-red-600 shadow-xs">
             {error}
           </div>
         )}

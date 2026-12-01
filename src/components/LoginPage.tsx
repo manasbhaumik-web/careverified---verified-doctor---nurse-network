@@ -356,7 +356,7 @@ const isRole = (v: string | null): v is PortalRole =>
   v === 'patient' || v === 'practitioner' || v === 'nurse' || v === 'pharmacy' || v === 'facility' || v === 'admin';
 
 const inputCls =
-  'w-full bg-white border border-slate-300 rounded-md px-3.5 h-10 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[color:var(--t-600)] focus:ring-2 focus:ring-[color:var(--t-600)]/20 transition-colors';
+  'w-full bg-white border border-[color:var(--t-200)] rounded-none px-3.5 h-10 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[color:var(--t-600)] focus:ring-2 focus:ring-[color:var(--t-600)]/20 transition-colors';
 
 /**
  * Commercial Medical Platform Login Page — Option 1 (Clinical Editorial Split).
@@ -472,7 +472,7 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
   const ActiveRoleIcon = ROLE_ICONS[role];
 
   return (
-    <div id="login-page" className="min-h-dvh bg-white text-slate-900 font-body antialiased lg:flex">
+    <div id="login-page" className="min-h-dvh bg-[color:var(--t-bg)] text-slate-900 font-body antialiased lg:flex">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-[color:var(--t-700)] focus:px-4 focus:py-2 focus:border focus:border-[color:var(--t-600)] focus:font-bold"
@@ -481,19 +481,19 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
       </a>
 
       {/* Left Clinical Editorial Photography Panel (Role-Adaptive) */}
-      <aside className="relative overflow-hidden bg-[color:var(--t-900)] text-white px-6 py-8 sm:px-10 sm:py-10 lg:w-[47%] lg:max-w-[680px] lg:min-h-dvh lg:sticky lg:top-0 lg:self-start flex flex-col justify-between gap-10">
+      <aside className="relative overflow-hidden bg-[color:var(--t-800)] text-white px-6 py-8 sm:px-10 sm:py-10 lg:w-[44%] lg:max-w-[620px] lg:min-h-dvh lg:sticky lg:top-0 lg:self-start flex flex-col justify-between gap-10">
         {/* Adaptive Background Photo */}
         <div
           className="absolute inset-0 bg-cover bg-center transition-all duration-500"
           style={{ backgroundImage: `url('${ROLE_BG[role]}')` }}
           aria-hidden="true"
         />
-        {/* Clinical Editorial Scrim for >=10:1 White Text Contrast */}
+        {/* Lighter Brand-Tinted Editorial Scrim */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, color-mix(in srgb, var(--t-900) 78%, #041318) 0%, color-mix(in srgb, var(--t-900) 30%, transparent) 44%, color-mix(in srgb, var(--t-900) 92%, #041318) 100%)',
+              'linear-gradient(180deg, color-mix(in srgb, var(--t-800) 54%, transparent) 0%, color-mix(in srgb, var(--t-700) 12%, transparent) 44%, color-mix(in srgb, var(--t-900) 68%, transparent) 100%)',
           }}
           aria-hidden="true"
         />
@@ -511,7 +511,7 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
           >
             <BrandLogo tone="onColor" size="lg" />
           </a>
-          <span className="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/55 border border-white/20 text-xs font-semibold text-white">
+          <span className="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[color:var(--t-900)]/60 border border-white/25 text-xs font-semibold text-white">
             <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
             {tx.verifiedNetworkChip}
           </span>
@@ -519,29 +519,29 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
 
         {/* Bottom Editorial Story + Floating Statutory Credentialing Card */}
         <div className="relative z-10 space-y-5">
-          <div className="max-w-md space-y-2.5">
+          <div className="max-w-md space-y-2.5 drop-shadow-xs">
             <p className="font-display font-bold text-3xl sm:text-4xl leading-[1.12] tracking-tight text-white">
               {roleCopy.heroTitle}
             </p>
-            <p className="text-sm sm:text-base leading-relaxed text-slate-100/95">
+            <p className="text-sm sm:text-base leading-relaxed text-white/95">
               {roleCopy.heroSub}
             </p>
           </div>
 
-          <div className="bg-white/95 text-slate-900 rounded-none p-5 shadow-xl border border-white">
+          <div className="bg-white/95 text-slate-900 rounded-none p-5 shadow-md border border-[color:var(--t-200)] border-t-2 border-t-[color:var(--t-600)]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm font-bold text-slate-900">{tx.credCardTitle}</p>
                 <p className="text-xs text-slate-600 mt-0.5 leading-snug">{tx.credCardSub}</p>
               </div>
-              <span className="shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+              <span className="shrink-0 px-2.5 py-1 rounded-full bg-[color:var(--t-50)] border border-[color:var(--t-200)] text-[color:var(--t-800)] text-xs font-bold">
                 PDPA 2010
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-3 mt-4 pt-3.5 border-t border-slate-200">
+            <div className="grid grid-cols-3 gap-3 mt-4 pt-3.5 border-t border-[color:var(--t-200)]">
               {tx.credMetrics.map(m => (
                 <div key={m.val}>
-                  <p className="text-sm font-bold text-[color:var(--t-800)]">{m.val}</p>
+                  <p className="text-sm font-bold text-[color:var(--t-700)]">{m.val}</p>
                   <p className="text-xs text-slate-600 mt-0.5">{m.lbl}</p>
                 </div>
               ))}
@@ -550,8 +550,8 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
         </div>
       </aside>
 
-      {/* Right Pure-White Authentication Workspace */}
-      <main id="main-content" className="flex-1 min-w-0 bg-white px-6 sm:px-10 lg:px-14 py-6 lg:py-8 flex flex-col justify-between gap-6">
+      {/* Right Main-Page Tinted Authentication Workspace */}
+      <main id="main-content" className="flex-1 min-w-0 bg-[color:var(--t-bg)] px-6 sm:px-10 lg:px-12 py-6 lg:py-8 flex flex-col justify-between gap-6">
         {/* Top Utility Navigation */}
         <div className="flex items-center justify-between gap-3">
           <a
@@ -560,17 +560,19 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
               e.preventDefault();
               navigate('/');
             }}
-            className="inline-flex items-center gap-1.5 min-h-[40px] text-xs sm:text-sm font-semibold text-slate-600 hover:text-[color:var(--t-700)] transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[40px] text-xs sm:text-sm font-semibold text-slate-700 hover:text-[color:var(--t-700)] transition-colors"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeft className="h-4 w-4 text-[color:var(--t-600)]" aria-hidden="true" />
             {tx.backHome}
           </a>
           <LocaleSwitcher />
         </div>
 
-        {/* Focal Sign-In or Registration Container */}
-        <div className={`w-full ${registering ? 'max-w-4xl' : 'max-w-md'} mx-auto my-auto space-y-5`}>
-          <div>
+        {/* Focal Sign-In or Registration Container (Wider + Unified Main-Page Card Surface) */}
+        <div
+          className={`w-full ${registering ? 'max-w-4xl' : 'max-w-xl'} mx-auto my-auto bg-white border border-[color:var(--t-200)] border-t-2 border-t-[color:var(--t-600)] shadow-xs p-6 sm:p-8 space-y-5 rounded-none`}
+        >
+          <div className="pb-4 border-b border-[color:var(--t-200)]">
             <h1 className="font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-900">
               {registering ? tx.createTitle : tx.signInTitle}
             </h1>
@@ -579,9 +581,9 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
 
           {/* 2-Tier Commercial Audience Switcher (or Board Admin Banner) */}
           {role === 'admin' ? (
-            <div className="p-3.5 bg-slate-50 border border-slate-300 rounded-lg flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                <Building className="h-4 w-4 text-[color:var(--t-700)] shrink-0" aria-hidden="true" />
+            <div className="p-3.5 bg-[color:var(--t-50)] border border-[color:var(--t-200)] rounded-none flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-[color:var(--t-900)]">
+                <Building className="h-4 w-4 text-[color:var(--t-600)] shrink-0" aria-hidden="true" />
                 <span>{tx.adminBanner}</span>
               </div>
               <button
@@ -593,22 +595,22 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
               </button>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {/* Tier 1: Patient vs. Healthcare Provider */}
               <div
                 role="tablist"
                 aria-label="Account category"
-                className="grid grid-cols-2 p-1 rounded-lg bg-[color:var(--ws-canvas)] border border-slate-300/80"
+                className="grid grid-cols-2 p-1 rounded-none bg-[color:var(--t-50)] border border-[color:var(--t-200)]"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={role === 'patient'}
                   onClick={() => pickRole('patient')}
-                  className={`h-9 rounded-md text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`h-10 rounded-none text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                     role === 'patient'
-                      ? 'bg-white text-[color:var(--t-800)] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 bg-transparent'
+                      ? 'bg-[color:var(--t-600)] text-white shadow-2xs'
+                      : 'text-[color:var(--t-800)] hover:bg-[color:var(--t-100)]/60 bg-transparent'
                   }`}
                 >
                   <Heart className="h-3.5 w-3.5" aria-hidden="true" />
@@ -619,10 +621,10 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
                   role="tab"
                   aria-selected={isProviderRole}
                   onClick={() => pickRole(isProviderRole ? role : 'practitioner')}
-                  className={`h-9 rounded-md text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                  className={`h-10 rounded-none text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                     isProviderRole
-                      ? 'bg-white text-[color:var(--t-800)] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 bg-transparent'
+                      ? 'bg-[color:var(--t-600)] text-white shadow-2xs'
+                      : 'text-[color:var(--t-800)] hover:bg-[color:var(--t-100)]/60 bg-transparent'
                   }`}
                 >
                   <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -632,7 +634,7 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
 
               {/* Tier 2: 4 Provider Sub-Pills when Healthcare Provider is active */}
               {isProviderRole && (
-                <div role="group" aria-label="Provider workspace" className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <div role="group" aria-label="Provider workspace" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {PROVIDER_ROLES.map(key => {
                     const active = role === key;
                     const Icon = ROLE_ICONS[key];
@@ -643,13 +645,13 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
                         type="button"
                         onClick={() => pickRole(key)}
                         aria-pressed={active}
-                        className={`h-9 px-2.5 rounded-md text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 border ${
+                        className={`h-10 px-2.5 rounded-none text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 border ${
                           active
-                            ? 'bg-[color:var(--t-600)] border-[color:var(--t-700)] text-white shadow-xs'
-                            : 'bg-white border-slate-300 text-slate-700 hover:border-[color:var(--t-600)] hover:text-slate-900'
+                            ? 'bg-[color:var(--t-600)] border-[color:var(--t-700)] text-white shadow-2xs'
+                            : 'bg-[color:var(--t-bg)]/50 border-[color:var(--t-200)] text-slate-700 hover:bg-[color:var(--t-50)] hover:border-[color:var(--t-600)] hover:text-[color:var(--t-900)]'
                         }`}
                       >
-                        <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : 'text-[color:var(--t-700)]'}`} aria-hidden="true" />
+                        <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : 'text-[color:var(--t-600)]'}`} aria-hidden="true" />
                         <span className="truncate">{r.shortLabel}</span>
                       </button>
                     );
@@ -659,11 +661,11 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
 
               {/* Patient Identity Trust Pills when Patient is active */}
               {role === 'patient' && !registering && (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
                   {tx.patientTrustBadges.map((b, i) => (
                     <span
                       key={b}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[color:var(--t-50)] border border-[color:var(--t-200)] text-xs font-semibold text-[color:var(--t-800)]"
                     >
                       {i === 1 ? (
                         <Globe className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" />
@@ -679,8 +681,8 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
               {/* Concise 1-line Provider Scope Caption */}
               {isProviderRole && !registering && (
                 <p className="text-xs text-slate-600 flex items-center gap-1.5">
-                  <ActiveRoleIcon className="h-3.5 w-3.5 text-[color:var(--t-700)] shrink-0" aria-hidden="true" />
-                  <span className="font-bold text-slate-800">{roleCopy.portal}:</span>
+                  <ActiveRoleIcon className="h-3.5 w-3.5 text-[color:var(--t-600)] shrink-0" aria-hidden="true" />
+                  <span className="font-bold text-[color:var(--t-800)]">{roleCopy.portal}:</span>
                   <span>{roleCopy.desc}</span>
                 </p>
               )}
@@ -696,7 +698,7 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.16 }}
-                className="p-5 bg-slate-50/60 border border-slate-200 rounded-xl"
+                className="p-5 bg-[color:var(--t-bg)]/50 border border-[color:var(--t-200)] rounded-none"
               >
                 <PatientRegistrationForm
                   onRegisterSuccess={(user, patient) => onLoginSuccess(user as SessionUser, patient)}
@@ -710,7 +712,7 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.16 }}
-                className="p-5 bg-slate-50/60 border border-slate-200 rounded-xl"
+                className="p-5 bg-[color:var(--t-bg)]/50 border border-[color:var(--t-200)] rounded-none"
               >
                 <PractitionerSignUp
                   onSuccess={user => onLoginSuccess(user as SessionUser)}
@@ -730,7 +732,7 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
                   {error && (
                     <div
                       role="alert"
-                      className="bg-red-50 border border-red-300 text-red-900 rounded-md px-3.5 py-3 flex items-start gap-2.5 text-xs font-semibold"
+                      className="bg-red-50 border border-red-300 text-red-900 rounded-none px-3.5 py-3 flex items-start gap-2.5 text-xs font-semibold"
                     >
                       <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-700" aria-hidden="true" />
                       <span>{error}</span>
@@ -822,7 +824,7 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-10 rounded-md text-sm font-bold transition-colors cursor-pointer flex justify-center items-center gap-2 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white shadow-xs disabled:opacity-70 border border-[color:var(--t-700)]"
+                    className="w-full h-10 rounded-none text-sm font-bold transition-colors cursor-pointer flex justify-center items-center gap-2 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white shadow-xs disabled:opacity-70 border border-[color:var(--t-700)]"
                   >
                     {loading ? (
                       <>
@@ -840,19 +842,19 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
 
                 {/* Onboarding / Registration Row */}
                 {role === 'pharmacy' && (
-                  <div className="pt-4 border-t border-slate-200 flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
-                    <Info className="h-4 w-4 shrink-0 text-[color:var(--t-700)] mt-0.5" aria-hidden="true" />
+                  <div className="pt-4 border-t border-[color:var(--t-200)] flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
+                    <Info className="h-4 w-4 shrink-0 text-[color:var(--t-600)] mt-0.5" aria-hidden="true" />
                     <p>{tx.pharmacyNote}</p>
                   </div>
                 )}
                 {role === 'facility' && (
-                  <div className="pt-4 border-t border-slate-200 flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
-                    <Info className="h-4 w-4 shrink-0 text-[color:var(--t-700)] mt-0.5" aria-hidden="true" />
+                  <div className="pt-4 border-t border-[color:var(--t-200)] flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed">
+                    <Info className="h-4 w-4 shrink-0 text-[color:var(--t-600)] mt-0.5" aria-hidden="true" />
                     <p>{tx.facilityNote}</p>
                   </div>
                 )}
                 {(role === 'patient' || role === 'practitioner') && (
-                  <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                  <div className="pt-4 border-t border-[color:var(--t-200)] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                     <span>{tx.needAccount}</span>
                     <button
                       type="button"
@@ -866,7 +868,7 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
 
                 {/* Understated Sandbox Bar (only when server enables demo mode, never in production) */}
                 {demoForRole && (
-                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                  <div className="p-3.5 rounded-none bg-[color:var(--t-50)] border border-[color:var(--t-200)] flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="min-w-0">
                       <span className="font-bold text-slate-800 block">
                         {tx.demoLabel}: <span className="text-[color:var(--t-700)]">{demoForRole.label}</span>
@@ -875,7 +877,7 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
                         {demoForRole.email} · {demoForRole.password}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -883,7 +885,7 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
                           setPassword(demoForRole.password);
                           setError('');
                         }}
-                        className="px-2.5 h-10 rounded-md bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-semibold cursor-pointer"
+                        className="px-3 h-10 rounded-none bg-white border border-[color:var(--t-200)] hover:bg-[color:var(--t-100)]/60 text-[color:var(--t-800)] font-semibold cursor-pointer"
                       >
                         {tx.fillForm}
                       </button>
@@ -891,9 +893,9 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
                         type="button"
                         onClick={() => demoSignIn(role)}
                         disabled={loading}
-                        className="px-2.5 h-10 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+                        className="px-3 h-10 rounded-none bg-[color:var(--t-700)] hover:bg-[color:var(--t-800)] text-white font-bold cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
                       >
-                        <Zap className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                        <Zap className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
                         {tx.oneClickDemo}
                       </button>
                     </div>
@@ -905,13 +907,13 @@ export default function LoginPage({ onLoginSuccess }: { onLoginSuccess: (user: S
         </div>
 
         {/* Institutional Bottom Footer Row with Board Admin Access */}
-        <div className="pt-4 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div className="pt-4 border-t border-[color:var(--t-200)] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <span>{tx.securityFoot}</span>
           {role !== 'admin' ? (
             <button
               type="button"
               onClick={() => pickRole('admin')}
-              className="font-semibold text-slate-600 hover:text-[color:var(--t-700)] hover:underline cursor-pointer bg-transparent border-0 p-0 inline-flex items-center gap-1"
+              className="font-semibold text-[color:var(--t-700)] hover:text-[color:var(--t-800)] hover:underline cursor-pointer bg-transparent border-0 p-0 inline-flex items-center gap-1"
             >
               {tx.adminSignInLink}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

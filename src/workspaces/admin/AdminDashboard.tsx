@@ -53,41 +53,41 @@ export const ADMIN_GROUPS: Record<AdminTabGroup, {
 }> = {
   registry: {
     name: 'Licensing & Registry',
-    summary: 'Review clinician applications, compliance watchlists, and the verified registry.',
+    summary: 'Verify MMC/LJM/LFM credentials, enforce disciplinary sanctions, and oversee the verified clinician directory.',
     defaultTab: 'approvals',
     tabs: [
-      { id: 'approvals', label: 'Pending Approvals', description: 'Verify MMC/LJM credentials & approve new clinicians', icon: ShieldCheck },
-      { id: 'trust', label: 'Trust & Watchlist', description: 'Sanctions, flagged accounts & compliance reviews', icon: ShieldAlert },
-      { id: 'registry', label: 'Verified Directory', description: 'Search and manage active verified professionals', icon: UserCheck },
+      { id: 'approvals', label: 'Credential Queue', description: 'Verify MMC, LJM & LFM licences for new applicants', icon: ShieldCheck },
+      { id: 'trust', label: 'Sanctions & Watchlist', description: 'Dual-signoff disciplinary orders & flagged accounts', icon: ShieldAlert },
+      { id: 'registry', label: 'Verified Clinicians', description: 'Active board-verified doctors, nurses & pharmacists', icon: UserCheck },
     ],
   },
   ops: {
-    name: 'Operations & Quality',
-    summary: 'Platform settlements, support tickets, quality audits, and feature modules.',
+    name: 'Operations & Finance',
+    summary: '24-hour on-call roster coverage, practitioner settlements, quality escalations, and health packages.',
     defaultTab: 'ops',
     tabs: [
-      { id: 'ops', label: 'Payments & Roster', description: 'Payout settlements, ledger & active shift roster', icon: CreditCard },
-      { id: 'quality', label: 'Support & Quality', description: 'Patient/clinician escalations & service audits', icon: CheckCircle2 },
-      { id: 'packages', label: 'Platform Modules', description: 'Configure health packages & platform offerings', icon: Puzzle },
+      { id: 'ops', label: 'Roster & Payouts', description: 'On-call coverage, settlements, email health & pharmacies', icon: CreditCard },
+      { id: 'quality', label: 'Quality & Incidents', description: 'Support escalations, peer reviews & CPD audits', icon: CheckCircle2 },
+      { id: 'packages', label: 'Health Packages', description: 'Configure screening packages & catalog offerings', icon: PackagePlus },
     ],
   },
   facilities: {
-    name: 'Facilities & Shifts',
-    summary: 'Manage partner hospitals, clinics, and the locum shift marketplace.',
+    name: 'Facilities & Staffing',
+    summary: 'Act 586 private hospital & clinic licensing and the verified locum shift marketplace.',
     defaultTab: 'facilities',
     tabs: [
-      { id: 'facilities', label: 'Registered Facilities', description: 'Onboard and audit partner hospitals & clinics', icon: Building2 },
-      { id: 'shifts', label: 'Shift Marketplace', description: 'Monitor posted locum shifts & fill rates', icon: Calendar },
+      { id: 'facilities', label: 'Facility Licences', description: 'Act 586 onboarding, renewals & clinic approvals', icon: Building2 },
+      { id: 'shifts', label: 'Locum Marketplace', description: 'Monitor open clinical shifts, bids & fill rates', icon: Calendar },
     ],
   },
   growth: {
-    name: 'Global Care & Content',
-    summary: 'MHTC medical travel desk, clinical library publishing, and search SEO.',
+    name: 'Global Care & Growth',
+    summary: 'MHTC medical travel coordination, clinical library moderation, and search SEO.',
     defaultTab: 'tourism',
     tabs: [
-      { id: 'tourism', label: 'International Desk', description: 'Cross-border patient inquiries & MHTC coordination', icon: Plane },
-      { id: 'literature', label: 'Medical Library', description: 'Publish & moderate clinician-reviewed articles', icon: BookOpen },
-      { id: 'seo', label: 'Search & SEO', description: 'Directory indexing, metadata & growth controls', icon: Globe },
+      { id: 'tourism', label: 'Medical Tourism Desk', description: 'MHTC cross-border patient referrals & hospital quotes', icon: Plane },
+      { id: 'literature', label: 'Clinical Library', description: 'Publish & moderate PubMed and MedlinePlus articles', icon: BookOpen },
+      { id: 'seo', label: 'Search & SEO', description: 'JSON-LD schemas, landing pages & sitemap health', icon: Globe },
     ],
   },
 };
@@ -930,12 +930,11 @@ export default function AdminDashboard({
       <button
         type="button"
         onClick={() => setAuditModalOpen(true)}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-black uppercase tracking-wider bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-400 transition-colors rounded-none cursor-pointer"
+        className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-2.5 text-xs font-bold uppercase tracking-wider bg-white hover:bg-[color:var(--t-50)] text-slate-800 border border-[color:var(--t-200)] transition-colors rounded-none cursor-pointer"
         title={tx('View Statutory Audit Trail (SQLite WAL logs)')}
       >
-        <FileText className="h-3.5 w-3.5 text-amber-400" />
-        <span className="hidden md:inline">{tx('Audit Trail')}</span>
-        <span className="md:hidden">{tx('Audit')}</span>
+        <FileText className="h-3.5 w-3.5 text-[color:var(--t-600)]" />
+        <span>{tx('Audit Trail')}</span>
       </button>
 
       <button
@@ -944,37 +943,34 @@ export default function AdminDashboard({
           setWebhookModalOpen(true);
           fetchWebhooks();
         }}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-black uppercase tracking-wider bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 transition-colors rounded-none cursor-pointer"
+        className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-2.5 text-xs font-bold uppercase tracking-wider bg-white hover:bg-[color:var(--t-50)] text-slate-800 border border-[color:var(--t-200)] transition-colors rounded-none cursor-pointer"
         title={tx('Hospital HR Webhooks (Act 586 statutory telemetry)')}
       >
         <Webhook className="h-3.5 w-3.5 text-emerald-600" />
-        <span className="hidden md:inline">{tx('Hospital HR Webhooks')}</span>
-        <span className="md:hidden">{tx('Webhooks')}</span>
+        <span>{tx('Webhooks')}</span>
       </button>
 
       <button
         type="button"
         onClick={() => setRbacModalOpen(true)}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-black uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition-colors rounded-none cursor-pointer"
+        className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-2.5 text-xs font-bold uppercase tracking-wider bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white border border-[color:var(--t-700)] transition-colors rounded-none cursor-pointer"
         title={tx('Switch Administrative Persona & Statutory Scope')}
       >
-        <Sliders className="h-3.5 w-3.5 text-[color:var(--t-600)]" />
-        <span className="hidden sm:inline">Role: {currentSubRoleConfig.shortTitle}</span>
-        <span className="sm:hidden">{currentSubRoleConfig.shortTitle}</span>
-        <span className="text-xs text-slate-500 font-mono">▾</span>
+        <Sliders className="h-3.5 w-3.5 text-white" />
+        <span>{currentSubRoleConfig.shortTitle}</span>
+        <span className="text-xs text-white/80 font-mono">▾</span>
       </button>
 
-      <div className="h-5 w-px bg-slate-200 mx-1 hidden sm:block" aria-hidden="true" />
       <button
         type="button"
         onClick={() => {
           window.dispatchEvent(new CustomEvent('medcred-navigate', { detail: 'help' }));
         }}
-        className="shrink-0 min-h-[48px] px-3.5 sm:px-4 text-xs flex items-center gap-2 cursor-pointer border-b border-transparent transition-colors font-medium text-[color:var(--ink-2)] hover:text-[color:var(--t-700)] hover:bg-[color:var(--t-50)]"
+        className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[36px] px-2.5 text-xs font-bold bg-white hover:bg-[color:var(--t-50)] text-slate-700 border border-[color:var(--t-200)] transition-colors rounded-none cursor-pointer"
         title={tx('Open Support Desk & Help Center')}
       >
-        <LifeBuoy className="h-4 w-4 text-slate-500" />
-        <span className="hidden md:inline">{tx('Help & Support')}</span>
+        <LifeBuoy className="h-3.5 w-3.5 text-slate-500" />
+        <span className="hidden xl:inline">{tx('Help')}</span>
       </button>
     </div>
   );
@@ -983,6 +979,9 @@ export default function AdminDashboard({
     <div className="w-full space-y-0" id="national-registry-admin-panel">
       <DashboardHeader
         fullWidth={true}
+        hideNavOnMobile={true}
+        persistentSubmenu={true}
+        menuStyle="none"
         tabs={([
           { key: 'registry' as AdminTabGroup, viewId: 'admin_registry', icon: ShieldCheck, count: pendingRequests.length || undefined },
           { key: 'ops' as AdminTabGroup, viewId: 'admin_ops', icon: Activity },
@@ -1033,7 +1032,6 @@ export default function AdminDashboard({
           setActiveTab(ADMIN_GROUPS[g].defaultTab);
         }}
         tabsLabel={tx('{name} sections', { name: tx(ADMIN_GROUPS[currentGroup]?.name || tx('Admin')) })}
-        tabsRight={adminHeaderControls}
       >
         <BannerRow
           identity={
@@ -1049,13 +1047,18 @@ export default function AdminDashboard({
             />
           }
           aside={
-            <BannerKpis
-              items={[
-                { value: pendingRequests.length, label: tx('Pending') },
-                { value: professionals.filter(p => p.verificationStatus === VerificationStatus.VERIFIED).length, label: tx('Verified') },
-                { value: adminPackages.filter(p => p.status === 'published').length, label: tx('Packages') },
-              ]}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              {adminHeaderControls}
+              <div className="hidden xl:block">
+                <BannerKpis
+                  items={[
+                    { value: pendingRequests.length, label: tx('Pending') },
+                    { value: professionals.filter(p => p.verificationStatus === VerificationStatus.VERIFIED).length, label: tx('Verified') },
+                    { value: adminPackages.filter(p => p.status === 'published').length, label: tx('Packages') },
+                  ]}
+                />
+              </div>
+            </div>
           }
         />
       </DashboardHeader>
@@ -1201,7 +1204,7 @@ export default function AdminDashboard({
               )}
 
               {sanctionErrorBanner && (
-                <div className="p-3 bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold flex items-center justify-between">
+                <div className="p-3 bg-red-100 border border-red-300 text-red-900 text-xs font-bold flex items-center justify-between">
                   <span>{sanctionErrorBanner}</span>
                   <button type="button" onClick={() => setSanctionErrorBanner(null)} className="cursor-pointer">&times;</button>
                 </div>
@@ -1257,7 +1260,7 @@ export default function AdminDashboard({
                           title={!canCountersign ? tx('Four-Eyes Principle: Cannot countersign your own order without super_admin authority') : tx('Confirm and enforce statutory suspension')}
                           className={`px-4 py-2 text-xs font-black uppercase tracking-wider inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-none ${
                             canCountersign
-                              ? 'bg-rose-700 hover:bg-rose-800 text-white shadow-xs'
+                              ? 'bg-red-700 hover:bg-red-800 text-white shadow-xs'
                               : 'bg-slate-200 text-slate-600 cursor-not-allowed'
                           }`}
                         >
@@ -1278,125 +1281,99 @@ export default function AdminDashboard({
             </div>
           )}
 
-          {/* Statutory 30-Day Operational SLA & Telemetry Strip */}
-      <div className="bg-slate-900 text-white border border-slate-800 p-5 rounded-none shadow-md">
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
-              <BarChart2 className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="text-sm font-black uppercase tracking-wider text-white">{tx('Statutory Credentialing SLA & Cohort Telemetry')}</h4>
-                <span className="text-2xs font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-700 px-2 py-0.5">{tx('Live SQLite · 30-Day')}</span>
-              </div>
-              <p className="text-xs text-slate-400 font-semibold mt-0.5">{tx('Statutory 24-hour turnaround target under MMC & LJM accreditation frameworks.')}</p>
-            </div>
+          {/* Unified Light 4-Cell Statutory SLA Telemetry Strip (matches all 5 User Workspaces) */}
+      <section aria-label={tx('Statutory Credentialing SLA & Cohort Telemetry')} className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-[color:var(--t-200)] rounded-none shadow-xs divide-y lg:divide-y-0 lg:divide-x divide-[color:var(--t-200)]">
+        <div className="px-4 py-3 space-y-0.5 border-r lg:border-r-0 border-[color:var(--t-200)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{tx('Pending Queue')}</span>
+            <span className="rounded-full bg-[color:var(--t-50)] border border-[color:var(--t-200)] text-[color:var(--t-800)] px-2 py-0.5 text-2xs font-bold">
+              {tx('24h SLA')}
+            </span>
           </div>
-          <div className="flex items-center gap-4 text-xs">
-            <div className="flex items-center gap-1.5 text-emerald-400 font-bold tabular-nums">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>
-                {slaTelemetry?.adherencePct != null
-                  ? `${slaTelemetry.adherencePct}% ${tx('SLA Adherence')}`
-                  : tx('No Timed SLA Baseline')}
-              </span>
-            </div>
-            <div className="text-slate-400 font-mono text-xs tabular-nums">
-              Target: &lt;24h · Avg: <strong className="text-white">{slaTelemetry?.avgTurnaroundHours != null ? `${slaTelemetry.avgTurnaroundHours}h` : '—'}</strong>
-            </div>
-          </div>
+          <div className="text-xl font-bold text-slate-900 tabular-nums">{pendingRequests.length}</div>
+          <p className="text-xs text-slate-500 truncate">{tx('Awaiting board verification')}</p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4">
-          <div className="space-y-1">
-            <span className="text-xs uppercase font-mono font-bold text-slate-400 tracking-wider">{tx('Avg Turnaround')}</span>
-            <div className="text-xl font-black text-white flex items-baseline gap-1.5 tabular-nums">
-              <span>{slaTelemetry?.avgTurnaroundHours != null ? `${slaTelemetry.avgTurnaroundHours} hrs` : '—'}</span>
-              <span className="text-xs text-slate-400 font-semibold font-mono">
-                {slaTelemetry ? `(${slaTelemetry.totalReviewedWithTime} timed)` : ''}
-              </span>
-            </div>
-            <p className="text-xs text-slate-400">{tx('Statutory SLA limit: 24h')}</p>
+        <div className="px-4 py-3 space-y-0.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{tx('Avg Turnaround')}</span>
+            <span className="rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 px-2 py-0.5 text-2xs font-bold tabular-nums">
+              {slaTelemetry?.adherencePct != null ? `${slaTelemetry.adherencePct}%` : tx('Live')}
+            </span>
           </div>
-
-          <div className="space-y-1">
-            <span className="text-xs uppercase font-mono font-bold text-slate-400 tracking-wider">{tx('Statutory Adherence')}</span>
-            <div className="text-xl font-black text-white flex items-baseline gap-1.5 tabular-nums">
-              <span>{slaTelemetry?.adherencePct != null ? `${slaTelemetry.adherencePct}%` : '—'}</span>
-            </div>
-            <p className="text-xs text-slate-400 tabular-nums">
-              {slaTelemetry
-                ? `${slaTelemetry.onTimeCount} of ${slaTelemetry.totalReviewedWithTime} on-time`
-                : tx('Awaiting timed reviews')}
-            </p>
+          <div className="text-xl font-bold text-slate-900 tabular-nums">
+            {slaTelemetry?.avgTurnaroundHours != null ? `${slaTelemetry.avgTurnaroundHours}h` : '—'}
           </div>
-
-          <div className="space-y-1">
-            <span className="text-xs uppercase font-mono font-bold text-slate-400 tracking-wider">{tx('Clearance Velocity')}</span>
-            <div className="text-xl font-black text-white flex items-baseline gap-1.5 tabular-nums">
-              <span>{slaTelemetry ? `${slaTelemetry.velocityPerDay} / day` : '—'}</span>
-              <span className="text-xs text-cyan-400 font-semibold font-mono">
-                {slaTelemetry ? `(${slaTelemetry.reviewedCount} reviewed)` : ''}
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 tabular-nums">
-              {slaTelemetry ? `${slaTelemetry.pendingCount} pending in queue` : tx('30-day rolling SQLite window')}
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <span className="text-xs uppercase font-mono font-bold text-slate-400 tracking-wider">{tx('Active Queue SLA Health')}</span>
-            <div className="flex items-center gap-2 pt-1">
-              <span className="inline-flex items-center gap-1 text-2xs font-mono font-bold px-2 py-0.5 bg-emerald-950 text-emerald-300 border border-emerald-800">
-                <CheckCircle2 className="h-3 w-3" />
-                {pendingRequests.filter(r => getSlaStatus(r).tone === 'normal').length} On-Track
-              </span>
-              <span className="inline-flex items-center gap-1 text-2xs font-mono font-bold px-2 py-0.5 bg-amber-950 text-amber-300 border border-amber-800">
-                <Clock className="h-3 w-3" />
-                {pendingRequests.filter(r => getSlaStatus(r).tone === 'warning').length} Active
-              </span>
-              {pendingRequests.filter(r => getSlaStatus(r).tone === 'urgent').length > 0 && (
-                <span className="inline-flex items-center gap-1 text-2xs font-mono font-bold px-2 py-0.5 bg-rose-950 text-rose-300 border border-rose-800 animate-pulse">
-                  <AlertTriangle className="h-3 w-3" />
-                  {pendingRequests.filter(r => getSlaStatus(r).tone === 'urgent').length} Warning
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-400">{tx('Automatic priority ordering')}</p>
-          </div>
+          <p className="text-xs text-slate-500 truncate tabular-nums">
+            {slaTelemetry ? `${slaTelemetry.onTimeCount} of ${slaTelemetry.totalReviewedWithTime} on-time` : tx('Target <24h under MMC/LJM')}
+          </p>
         </div>
-      </div>
 
-      {/* Main moderator queue */}
-      <div className="bg-white border border-[color:var(--t-200)] rounded-none p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-200 pb-4 gap-3">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-[color:var(--t-600)] text-white rounded-none">
-              <ShieldCheck className="h-4.5 w-4.5" />
+        <div className="px-4 py-3 space-y-0.5 border-r lg:border-r-0 border-[color:var(--t-200)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{tx('Clearance Velocity')}</span>
+            <span className="text-2xs font-bold text-[color:var(--t-700)] tabular-nums">
+              {slaTelemetry ? `${slaTelemetry.reviewedCount} reviewed` : '30d'}
+            </span>
+          </div>
+          <div className="text-xl font-bold text-slate-900 tabular-nums">
+            {slaTelemetry ? `${slaTelemetry.velocityPerDay} / day` : '—'}
+          </div>
+          <p className="text-xs text-slate-500 truncate">{tx('30-day rolling SQLite window')}</p>
+        </div>
+
+        <div className={`px-4 py-3 space-y-0.5 ${pendingRequests.filter(r => getSlaStatus(r).tone === 'urgent').length > 0 ? 'bg-red-50/40' : ''}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{tx('SLA Overdue')}</span>
+            {pendingRequests.filter(r => getSlaStatus(r).tone === 'urgent').length > 0 ? (
+              <span className="rounded-full bg-red-50 border border-red-300 text-red-900 px-2 py-0.5 text-2xs font-bold shrink-0">
+                {tx('Action Needed')}
+              </span>
+            ) : (
+              <span className="rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 px-2 py-0.5 text-2xs font-bold shrink-0">
+                {tx('On-Track')}
+              </span>
+            )}
+          </div>
+          <div className={`text-xl font-bold tabular-nums ${pendingRequests.filter(r => getSlaStatus(r).tone === 'urgent').length > 0 ? 'text-red-800' : 'text-slate-900'}`}>
+            {pendingRequests.filter(r => getSlaStatus(r).tone === 'urgent').length}
+          </div>
+          <p className="text-xs text-slate-500 truncate tabular-nums">
+            {pendingRequests.filter(r => getSlaStatus(r).tone === 'normal').length} {tx('on-track')} · {pendingRequests.filter(r => getSlaStatus(r).tone === 'warning').length} {tx('active')}
+          </p>
+        </div>
+      </section>
+
+      {/* Main moderator queue — aligned with WorkspaceHeader architectural grammar */}
+      <section className="bg-white border border-[color:var(--t-200)] border-t-2 border-t-[color:var(--t-600)] rounded-none shadow-xs overflow-hidden">
+        <div className="px-5 py-4 bg-[color:var(--t-50)]/45 border-b border-[color:var(--t-200)] flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3">
+          <div className="min-w-0">
+            <div className="text-2xs font-extrabold uppercase tracking-widest text-[color:var(--t-700)]">
+              {tx('Statutory Queue')}
             </div>
-            <div>
-              <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">{tx('Practitioner Approval Queue')}</h3>
-              <p className="text-xs text-slate-500 font-semibold">{tx('Review credentials for incoming practitioner registrations.')}</p>
-            </div>
+            <h3 className="mt-0.5 font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
+              <ShieldCheck className="h-4.5 w-4.5 text-[color:var(--t-600)] shrink-0" aria-hidden="true" />
+              <span>{tx('Practitioner Approval Queue')}</span>
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-600 font-medium">{tx('Review credentials for incoming practitioner registrations.')}</p>
           </div>
 
           {/* List/Grid View Mode Toggle & Batch Selection */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {pendingRequests.length > 0 && (
               <button
                 type="button"
                 onClick={toggleSelectAllRequests}
-                className="h-8 px-3 rounded-none bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                className="min-h-[44px] sm:min-h-[34px] px-3 rounded-none bg-white hover:bg-[color:var(--t-50)] border border-[color:var(--t-200)] text-slate-700 text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
               >
                 <span>{selectedRequestIds.length === pendingRequests.length ? tx('Deselect All') : tx('Select All')}</span>
               </button>
             )}
-            <div className="flex bg-slate-100 p-0.5 rounded-none border border-slate-300 shrink-0 items-center">
+            <div className="flex bg-white p-0.5 rounded-none border border-[color:var(--t-200)] shrink-0 items-center">
               <button
                 type="button"
                 onClick={() => setViewMode('list')}
-                className={`h-8 px-3 rounded-none transition-all flex items-center gap-1.5 text-xs font-black uppercase tracking-wider cursor-pointer ${
+                className={`h-8 px-3 rounded-none transition-all flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer ${
                   viewMode === 'list'
                     ? 'bg-[color:var(--t-600)] text-white shadow-none'
                     : 'text-slate-600 hover:text-slate-900 bg-transparent'
@@ -1410,7 +1387,7 @@ export default function AdminDashboard({
               <button
                 type="button"
                 onClick={() => setViewMode('grid')}
-                className={`h-8 px-3 rounded-none transition-all flex items-center gap-1.5 text-xs font-black uppercase tracking-wider cursor-pointer ${
+                className={`h-8 px-3 rounded-none transition-all flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer ${
                   viewMode === 'grid'
                     ? 'bg-[color:var(--t-600)] text-white shadow-none'
                     : 'text-slate-600 hover:text-slate-900 bg-transparent'
@@ -1425,6 +1402,7 @@ export default function AdminDashboard({
           </div>
         </div>
 
+        <div className="p-5 space-y-4">
         {batchSuccessMsg && (
           <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-3 rounded-none text-xs font-bold flex items-center justify-between">
             <span>{batchSuccessMsg}</span>
@@ -1434,7 +1412,7 @@ export default function AdminDashboard({
 
         {/* Fluid Search & Filter Bar for Pending Approvals */}
         {!loading && pendingRequests.length > 0 && (
-          <div className="bg-slate-50/70 border border-[color:var(--t-200)] p-3 space-y-2.5">
+          <div className="bg-[color:var(--t-bg)]/50 border border-[color:var(--t-200)] p-3 space-y-2.5">
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative flex-[999_1_280px] min-w-[min(100%,280px)]">
                 <label htmlFor="approvals-queue-search" className="sr-only">{tx('Search pending approvals')}</label>
@@ -1485,7 +1463,7 @@ export default function AdminDashboard({
         )}
 
         {selectedRequestIds.length > 0 && (
-          <div className="bg-slate-900 text-white p-3.5 flex flex-wrap items-center justify-between gap-3 rounded-none shadow-md border-l-4 border-emerald-500 animate-fade-in">
+          <div className="bg-slate-900 text-white p-3.5 flex flex-wrap items-center justify-between gap-3 rounded-none shadow-md border-t-2 border-t-emerald-500 animate-fade-in">
             <div className="flex items-center gap-2.5">
               <span className="w-2.5 h-2.5 bg-emerald-400 rounded-none animate-pulse"></span>
               <span className="text-xs font-black uppercase tracking-wider">{selectedRequestIds.length} of {pendingRequests.length} Practitioners Selected for Statutory Batch Verification</span>
@@ -1549,7 +1527,7 @@ export default function AdminDashboard({
             );
           }
           return (
-          <div className={viewMode === 'grid' ? "grid grid-cols-1 md:grid-cols-2 gap-5" : "space-y-3"}>
+          <div className={viewMode === 'grid' ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "divide-y divide-[color:var(--t-200)] border border-[color:var(--t-200)]"}>
             {filteredPending.map((req) => {
               const isApprovedInLoop = votedId === req.id;
               const reqName = req.userName || req.name || "Practitioner";
@@ -1563,8 +1541,8 @@ export default function AdminDashboard({
                 return (
                   <div 
                     key={req.id} 
-                    className={`border rounded-none p-4.5 transition-all flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 hover:border-[color:var(--t-600)] ${
-                      isApprovedInLoop ? "bg-emerald-50/50 border-emerald-300" : "bg-white border-slate-200"
+                    className={`rounded-none px-4 py-3.5 transition-colors flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 hover:bg-[color:var(--t-50)]/45 ${
+                      isApprovedInLoop ? "bg-emerald-50/50" : "bg-white"
                     }`}
                   >
                     <div className="flex gap-3.5 items-center flex-1 min-w-0 w-full lg:w-auto">
@@ -1602,7 +1580,7 @@ export default function AdminDashboard({
                         return (
                           <span className={`inline-flex items-center gap-1 px-2 py-0.5 border text-2xs font-mono font-bold ${
                             sla.tone === 'urgent'
-                              ? 'bg-rose-50 text-rose-800 border-rose-300 animate-pulse'
+                              ? 'bg-red-50 text-red-800 border-red-300 animate-pulse'
                               : sla.tone === 'warning'
                               ? 'bg-amber-50 text-amber-800 border-amber-300'
                               : 'bg-emerald-50 text-emerald-800 border-emerald-300'
@@ -1667,7 +1645,7 @@ export default function AdminDashboard({
                             return (
                               <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 border text-2xs font-mono font-bold ${
                                 sla.tone === 'urgent'
-                                  ? 'bg-rose-50 text-rose-800 border-rose-300 animate-pulse'
+                                  ? 'bg-red-50 text-red-800 border-red-300 animate-pulse'
                                   : sla.tone === 'warning'
                                   ? 'bg-amber-50 text-amber-800 border-amber-300'
                                   : 'bg-emerald-50 text-emerald-800 border-emerald-300'
@@ -1719,7 +1697,8 @@ export default function AdminDashboard({
           </div>
           );
         })()}
-      </div>
+        </div>
+      </section>
 
       {/* Batch Verification Modal */}
       {batchModalOpen && (
@@ -1868,7 +1847,7 @@ export default function AdminDashboard({
                   <span className={`text-2xs font-black uppercase px-2 py-0.5 rounded-none border ${
                     (selectedModalRequest.userType || selectedModalRequest.role) === UserRole.DOCTOR 
                       ? "bg-[color:var(--t-50)] text-[color:var(--t-600)] border-[color:var(--t-200)]" 
-                      : "bg-emerald-50 text-emerald-850 border-emerald-200"
+                      : "bg-emerald-50 text-emerald-800 border-emerald-200"
                   }`}>
                     {(selectedModalRequest.userType || selectedModalRequest.role) === UserRole.DOCTOR ? tx('Doctor Application') : tx('Nurse Application')}
                   </span>
@@ -1920,7 +1899,7 @@ export default function AdminDashboard({
                       <div className="flex items-center gap-1.5">
                         <Clock className="h-3 w-3 text-slate-500" />
                         <span className={`text-xs font-mono font-bold ${
-                          sla.tone === 'urgent' ? 'text-rose-700 font-black' : sla.tone === 'warning' ? 'text-amber-700' : 'text-emerald-700'
+                          sla.tone === 'urgent' ? 'text-red-700 font-black' : sla.tone === 'warning' ? 'text-amber-700' : 'text-emerald-700'
                         }`}>
                           {sla.label}
                         </span>
@@ -1965,7 +1944,7 @@ export default function AdminDashboard({
               {/* Bio block */}
               <div className="space-y-1.5">
                 <span className="text-xs text-slate-500 font-black uppercase block tracking-wider">{tx('Statement of Clinical Philosophy')}</span>
-                <p className="text-xs text-slate-700 italic bg-slate-50 p-4 border-l-4 border-[color:var(--t-600)] rounded-none leading-relaxed font-semibold">
+                <p className="text-xs text-slate-700 italic bg-slate-50 p-4 border border-[color:var(--t-200)] border-t-2 border-t-[color:var(--t-600)] rounded-none leading-relaxed font-semibold">
                   "{selectedModalRequest.bio || tx('Applicant is seeking medical or nurse credential verification.')}"
                 </p>
               </div>
@@ -2341,11 +2320,11 @@ export default function AdminDashboard({
               <div className={`p-4 border text-xs space-y-2 animate-fade-in ${
                 webhookTestResult.success 
                   ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
-                  : 'bg-rose-50 border-rose-300 text-rose-950'
+                  : 'bg-red-50 border-red-300 text-red-950'
               }`}>
                 <div className="flex items-center justify-between font-bold">
                   <span className="flex items-center gap-1.5">
-                    {webhookTestResult.success ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <AlertTriangle className="h-4 w-4 text-rose-600" />}
+                    {webhookTestResult.success ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <AlertTriangle className="h-4 w-4 text-red-600" />}
                     {webhookTestResult.message}
                   </span>
                   <button 
@@ -2545,7 +2524,7 @@ export default function AdminDashboard({
             </div>
 
             {elevationError && (
-              <div className="p-2.5 bg-rose-50 border border-rose-300 text-rose-800 font-bold text-xs">
+              <div className="p-2.5 bg-red-50 border border-red-300 text-red-800 font-bold text-xs">
                 {elevationError}
               </div>
             )}

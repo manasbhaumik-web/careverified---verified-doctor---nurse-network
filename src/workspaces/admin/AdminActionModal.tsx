@@ -50,10 +50,10 @@ export default function AdminActionModal({ config, onClose }: AdminActionModalPr
 
   const tone = config.tone || 'brand';
   const borderClass =
-    tone === 'danger' ? 'border-rose-700' : tone === 'warning' ? 'border-amber-600' : 'border-[color:var(--t-600)]';
+    tone === 'danger' ? 'border-red-700' : tone === 'warning' ? 'border-amber-600' : 'border-[color:var(--t-600)]';
   const btnClass =
     tone === 'danger'
-      ? 'bg-rose-700 hover:bg-rose-800 text-white border border-rose-800'
+      ? 'bg-red-700 hover:bg-red-800 text-white border border-red-800'
       : tone === 'warning'
       ? 'bg-amber-600 hover:bg-amber-700 text-white border border-amber-700'
       : 'bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white border border-[color:var(--t-700)]';
@@ -94,7 +94,7 @@ export default function AdminActionModal({ config, onClose }: AdminActionModalPr
             <div
               className={`h-9 w-9 flex items-center justify-center shrink-0 border ${
                 tone === 'danger'
-                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                  ? 'bg-red-50 text-red-700 border-red-200'
                   : tone === 'warning'
                   ? 'bg-amber-50 text-amber-700 border-amber-200'
                   : 'bg-[color:var(--t-50)] text-[color:var(--t-600)] border-[color:var(--t-200)]'
@@ -148,14 +148,14 @@ export default function AdminActionModal({ config, onClose }: AdminActionModalPr
               type="checkbox"
               checked={checked}
               onChange={(e) => setChecked(e.target.checked)}
-              className="h-4 w-4 accent-rose-700 rounded-none cursor-pointer"
+              className="h-4 w-4 accent-red-700 rounded-none cursor-pointer"
             />
             <span>{config.checkboxLabel}</span>
           </label>
         )}
 
         {error && (
-          <p role="alert" className="text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 p-2.5">
+          <p role="alert" className="text-xs font-bold text-red-800 bg-red-50 border border-red-200 p-2.5">
             {error}
           </p>
         )}

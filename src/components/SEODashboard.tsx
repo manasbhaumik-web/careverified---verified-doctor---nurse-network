@@ -182,10 +182,17 @@ export default function SEODashboard({ professionals, embedded = false }: SEODas
                   {professionals.map((p) => {
                     const isSelected = p.id === selectedProfId;
                     return (
-                      <button
-                        type="button"
+                      <div
+                        role="button"
+                        tabIndex={0}
                         key={p.id}
                         onClick={() => setSelectedProfId(p.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedProfId(p.id);
+                          }
+                        }}
                         className={`w-full text-left p-3.5 rounded-none border cursor-pointer transition-all flex items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-600)] ${
                           isSelected
                             ? "bg-[color:var(--t-50)] border-[color:var(--t-600)]"
@@ -219,7 +226,7 @@ export default function SEODashboard({ professionals, embedded = false }: SEODas
                           <Eye className="h-3.5 w-3.5" />
                           <span>{tx('View')}</span>
                         </button>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -227,7 +234,7 @@ export default function SEODashboard({ professionals, embedded = false }: SEODas
             </div>
 
             <div className="relative">
-              <pre className="bg-slate-100 text-slate-850 text-xs p-5 rounded-none overflow-x-auto max-h-96 font-mono border border-slate-300 leading-relaxed">
+              <pre className="bg-slate-100 text-slate-900 text-xs p-5 rounded-none overflow-x-auto max-h-96 font-mono border border-slate-300 leading-relaxed">
                 <code>{generateSchema()}</code>
               </pre>
               <button
@@ -414,7 +421,7 @@ export default function SEODashboard({ professionals, embedded = false }: SEODas
             </div>
 
             <div className="relative">
-              <pre className="bg-slate-100 text-slate-850 text-xs p-5 rounded-none overflow-x-auto max-h-96 font-mono border border-slate-300 leading-relaxed">
+              <pre className="bg-slate-100 text-slate-900 text-xs p-5 rounded-none overflow-x-auto max-h-96 font-mono border border-slate-300 leading-relaxed">
                 <code>{generateSitemapText()}</code>
               </pre>
             </div>
@@ -475,7 +482,7 @@ export default function SEODashboard({ professionals, embedded = false }: SEODas
 
               {/* JSON code block in modal */}
               <div className="relative">
-                <pre className="bg-slate-100 text-slate-850 text-xs p-4 rounded-none overflow-x-auto max-h-72 font-mono border border-slate-300 leading-relaxed">
+                <pre className="bg-slate-100 text-slate-900 text-xs p-4 rounded-none overflow-x-auto max-h-72 font-mono border border-slate-300 leading-relaxed">
                   <code>{generateSchema()}</code>
                 </pre>
                 <button

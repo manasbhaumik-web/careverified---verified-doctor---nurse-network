@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediCred — Clinical Editorial Style Workspace Sample</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* MediCred Application Colors: Clinical Cyan (Default) */
+      --t-50: #ECFEFF;
+      --t-100: #CFFAFE;
+      --t-200: #A5F3FC;
+      --t-500: #06B6D4;
+      --t-600: #0891B2;
+      --t-700: #0E7490;
+      --t-800: #155E75;
+      --t-900: #164E63;
+      --ws-canvas: color-mix(in srgb, var(--t-100) 12%, #E4EBF2);
+      --ink: #0F172A;
+      --ink-2: #334155;
+      --muted: #64748B;
+      --rule: #CBD5E1;
+      --rule-soft: #E2E8F0;
+      --emerald: #059669;
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --red: #DC2626;
+      --red-bg: #FEF2F2;
+      --red-border: #FCA5A5;
+      --font: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    [data-theme="jade"] {
+      --t-50: #ECFDF5; --t-100: #D1FAE5; --t-200: #A7F3D0;
+      --t-500: #26B394; --t-600: #0A7A63; --t-700: #0A6350; --t-800: #0B4F41; --t-900: #05332A;
+    }
+    [data-theme="cobalt"] {
+      --t-50: #F0F9FF; --t-100: #E0F2FE; --t-200: #BAE6FD;
+      --t-500: #0EA5E9; --t-600: #0270A9; --t-700: #0369A1; --t-800: #075985; --t-900: #0C4A6E;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      font-family: var(--font);
+      background: var(--ws-canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100dvh;
+    }
+
+    /* Strictly 0px sharp corners on cards, containers, buttons & inputs */
+    button, input, article, section, aside, div { border-radius: 0px; }
+    .pill { border-radius: 9999px !important; }
+
+    /* Top Preview Bar */
+    .preview-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: 52px;
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .preview-left { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; }
+    .preview-tag { background: var(--t-600); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 9px; }
+    .role-tabs { display: flex; gap: 6px; }
+    .role-tab {
+      background: transparent; border: 1px solid rgba(255,255,255,0.18); color: #CBD5E1;
+      font-family: var(--font); font-size: 12px; font-weight: 600;
+      padding: 6px 12px; cursor: pointer; transition: all 0.15s;
+    }
+    .role-tab:hover { color: #fff; border-color: rgba(255,255,255,0.4); }
+    .role-tab.active { background: var(--t-600); border-color: var(--t-500); color: #fff; font-weight: 700; }
+    .theme-pills { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #94A3B8; }
+    .swatch { width: 17px; height: 17px; border-radius: 9999px !important; border: 2px solid transparent; cursor: pointer; }
+    .swatch.active { border-color: #fff; }
+
+    /* Global App Header (MediCred Brand Bar) */
+    .app-header {
+      height: 58px;
+      background: var(--t-600);
+      color: #fff;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-icon { width: 28px; height: 28px; background: rgba(255,255,255,0.18); display: grid; place-items: center; }
+
+    /* Editorial Broadsheet Container */
+    .editorial-wrap {
+      max-width: 1340px;
+      margin: 24px auto 48px;
+      padding: 0 24px;
+    }
+    .sheet {
+      background: #FFFFFF;
+      border: 1px solid var(--rule);
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Editorial Masthead */
+    .masthead {
+      padding: 22px 32px 0;
+      border-bottom: 1px solid var(--t-600);
+      background: #FFFFFF;
+    }
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--rule-soft);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--t-700);
+    }
+    .masthead-main {
+      padding: 18px 0 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .masthead-h1 {
+      font-size: 32px;
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+    .masthead-deck {
+      font-size: 14px;
+      color: var(--ink-2);
+      margin-top: 6px;
+      max-width: 620px;
+    }
+    .masthead-nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding-top: 4px;
+      overflow-x: auto;
+    }
+    .ed-nav-link {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: 10px 2px;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .ed-nav-link:hover { color: var(--ink); }
+    .ed-nav-link.active { color: var(--t-700); border-bottom-color: var(--t-600); }
+
+    /* Breaking / Live Clinical Strip */
+    .live-ticker {
+      background: var(--emerald-bg);
+      border-bottom: 1px solid var(--emerald-border);
+      padding: 12px 32px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Main 2-Column Editorial Broadsheet Grid (Hairline Ruled, Zero Box-in-Box) */
+    .ed-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+    }
+    .ed-main {
+      border-right: 1px solid var(--rule);
+    }
+    .ed-section {
+      padding: 26px 32px;
+      border-bottom: 1px solid var(--rule-soft);
+    }
+    .ed-section:last-child { border-bottom: 0; }
+    .ed-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .ed-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--t-700);
+    }
+    .ed-h2 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    /* Buttons & Badges */
+    .btn {
+      height: 40px;
+      padding: 0 16px;
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--t-600); color: #fff; border-color: var(--t-700); }
+    .btn-primary:hover { background: var(--t-700); }
+    .btn-emerald { background: #059669; color: #fff; border-color: #047857; }
+    .btn-emerald:hover { background: #047857; }
+    .btn-outline { background: #fff; color: var(--ink); border-color: var(--rule); }
+    .btn-outline:hover { background: #F8FAFC; border-color: var(--t-600); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border: 1px solid transparent;
+    }
+    .pill-emerald { background: var(--emerald-bg); color: #065F46; border-color: var(--emerald-border); }
+    .pill-red { background: var(--red-bg); color: #991B1B; border-color: var(--red-border); }
+    .pill-brand { background: var(--t-50); color: var(--t-800); border-color: var(--t-200); }
+    .pill-slate { background: #F1F5F9; color: #334155; border-color: #E2E8F0; }
+
+    /* Ruled Metadata Columns */
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--rule-soft);
+      border-bottom: 1px solid var(--rule-soft);
+      margin-top: 18px;
+    }
+    .meta-cell {
+      padding: 12px 14px 12px 0;
+      border-right: 1px solid var(--rule-soft);
+    }
+    .meta-cell:not(:first-child) { padding-left: 16px; }
+    .meta-cell:last-child { border-right: 0; }
+    .meta-k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .meta-v { font-size: 15px; font-weight: 800; color: var(--ink); margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+    /* Editorial Ruled List (Medicines / Queue) */
+    .ruled-list { border-top: 1px solid var(--rule-soft); }
+    .ruled-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 13px 4px;
+      border-bottom: 1px solid var(--rule-soft);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .ruled-row:hover { background: #F8FAFC; }
+    .ruled-row.done .row-title { text-decoration: line-through; color: var(--muted); }
+
+    /* Editorial Right Margin Column */
+    .ed-aside {
+      background: #FAFCFD;
+      display: flex;
+      flex-direction: column;
+    }
+    .aside-block {
+      padding: 22px 24px;
+      border-bottom: 1px solid var(--rule-soft);
+    }
+    .aside-block:last-child { border-bottom: 0; }
+
+    /* Sponsored Magazine Advertorial Block */
+    .ed-ad-photo {
+      width: 100%;
+      height: 168px;
+      object-fit: cover;
+      display: block;
+      border: 1px solid var(--rule-soft);
+      margin: 10px 0 12px;
+    }
+
+    .edition-view { display: none; }
+    .edition-view.active { display: block; }
+
+    @media (max-width: 1024px) {
+      .ed-grid { grid-template-columns: 1fr; }
+      .ed-main { border-right: 0; border-bottom: 1px solid var(--rule); }
+      .meta-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Preview Switcher -->
+  <div class="preview-bar">
+    <div class="preview-left">
+      <span>Editorial Style Page Layout</span>
+      <span class="preview-tag">Swiss Clinical Broadsheet</span>
+    </div>
+    <div class="role-tabs">
+      <button class="role-tab active" data-edition="patient">Patient Edition</button>
+      <button class="role-tab" data-edition="doctor">Doctor Edition</button>
+      <button class="role-tab" data-edition="pharmacy">Pharmacy Edition</button>
+    </div>
+    <div class="theme-pills">
+      <span>App Color:</span>
+      <button class="swatch active" data-set-theme="cyan" title="Cyan (#0891B2)" style="background:#0891B2"></button>
+      <button class="swatch" data-set-theme="jade" title="Jade (#0A7A63)" style="background:#0A7A63"></button>
+      <button class="swatch" data-set-theme="cobalt" title="Cobalt (#0270A9)" style="background:#0270A9"></button>
+    </div>
+  </div>
+
+  <!-- MediCred Top Header -->
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M9 12h6"/><path d="M12 9v6"/></svg>
+      </span>
+      MediCred
+    </div>
+    <div style="font-size:12px;font-weight:700;opacity:0.92;" id="hdr-user">Aisyah Rahman · Member Portal</div>
+  </header>
+
+  <main class="editorial-wrap">
+
+    <!-- ===================================================================
+         PATIENT EDITORIAL EDITION
+         =================================================================== -->
+    <div id="ed-patient" class="sheet edition-view active">
+      <!-- Broadsheet Masthead -->
+      <div class="masthead">
+        <div class="masthead-meta">
+          <span>Tuesday, 1 Dec 2026 · Member Clinical Dossier</span>
+          <span>MyKad Verified · PDPA 2010 Protected · 24 Doctors Online</span>
+        </div>
+        <div class="masthead-main">
+          <div>
+            <h1 class="masthead-h1">Good morning, Aisyah Rahman</h1>
+            <p class="masthead-deck">Your active clinical schedule, daily prescription ledger, and longitudinal vitals — organized in priority order.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary">+ Instant Video Consult</button>
+            <button class="btn btn-outline">AI Symptom Triage</button>
+          </div>
+        </div>
+        <nav class="masthead-nav" aria-label="Patient editorial sections">
+          <button class="ed-nav-link active">Overview</button>
+          <button class="ed-nav-link">Appointments (4)</button>
+          <button class="ed-nav-link">Prescriptions (3)</button>
+          <button class="ed-nav-link">Health Records &amp; Labs</button>
+          <button class="ed-nav-link">Find Care</button>
+          <button class="ed-nav-link">Health Packages</button>
+        </nav>
+      </div>
+
+      <!-- Breaking / Live Lifeline Strip -->
+      <div class="live-ticker">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="status-pill pill pill-emerald">● Live Consult Active</span>
+          <strong style="font-size:13.5px;color:#064E3B;">Dr. Arjun Menon is waiting in your encrypted Video Consultation Room.</strong>
+        </div>
+        <button class="btn btn-emerald">Rejoin Video Room →</button>
+      </div>
+
+      <!-- 2-Column Broadsheet Body -->
+      <div class="ed-grid">
+        <div class="ed-main">
+          <!-- Lead Feature: Next Scheduled Visit -->
+          <section class="ed-section">
+            <div class="ed-kicker">
+              <span class="ed-label">01 · Lead Appointment</span>
+              <span class="status-pill pill pill-emerald">MMC Verified Doctor</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px;">
+              <div>
+                <h2 class="ed-h2">Follow-up Consultation with Dr. Arjun Menon</h2>
+                <p style="font-size:13.5px;color:var(--ink-2);margin-top:4px;">Internal Medicine · MMC #64821 · Kuala Lumpur · Blood pressure review &amp; e-Rx renewal</p>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-primary">Join Video Call</button>
+                <button class="btn btn-outline">Visit Details</button>
+              </div>
+            </div>
+            <div class="meta-strip">
+              <div class="meta-cell"><div class="meta-k">Date</div><div class="meta-v">Tue, 1 Dec 2026</div></div>
+              <div class="meta-cell"><div class="meta-k">Time</div><div class="meta-v">10:30 AM</div></div>
+              <div class="meta-cell"><div class="meta-k">Format</div><div class="meta-v">Video Telehealth</div></div>
+              <div class="meta-cell"><div class="meta-k">Fee Status</div><div class="meta-v" style="color:#059669;">RM 65 · Paid</div></div>
+            </div>
+          </section>
+
+          <!-- Section 02: Editorial Medication Ledger -->
+          <section class="ed-section">
+            <div class="ed-kicker">
+              <span class="ed-label">02 · Today’s Prescription Ledger</span>
+              <span style="font-size:12.5px;font-weight:800;color:var(--t-700);" id="ed-med-count">1 of 3 doses logged · 33%</span>
+            </div>
+            <div class="ruled-list">
+              <label class="ruled-row done">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <input type="checkbox" class="ed-cb" checked style="width:18px;height:18px;accent-color:#059669;" />
+                  <div>
+                    <div class="row-title" style="font-size:14.5px;font-weight:700;">Cetirizine 10 mg tablet</div>
+                    <div style="font-size:12px;color:var(--muted);">In the morning · RX-2026-2001 · Dr. Arjun Menon</div>
+                  </div>
+                </div>
+                <span class="status-pill pill pill-emerald">Taken</span>
+              </label>
+              <label class="ruled-row">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <input type="checkbox" class="ed-cb" style="width:18px;height:18px;accent-color:#059669;" />
+                  <div>
+                    <div class="row-title" style="font-size:14.5px;font-weight:700;">Paracetamol 500 mg tablet</div>
+                    <div style="font-size:12px;color:var(--muted);">After lunch · RX-2026-2001 · Take with food</div>
+                  </div>
+                </div>
+                <span class="status-pill pill pill-slate">Due 1:00 PM</span>
+              </label>
+              <label class="ruled-row">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <input type="checkbox" class="ed-cb" style="width:18px;height:18px;accent-color:#059669;" />
+                  <div>
+                    <div class="row-title" style="font-size:14.5px;font-weight:700;">Amlodipine 5 mg tablet</div>
+                    <div style="font-size:12px;color:var(--muted);">At night · RX-2026-1988 · Blood pressure control</div>
+                  </div>
+                </div>
+                <span class="status-pill pill pill-slate">Due 9:00 PM</span>
+              </label>
+            </div>
+          </section>
+
+          <!-- Section 03: Data Journalism Vitals & 7-Day BP Trend -->
+          <section class="ed-section">
+            <div class="ed-kicker">
+              <span class="ed-label">03 · Longitudinal Vitals &amp; BP Trend</span>
+              <button class="btn btn-outline" style="height:34px;">+ Log Reading</button>
+            </div>
+            <div class="meta-strip" style="margin-top:0;margin-bottom:16px;">
+              <div class="meta-cell"><div class="meta-k">Blood Pressure</div><div class="meta-v">118/76 <span style="font-size:11px;color:#059669;">Normal</span></div></div>
+              <div class="meta-cell"><div class="meta-k">Heart Rate</div><div class="meta-v">72 bpm</div></div>
+              <div class="meta-cell"><div class="meta-k">SpO2 Oxygen</div><div class="meta-v">98%</div></div>
+              <div class="meta-cell"><div class="meta-k">Glucose</div><div class="meta-v">5.2 mmol/L</div></div>
+            </div>
+            <svg viewBox="0 0 680 86" style="width:100%;height:86px;display:block;">
+              <line x1="10" y1="20" x2="670" y2="20" stroke="#E2E8F0" stroke-dasharray="4 4" />
+              <line x1="10" y1="54" x2="670" y2="54" stroke="#E2E8F0" stroke-dasharray="4 4" />
+              <polyline points="20,42 125,30 230,46 335,24 440,36 545,48 650,38" fill="none" stroke="var(--t-600)" stroke-width="2.5" />
+              <circle cx="20" cy="42" r="4" fill="#fff" stroke="var(--t-600)" stroke-width="2.5" />
+              <circle cx="125" cy="30" r="4" fill="#fff" stroke="var(--t-600)" stroke-width="2.5" />
+              <circle cx="230" cy="46" r="4" fill="#fff" stroke="var(--t-600)" stroke-width="2.5" />
+              <circle cx="335" cy="24" r="4" fill="#fff" stroke="var(--t-600)" stroke-width="2.5" />
+              <circle cx="440" cy="36" r="4" fill="#fff" stroke="var(--t-600)" stroke-width="2.5" />
+              <circle cx="545" cy="48" r="4" fill="#fff" stroke="var(--t-600)" stroke-width="2.5" />
+              <circle cx="650" cy="38" r="5" fill="var(--t-600)" stroke="#fff" stroke-width="2" />
+            </svg>
+          </section>
+        </div>
+
+        <!-- Right Editorial Margin Rail -->
+        <aside class="ed-aside">
+          <div class="aside-block">
+            <div class="ed-kicker" style="margin-bottom:10px;">
+              <span class="ed-label">Safety Dossier</span>
+              <span class="status-pill pill pill-red">Critical</span>
+            </div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">Documented Drug Allergies</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+              <span class="status-pill pill pill-red">Penicillin (Rash)</span>
+              <span class="status-pill pill pill-red">NSAIDs / Ibuprofen</span>
+            </div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">Active Conditions</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="status-pill pill pill-brand">Hypertension</span>
+              <span class="status-pill pill pill-slate">Allergic Rhinitis</span>
+            </div>
+          </div>
+
+          <div class="aside-block">
+            <div class="ed-kicker" style="margin-bottom:10px;">
+              <span class="ed-label">My Care Team</span>
+              <a href="#" style="font-size:12px;font-weight:700;color:var(--t-700);text-decoration:none;">View all →</a>
+            </div>
+            <div class="ruled-list">
+              <div class="ruled-row" style="padding:10px 0;">
+                <div>
+                  <div style="font-size:13.5px;font-weight:700;">Dr. Arjun Menon</div>
+                  <div style="font-size:11.5px;color:var(--muted);">Internal Medicine · MMC Verified</div>
+                </div>
+                <span style="font-size:12px;font-weight:700;color:var(--t-700);">Profile</span>
+              </div>
+              <div class="ruled-row" style="padding:10px 0;">
+                <div>
+                  <div style="font-size:13.5px;font-weight:700;">Sister Nurul Ain</div>
+                  <div style="font-size:11.5px;color:var(--muted);">Home Nursing · LJM Verified</div>
+                </div>
+                <span style="font-size:12px;font-weight:700;color:var(--t-700);">Profile</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Editorial Sponsored Partner Feature -->
+          <div class="aside-block" style="background:#FFFFFF;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="font-size:10.5px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);">Sponsored · Act 586 · KKLIU 2841/2026</span>
+              <span class="status-pill pill pill-emerald">Save RM 120</span>
+            </div>
+            <img src="/assets/partners/partner_exec_screening.jpg" alt="Executive Health Screening Laboratory" class="ed-ad-photo" />
+            <div style="font-size:11.5px;font-weight:700;color:var(--t-700);">Kuala Lumpur Diagnostic Centre</div>
+            <h3 style="font-size:16px;font-weight:800;line-height:1.25;margin-top:3px;">48-Biomarker Executive Health Screening</h3>
+            <p style="font-size:12.5px;color:var(--ink-2);line-height:1.5;margin-top:6px;">Full lipid profile, HbA1c, liver &amp; kidney panel with same-week doctor review.</p>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-soft);">
+              <div>
+                <div style="font-size:16px;font-weight:800;color:var(--t-800);">RM 299</div>
+                <div style="font-size:11px;font-family:monospace;color:var(--muted);">Code: MEDICRED299</div>
+              </div>
+              <button class="btn btn-primary" style="height:36px;">View Package →</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         DOCTOR EDITORIAL EDITION
+         =================================================================== -->
+    <div id="ed-doctor" class="sheet edition-view">
+      <div class="masthead">
+        <div class="masthead-meta">
+          <span>Tuesday, 1 Dec 2026 · Practitioner Clinical Desk</span>
+          <span>MMC #DEMO-MMC-0001 · APC Valid Until 2029</span>
+        </div>
+        <div class="masthead-main">
+          <div>
+            <h1 class="masthead-h1">Dr. Arjun Menon — Practice Desk</h1>
+            <p class="masthead-deck">Today’s consultation roster, live on-call dispatch queue, and digital prescribing ledger.</p>
+          </div>
+          <button class="btn btn-primary">Manage Schedule (1) →</button>
+        </div>
+        <nav class="masthead-nav">
+          <button class="ed-nav-link active">Overview</button>
+          <button class="ed-nav-link">Appointments (1)</button>
+          <button class="ed-nav-link">On-Call Dispatch</button>
+          <button class="ed-nav-link">Open Shifts (9)</button>
+          <button class="ed-nav-link">Licensing &amp; CPD</button>
+          <button class="ed-nav-link">Earnings &amp; Payouts</button>
+        </nav>
+      </div>
+
+      <div class="ed-grid">
+        <div class="ed-main">
+          <section class="ed-section">
+            <div class="ed-kicker">
+              <span class="ed-label">01 · Next Scheduled Patient</span>
+              <span class="status-pill pill pill-brand">Video Telehealth</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+              <div>
+                <h2 class="ed-h2">Aisyah Rahman — Hypertension &amp; Rx Renewal</h2>
+                <p style="font-size:13.5px;color:var(--ink-2);margin-top:4px;">Scheduled 10:30 AM · Documented allergies: <strong style="color:#991B1B;">Penicillin, NSAIDs</strong></p>
+              </div>
+              <button class="btn btn-primary">Open Video Consult →</button>
+            </div>
+            <div class="meta-strip">
+              <div class="meta-cell"><div class="meta-k">Upcoming</div><div class="meta-v">1 Visit</div></div>
+              <div class="meta-cell"><div class="meta-k">Completed</div><div class="meta-v">1 Patient</div></div>
+              <div class="meta-cell"><div class="meta-k">Pending Dispatches</div><div class="meta-v">0</div></div>
+              <div class="meta-cell"><div class="meta-k">Rating</div><div class="meta-v">4.9 / 5.0</div></div>
+            </div>
+          </section>
+
+          <section class="ed-section">
+            <div class="ed-kicker"><span class="ed-label">02 · Clinical Operations Index</span></div>
+            <div class="ruled-list">
+              <div class="ruled-row">
+                <div><strong style="font-size:14.5px;">Issue Digital e-Prescription</strong><div style="font-size:12px;color:var(--muted);">Sign QR e-Rx with automatic patient allergy cross-check</div></div>
+                <span style="font-size:12.5px;font-weight:700;color:var(--t-700);">Open →</span>
+              </div>
+              <div class="ruled-row">
+                <div><strong style="font-size:14.5px;">Review Patient Health Records</strong><div style="font-size:12px;color:var(--muted);">Inspect longitudinal BP, lab reports &amp; past clinical notes</div></div>
+                <span style="font-size:12.5px;font-weight:700;color:var(--t-700);">Open →</span>
+              </div>
+              <div class="ruled-row">
+                <div><strong style="font-size:14.5px;">On-Call Emergency Dispatch Radar</strong><div style="font-size:12px;color:var(--muted);">All nearby urgent requests up to date</div></div>
+                <span class="status-pill pill pill-emerald">Queue Clear</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="ed-aside">
+          <div class="aside-block">
+            <div class="ed-kicker" style="margin-bottom:10px;">
+              <span class="ed-label">Statutory Standing</span>
+              <span class="status-pill pill pill-emerald">Verified Active</span>
+            </div>
+            <div style="font-size:13px;color:var(--ink-2);line-height:1.6;">
+              <div><strong>Council:</strong> Malaysian Medical Council (MMC)</div>
+              <div><strong>Licence:</strong> <span style="font-family:monospace;font-weight:700;">DEMO-MMC-0001</span></div>
+              <div><strong>Location:</strong> Kuala Lumpur</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         PHARMACY EDITORIAL EDITION
+         =================================================================== -->
+    <div id="ed-pharmacy" class="sheet edition-view">
+      <div class="masthead">
+        <div class="masthead-meta">
+          <span>Tuesday, 1 Dec 2026 · Licensed Dispensary Ledger</span>
+          <span>Poisons Act 1952 Compliant · Type A Poison Licence</span>
+        </div>
+        <div class="masthead-main">
+          <div>
+            <h1 class="masthead-h1">Bangsar Care Pharmacy</h1>
+            <p class="masthead-deck">QR e-Prescription verification queue, clinical allergy checks, and Poisons Register audit trail.</p>
+          </div>
+          <button class="btn btn-primary">Open Rx Inbox (3) →</button>
+        </div>
+        <nav class="masthead-nav">
+          <button class="ed-nav-link active">Overview</button>
+          <button class="ed-nav-link">Rx Inbox (3)</button>
+          <button class="ed-nav-link">Dispensing Log</button>
+          <button class="ed-nav-link">Reports &amp; Analytics</button>
+          <button class="ed-nav-link">Pharmacist Team</button>
+        </nav>
+      </div>
+
+      <div class="ed-grid">
+        <div class="ed-main">
+          <section class="ed-section">
+            <div class="ed-kicker">
+              <span class="ed-label">01 · Active e-Prescription Queue</span>
+              <span class="status-pill pill pill-brand">3 Scripts</span>
+            </div>
+            <div class="ruled-list">
+              <div class="ruled-row">
+                <div>
+                  <strong style="font-size:14px;">RX-2026-2001 · Aisyah Rahman</strong>
+                  <div style="font-size:12px;color:var(--muted);">Cetirizine 10 mg · Dr. Arjun Menon (MMC Verified)</div>
+                </div>
+                <span class="status-pill pill pill-red">Allergy Alert</span>
+              </div>
+              <div class="ruled-row">
+                <div>
+                  <strong style="font-size:14px;">RX-2026-2002 · Aisyah Rahman</strong>
+                  <div style="font-size:12px;color:var(--muted);">Paracetamol 500 mg · Dr. Arjun Menon (MMC Verified)</div>
+                </div>
+                <span class="status-pill pill pill-red">Allergy Alert</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="ed-aside">
+          <div class="aside-block">
+            <div class="ed-kicker" style="margin-bottom:10px;"><span class="ed-label">Dispensary Readiness</span></div>
+            <div style="font-size:13px;color:var(--ink-2);line-height:1.7;">
+              <div><strong>Operating Hours:</strong> 08:30 AM – 09:30 PM</div>
+              <div><strong>Two-Factor (2FA):</strong> <span class="status-pill pill pill-slate">Recommended</span></div>
+              <div><strong>Panel Insurers:</strong> 4 Linked</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const hdrLabels = {
+      patient: 'Aisyah Rahman · Member Portal',
+      doctor: 'Dr. Arjun Menon · Practitioner Hub',
+      pharmacy: 'Bangsar Care Pharmacy · Pharmacy Workspace',
+    };
+    document.querySelectorAll('.role-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.role-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.edition-view').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('ed-' + btn.dataset.edition).classList.add('active');
+        document.getElementById('hdr-user').textContent = hdrLabels[btn.dataset.edition];
+      });
+    });
+
+    document.querySelectorAll('.swatch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+        sw.classList.add('active');
+        const t = sw.dataset.setTheme;
+        if (t === 'cyan') document.documentElement.removeAttribute('data-theme');
+        else document.documentElement.setAttribute('data-theme', t);
+      });
+    });
+
+    function syncMeds() {
+      const cbs = Array.from(document.querySelectorAll('.ed-cb'));
+      const done = cbs.filter(c => c.checked).length;
+      const pct = Math.round((done / cbs.length) * 100);
+      document.getElementById('ed-med-count').textContent = `${done} of ${cbs.length} doses logged · ${pct}%`;
+      cbs.forEach(cb => {
+        const row = cb.closest('.ruled-row');
+        const pill = row.querySelector('.status-pill');
+        if (cb.checked) {
+          row.classList.add('done');
+          pill.className = 'status-pill pill pill-emerald';
+          pill.textContent = 'Taken';
+        } else {
+          row.classList.remove('done');
+          pill.className = 'status-pill pill pill-slate';
+          pill.textContent = 'Pending';
+        }
+      });
+    }
+    document.querySelectorAll('.ed-cb').forEach(cb => cb.addEventListener('change', syncMeds));
+  </script>
+</body>
+</html>

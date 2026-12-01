@@ -109,8 +109,8 @@ export default function AdminPayouts() {
       <div>
         <h3 id="payouts-h" className="text-sm font-extrabold">{tx('Practitioner payouts')}</h3>
         <p className="text-xs text-slate-700 mt-1 max-w-3xl">Paid by bank transfer, {o.terms.schedule}. Earnings are payable {o.terms.holdDays} days after a visit is completed; balances under {formatMoney(o.terms.minimumPayout)} roll over. Nothing is sent automatically: you prepare a batch, approve it{o.fourEyes ? ' (a different admin must approve)' : ''}, download the bank file, send the transfers in your bank, then record each bank reference here.</p>
-        {!o.bankAvailable && <p className="mt-2 text-xs bg-rose-50 border border-rose-200 text-rose-900 font-bold p-2">{tx('PAYOUT_ENCRYPTION_KEY is not set, so bank details cannot be stored or paid. Set it before using payouts in production.')}</p>}
-        {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-2 text-xs font-bold p-2 border ${msg.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}`}>{msg.text}</p>}
+        {!o.bankAvailable && <p className="mt-2 text-xs bg-red-50 border border-red-200 text-red-900 font-bold p-2">{tx('PAYOUT_ENCRYPTION_KEY is not set, so bank details cannot be stored or paid. Set it before using payouts in production.')}</p>}
+        {msg && <p role={msg.ok ? 'status' : 'alert'} className={`mt-2 text-xs font-bold p-2 border ${msg.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-red-50 border-red-200 text-red-900'}`}>{msg.text}</p>}
       </div>
 
       {/* Bank accounts */}
@@ -121,7 +121,7 @@ export default function AdminPayouts() {
             {o.accounts.map(a => (
               <li key={a.professionalId} className="p-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-bold">{a.practitionerName} <span className={`ml-1 px-1.5 py-0.5 text-2xs font-extrabold uppercase ${a.status === 'verified' ? 'bg-emerald-100 text-emerald-900' : a.status === 'rejected' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-900'}`}>{a.status}</span></p>
+                  <p className="font-bold">{a.practitionerName} <span className={`ml-1 px-1.5 py-0.5 text-2xs font-extrabold uppercase ${a.status === 'verified' ? 'bg-emerald-100 text-emerald-900' : a.status === 'rejected' ? 'bg-red-100 text-red-900' : 'bg-amber-100 text-amber-900'}`}>{a.status}</span></p>
                   <p className="text-slate-700">{a.bankName} ••••{a.last4} · holder: <b>{a.accountName}</b> {a.nameMatches ? <span className="text-emerald-800">(same as the practitioner&apos;s name)</span> : <span className="text-amber-900 font-bold">(differs from the practitioner&apos;s name: check)</span>}</p>
                   {a.note && <p className="text-slate-600">Note: {a.note}</p>}
                 </div>
@@ -179,7 +179,7 @@ export default function AdminPayouts() {
                 </button>
                 {open === b.id && batch && batch.id === b.id && (
                   <div className="px-3 pb-4 space-y-3">
-                    {batch.refunded > 0 && <p role="alert" className="bg-rose-50 border border-rose-200 text-rose-900 font-bold p-2">{batch.refunded} payment(s) in this batch were refunded since it was prepared. Cancel it and prepare a new one.</p>}
+                    {batch.refunded > 0 && <p role="alert" className="bg-red-50 border border-red-200 text-red-900 font-bold p-2">{batch.refunded} payment(s) in this batch were refunded since it was prepared. Cancel it and prepare a new one.</p>}
                     <div className="flex flex-wrap gap-2">
                       {batch.status === 'draft' && <button type="button" className={btnPrimary} disabled={busy} onClick={() => act(() => jreq(`/api/admin/payout-batches/${b.id}/approve`, 'POST'), 'Batch approved.')}>{tx('Approve')}</button>}
                       {['approved', 'exported'].includes(batch.status) && <a className={`${btnPrimary} inline-flex items-center`} href={`/api/admin/payout-batches/${b.id}/export.csv`} onClick={() => setTimeout(() => { load(); loadBatch(b.id); }, 1200)}>{tx('Download bank file (contains account numbers)')}</a>}
@@ -194,7 +194,7 @@ export default function AdminPayouts() {
                               <td className="py-2 pr-3"><b>{p.name}</b><br /><span className="font-mono text-slate-600">{p.id}</span></td>
                               <td className="pr-3">{p.accountName}<br />{p.bank}</td>
                               <td className="pr-3 text-right tabular-nums"><b>{formatMoney(p.amount)}</b>{p.adjustments ? <><br /><span className="text-slate-600">incl. {formatMoney(p.adjustments)} adjustment</span></> : null}</td>
-                              <td className="pr-3">{p.status}{p.reference ? <><br /><span className="font-mono">{p.reference}</span></> : null}{p.failureReason ? <><br /><span className="text-rose-800">{p.failureReason}</span></> : null}</td>
+                              <td className="pr-3">{p.status}{p.reference ? <><br /><span className="font-mono">{p.reference}</span></> : null}{p.failureReason ? <><br /><span className="text-red-800">{p.failureReason}</span></> : null}</td>
                               <td className="text-right">
                                 {p.status === 'pending' && ['approved', 'exported'].includes(batch.status) && (
                                   <span className="inline-flex gap-1.5"><button type="button" className={btnPrimary} disabled={busy} onClick={() => markPaid(p.id)}>{tx('Mark paid')}</button><button type="button" className={btn} disabled={busy} onClick={() => markFailed(p.id)}>{tx('Failed')}</button></span>

@@ -125,7 +125,7 @@ export default function FacilityLocumsTab({
                         : st === 'expiring'
                         ? 'bg-amber-100 text-amber-900 border-amber-300'
                         : st === 'expired'
-                        ? 'bg-rose-100 text-rose-800 border-rose-300'
+                        ? 'bg-red-50 text-red-900 border-red-300'
                         : 'bg-slate-100 text-slate-600 border-slate-300';
                     const badgeLabel =
                       st === 'valid'

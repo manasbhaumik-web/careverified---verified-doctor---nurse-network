@@ -301,7 +301,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                         : videoState === 'connecting'
                         ? 'bg-amber-50 text-amber-800 border border-amber-300'
                         : videoState === 'failed'
-                        ? 'bg-rose-50 text-rose-800 border border-rose-300'
+                        ? 'bg-red-50 text-red-800 border border-red-300'
                         : 'bg-slate-100 text-slate-700 border border-slate-300'
                     }`}
                   >
@@ -353,7 +353,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
             <button
               type="button"
               onClick={() => setShowEmergencyModal(true)}
-              className="inline-flex items-center gap-1.5 bg-rose-700 hover:bg-rose-800 text-white text-xs font-black px-3 py-2 cursor-pointer transition-colors shadow-xs rounded-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none"
+              className="inline-flex items-center gap-1.5 bg-red-700 hover:bg-red-800 text-white text-xs font-black px-3 py-2 cursor-pointer transition-colors shadow-xs rounded-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none"
               title={tx('Escalate to 999 MERS Emergency Response Services (Alt+E)')}
               aria-label={tx('Escalate to 999 MERS Emergency Response Services')}
             >
@@ -364,7 +364,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
             {/* End Visit Button */}
             <button
               onClick={end}
-              className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-3.5 py-2 cursor-pointer transition-colors shadow-xs rounded-none"
+              className="inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold px-3.5 py-2 cursor-pointer transition-colors shadow-xs rounded-none"
             >
               <PhoneOff className="h-3.5 w-3.5" />
               <span>{tx('End & Finalize')}</span>
@@ -391,9 +391,9 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                       )}
                       {videoState === 'connecting' && <span className="bg-amber-900/80 border border-amber-500/50 px-3 py-1.5 text-amber-200">{tx('Connecting encrypted video…')}</span>}
                       {videoState === 'failed' && (
-                        <div className="bg-rose-950/90 border border-rose-500 p-3 space-y-2 max-w-xs">
-                          <p className="text-rose-200 font-bold">{tx('Video connection interrupted.')}</p>
-                          <button onClick={startVideo} className="bg-rose-700 hover:bg-rose-600 text-white px-3 py-1 font-bold text-xs cursor-pointer rounded-none">
+                        <div className="bg-red-950/90 border border-red-500 p-3 space-y-2 max-w-xs">
+                          <p className="text-red-200 font-bold">{tx('Video connection interrupted.')}</p>
+                          <button onClick={startVideo} className="bg-red-700 hover:bg-red-600 text-white px-3 py-1 font-bold text-xs cursor-pointer rounded-none">
                             {tx('Retry Call Setup')}
                           </button>
                         </div>
@@ -409,7 +409,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                         aria-pressed={micOn}
                         aria-label={micOn ? tx('Mute microphone') : tx('Unmute microphone')}
                         className={`h-8 px-2.5 flex items-center gap-1 text-xs font-bold rounded-none cursor-pointer transition-colors ${
-                          micOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-rose-600 text-white hover:bg-rose-700'
+                          micOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-red-600 text-white hover:bg-red-700'
                         }`}
                       >
                         {micOn ? <Mic className="h-3.5 w-3.5 text-emerald-400" /> : <MicOff className="h-3.5 w-3.5 text-white" />}
@@ -421,7 +421,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                         aria-pressed={camOn}
                         aria-label={camOn ? tx('Turn off camera') : tx('Turn on camera')}
                         className={`h-8 px-2.5 flex items-center gap-1 text-xs font-bold rounded-none cursor-pointer transition-colors ${
-                          camOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-rose-600 text-white hover:bg-rose-700'
+                          camOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-red-600 text-white hover:bg-red-700'
                         }`}
                       >
                         {camOn ? <Video className="h-3.5 w-3.5 text-emerald-400" /> : <VideoOff className="h-3.5 w-3.5 text-white" />}
@@ -437,8 +437,8 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                 <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
                   <span className="font-extrabold uppercase tracking-wider text-xs text-slate-500">{tx('Patient Triage Intake')}</span>
                   {consult.redFlags && consult.redFlags.length > 0 ? (
-                    <span className="inline-flex items-center gap-1 text-2xs font-bold text-rose-800 bg-rose-50 border border-rose-300 px-2 py-0.5">
-                      <AlertTriangle className="h-3 w-3 text-rose-600" /> {tx('Red Flags ({n})', { n: consult.redFlags.length })}
+                    <span className="inline-flex items-center gap-1 text-2xs font-bold text-red-800 bg-red-50 border border-red-300 px-2 py-0.5">
+                      <AlertTriangle className="h-3 w-3 text-red-600" /> {tx('Red Flags ({n})', { n: consult.redFlags.length })}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-2xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5">
@@ -496,7 +496,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                       ))}
                       <div ref={endRef} />
                     </div>
-                    {error && <p className="text-xs font-bold text-rose-700 px-3 py-1 bg-rose-50">{error}</p>}
+                    {error && <p className="text-xs font-bold text-red-700 px-3 py-1 bg-red-50">{error}</p>}
                     <form onSubmit={send} className="flex gap-1.5 p-2 border-t border-slate-100 bg-white">
                       <input value={text} onChange={e => setText(e.target.value)} maxLength={2000} placeholder={tx('Type a message…')}
                         className="flex-1 border border-slate-200 px-2.5 py-1.5 text-xs focus:outline-none focus:border-[color:var(--t-600)]" aria-label={tx('Message')} />
@@ -538,7 +538,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                     aria-pressed={micOn}
                     aria-label={micOn ? tx('Mute microphone') : tx('Unmute microphone')}
                     className={`h-9 px-3 flex items-center gap-1.5 text-xs font-bold rounded-none cursor-pointer transition-colors ${
-                      micOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-rose-600 text-white hover:bg-rose-700'
+                      micOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-red-600 text-white hover:bg-red-700'
                     }`}
                   >
                     {micOn ? <Mic className="h-4 w-4 text-emerald-400" /> : <MicOff className="h-4 w-4 text-white" />}
@@ -550,7 +550,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                     aria-pressed={camOn}
                     aria-label={camOn ? tx('Turn off camera') : tx('Turn on camera')}
                     className={`h-9 px-3 flex items-center gap-1.5 text-xs font-bold rounded-none cursor-pointer transition-colors ${
-                      camOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-rose-600 text-white hover:bg-rose-700'
+                      camOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-red-600 text-white hover:bg-red-700'
                     }`}
                   >
                     {camOn ? <Video className="h-4 w-4 text-emerald-400" /> : <VideoOff className="h-4 w-4 text-white" />}
@@ -590,7 +590,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                     : videoState === 'connecting'
                     ? 'bg-amber-50 text-amber-800 border border-amber-300'
                     : videoState === 'failed'
-                    ? 'bg-rose-50 text-rose-800 border border-rose-300'
+                    ? 'bg-red-50 text-red-800 border border-red-300'
                     : 'bg-slate-100 text-slate-700 border border-slate-300'
                 }`}
               >
@@ -601,7 +601,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
           </div>
           <p className="text-xs text-slate-500 mt-0.5">{isVideo ? tx('Encrypted Video Consult') : tx('Encrypted Text Chat')} · {tx('started {time}', { time: consult.acceptedAt ? new Date(consult.acceptedAt).toLocaleTimeString() : '' })}</p>
         </div>
-        <button onClick={end} className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-4 py-2 cursor-pointer rounded-none">
+        <button onClick={end} className="inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold px-4 py-2 cursor-pointer rounded-none">
           <PhoneOff className="h-4 w-4" /> {tx('End')}
         </button>
       </header>
@@ -616,8 +616,8 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                 {videoState === 'idle' && <span>{tx('Waiting for the doctor to start the video call. You can chat in the meantime.')}</span>}
                 {videoState === 'connecting' && <span className="bg-amber-900/80 border border-amber-500/50 px-3 py-1.5 text-amber-200">{tx('Connecting encrypted video…')}</span>}
                 {videoState === 'failed' && (
-                  <div className="bg-rose-950/90 border border-rose-500 p-3 space-y-2 max-w-xs">
-                    <p className="text-rose-200 font-bold">{tx('Video could not connect. Use the chat, or reconnect.')}</p>
+                  <div className="bg-red-950/90 border border-red-500 p-3 space-y-2 max-w-xs">
+                    <p className="text-red-200 font-bold">{tx('Video could not connect. Use the chat, or reconnect.')}</p>
                   </div>
                 )}
               </div>
@@ -630,7 +630,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                   aria-pressed={micOn}
                   aria-label={micOn ? tx('Mute microphone') : tx('Unmute microphone')}
                   className={`h-9 px-3 flex items-center gap-1.5 text-xs font-bold rounded-none cursor-pointer transition-colors ${
-                    micOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-rose-600 text-white hover:bg-rose-700'
+                    micOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-red-600 text-white hover:bg-red-700'
                   }`}
                 >
                   {micOn ? <Mic className="h-4 w-4 text-emerald-400" /> : <MicOff className="h-4 w-4 text-white" />}
@@ -642,7 +642,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                   aria-pressed={camOn}
                   aria-label={camOn ? tx('Turn off camera') : tx('Turn on camera')}
                   className={`h-9 px-3 flex items-center gap-1.5 text-xs font-bold rounded-none cursor-pointer transition-colors ${
-                    camOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-rose-600 text-white hover:bg-rose-700'
+                    camOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-red-600 text-white hover:bg-red-700'
                   }`}
                 >
                   {camOn ? <Video className="h-4 w-4 text-emerald-400" /> : <VideoOff className="h-4 w-4 text-white" />}
@@ -663,7 +663,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
             ))}
             <div ref={endRef} />
           </div>
-          {error && <p className="text-xs font-bold text-rose-700 px-4 py-2 bg-rose-50">{error}</p>}
+          {error && <p className="text-xs font-bold text-red-700 px-4 py-2 bg-red-50">{error}</p>}
           <form onSubmit={send} className="flex gap-2 p-3 border-t border-slate-100">
             <input value={text} onChange={e => setText(e.target.value)} maxLength={2000} placeholder={tx('Type a message…')}
               className="flex-1 border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-[color:var(--t-600)]" aria-label={tx('Message')} />
@@ -680,17 +680,17 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
           aria-labelledby="emergency-modal-title"
           className="fixed inset-0 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in"
         >
-          <div className="bg-white rounded-none max-w-lg w-full border-2 border-rose-600 shadow-2xl relative space-y-5 p-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between border-b border-rose-100 pb-4">
+          <div className="bg-white rounded-none max-w-lg w-full border-2 border-red-600 shadow-2xl relative space-y-5 p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between border-b border-red-100 pb-4">
               <div className="flex items-center gap-3">
-                <span className="p-2 bg-rose-100 text-rose-700 border border-rose-300 rounded-none">
-                  <Siren className="h-6 w-6 text-rose-600 animate-pulse" />
+                <span className="p-2 bg-red-100 text-red-700 border border-red-300 rounded-none">
+                  <Siren className="h-6 w-6 text-red-600 animate-pulse" />
                 </span>
                 <div>
-                  <h3 id="emergency-modal-title" className="text-base font-black text-rose-950 leading-tight">
+                  <h3 id="emergency-modal-title" className="text-base font-black text-red-950 leading-tight">
                     {tx('999 MERS Emergency Escalation')}
                   </h3>
-                  <p className="text-2xs font-bold text-rose-700 uppercase tracking-widest mt-0.5">
+                  <p className="text-2xs font-bold text-red-700 uppercase tracking-widest mt-0.5">
                     {tx('Malaysian Emergency Response Services · Act 586 Protocol')}
                   </p>
                 </div>
@@ -705,12 +705,12 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
               </button>
             </div>
 
-            <div className="bg-rose-50 border border-rose-200 p-4 rounded-none space-y-2 text-xs">
-              <div className="flex items-center gap-2 text-rose-900 font-extrabold">
-                <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+            <div className="bg-red-50 border border-red-200 p-4 rounded-none space-y-2 text-xs">
+              <div className="flex items-center gap-2 text-red-900 font-extrabold">
+                <AlertTriangle className="h-4 w-4 text-red-600 shrink-0" />
                 <span>{tx('High-Acuity Telehealth Deterioration Detected')}</span>
               </div>
-              <p className="text-rose-800 font-semibold leading-relaxed">
+              <p className="text-red-800 font-semibold leading-relaxed">
                 {tx('This action initiates direct emergency dispatch coordination with nearest public hospital ambulance command under Malaysian Ministry of Health protocols.')}
               </p>
             </div>
@@ -746,7 +746,7 @@ export default function ConsultRoom({ consultId, myUserId, isDoctor, onEnded, on
                   setShowEmergencyModal(false);
                   setText(tx('🚨 [STATUTORY EMERGENCY DISPATCH] Clinician escalated consultation to 999 MERS Emergency Response Services. Telemetry relayed to EMS.'));
                 }}
-                className="flex-1 py-3 bg-rose-700 hover:bg-rose-800 text-white text-xs font-black rounded-none transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:outline-none"
+                className="flex-1 py-3 bg-red-700 hover:bg-red-800 text-white text-xs font-black rounded-none transition-colors shadow-sm cursor-pointer flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none"
               >
                 <Siren className="h-4 w-4 animate-pulse" />
                 <span>{tx('Confirm & Dispatch 999 Ambulance')}</span>

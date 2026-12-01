@@ -76,10 +76,10 @@ export function ReviewActions({ request, onDone }: { request: any; onDone: () =>
         <label className="text-xs font-black uppercase text-slate-600 block mb-1.5 tracking-wider">{tx('Note to practitioner (required to reject or request more information)')}</label>
         <textarea className={field} rows={2} value={note} onChange={e => setNote(e.target.value)} maxLength={1000} />
       </div>
-      {error && <p className="text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded-none p-2.5">{error}</p>}
+      {error && <p className="text-xs font-bold text-red-800 bg-red-50 border border-red-200 rounded-none p-2.5">{error}</p>}
       <div className="flex flex-wrap gap-2 justify-end pt-1">
         <button disabled={busy} onClick={() => decide('reject')}
-          className="h-10 px-4 bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-bold uppercase tracking-wider rounded-none flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-all">
+          className="h-10 px-4 bg-white border border-red-200 hover:bg-red-50 text-red-700 text-xs font-bold uppercase tracking-wider rounded-none flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-all">
           <X className="h-4 w-4" /> Reject
         </button>
         <button disabled={busy} onClick={() => decide('request_info')}
@@ -96,7 +96,7 @@ export function ReviewActions({ request, onDone }: { request: any; onDone: () =>
 }
 
 const FLAG_LABEL: Record<string, { text: string; cls: string }> = {
-  licence_expired: { text: 'Licence expired', cls: 'bg-rose-100 text-rose-800' },
+  licence_expired: { text: 'Licence expired', cls: 'bg-red-100 text-red-800' },
   licence_expiring: { text: 'Licence expiring ≤30d', cls: 'bg-amber-100 text-amber-800' },
   reverification_due: { text: 'Re-verification due ≤30d', cls: 'bg-amber-100 text-amber-800' },
   no_expiry_on_file: { text: 'No expiry on file', cls: 'bg-slate-200 text-slate-700' },
@@ -216,7 +216,7 @@ export default function AdminTrustPanel({ onChanged, activeSub, currentSubRole =
 
   return (
     <div className="space-y-6 text-slate-800">
-      {error && <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-none p-3">{error}</p>}
+      {error && <p className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-none p-3">{error}</p>}
 
       {(!activeSub || activeSub === 'watchlist') && (
         <section className="bg-white border border-[color:var(--t-200)] rounded-none p-5 shadow-xs space-y-3">
@@ -264,7 +264,7 @@ export default function AdminTrustPanel({ onChanged, activeSub, currentSubRole =
                       {p.verificationStatus === 'Suspended'
                         ? <button onClick={() => act(() => post(`/api/professionals/${p.id}/reinstate`, {}))} className="inline-flex items-center gap-1 text-emerald-700 font-bold cursor-pointer"><ShieldCheck className="h-3.5 w-3.5" />{tx('Reinstate')}</button>
                         : p.verificationStatus.startsWith('Verified')
-                          ? <button onClick={() => handleOpenSanctionDrawer(p)} className="inline-flex items-center gap-1 text-rose-700 font-bold hover:text-rose-800 cursor-pointer"><ShieldOff className="h-3.5 w-3.5" />{tx('Sanction Order')}</button>
+                          ? <button onClick={() => handleOpenSanctionDrawer(p)} className="inline-flex items-center gap-1 text-red-700 font-bold hover:text-red-800 cursor-pointer"><ShieldOff className="h-3.5 w-3.5" />{tx('Sanction Order')}</button>
                           : null}
                     </td>
                   </tr>
@@ -342,7 +342,7 @@ export default function AdminTrustPanel({ onChanged, activeSub, currentSubRole =
                       title={!canCountersign ? tx('Four-Eyes Principle: Cannot countersign your own order without super_admin authority') : tx('Confirm and enforce statutory suspension')}
                       className={`px-4 py-1.5 text-xs font-black uppercase tracking-wider inline-flex items-center gap-1.5 transition-colors cursor-pointer rounded-none shadow-xs ${
                         canCountersign
-                          ? 'bg-rose-700 hover:bg-rose-800 text-white'
+                          ? 'bg-red-700 hover:bg-red-800 text-white'
                           : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                       }`}
                     >
@@ -379,7 +379,7 @@ export default function AdminTrustPanel({ onChanged, activeSub, currentSubRole =
                   {(c.status === 'open' || c.status === 'investigating') && (
                     <div className="flex gap-3 pt-1 font-bold">
                       {c.status === 'open' && <button onClick={() => resolve(c, 'investigating')} className="text-amber-700 cursor-pointer">{tx('Start investigation')}</button>}
-                      <button onClick={() => resolve(c, 'upheld')} className="text-rose-700 cursor-pointer">{tx('Uphold')}</button>
+                      <button onClick={() => resolve(c, 'upheld')} className="text-red-700 cursor-pointer">{tx('Uphold')}</button>
                       <button onClick={() => resolve(c, 'dismissed')} className="text-slate-600 cursor-pointer">{tx('Dismiss')}</button>
                     </div>
                   )}

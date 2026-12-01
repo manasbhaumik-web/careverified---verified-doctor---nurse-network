@@ -23,9 +23,15 @@ export default function AdminFacilityApprovals() {
 
   if (!list || list.length === 0) return null;
   return (
-    <section aria-labelledby="fa-h" className="app-card space-y-3 mb-4">
-      <h2 id="fa-h" className="text-sm font-extrabold">{tx('Facilities waiting for approval')} ({list.length})</h2>
-      {msg && <p role="alert" className="text-xs font-bold p-3 border text-rose-900 bg-rose-50 border-rose-200">{msg}</p>}
+    <section aria-labelledby="fa-h" className="bg-white border border-[color:var(--t-200)] border-t-2 border-t-[color:var(--t-600)] shadow-xs mb-4 overflow-hidden">
+      <div className="px-5 py-3.5 bg-[color:var(--t-50)]/45 border-b border-[color:var(--t-200)]">
+        <div className="text-2xs font-extrabold uppercase tracking-widest text-[color:var(--t-700)]">{tx('Act 586 Licensing')}</div>
+        <h2 id="fa-h" className="mt-0.5 font-display text-base font-bold text-slate-900">
+          {tx('Facilities Waiting for Approval')} ({list.length})
+        </h2>
+      </div>
+      <div className="p-5 space-y-3">
+      {msg && <p role="alert" className="text-xs font-bold p-3 border text-red-900 bg-red-50 border-red-200">{msg}</p>}
       <ul className="divide-y divide-[color:var(--t-100)]">
         {list.map(f => (
           <li key={f.id} className="py-3 flex flex-wrap items-start justify-between gap-3">
@@ -37,12 +43,13 @@ export default function AdminFacilityApprovals() {
             <div className="flex flex-wrap items-center gap-2">
               <label className="sr-only" htmlFor={`fa-n-${f.id}`}>{tx('Reason (needed to reject)')}</label>
               <input id={`fa-n-${f.id}`} className="form-input" placeholder={tx('Reason (needed to reject)')} value={notes[f.id] ?? ''} onChange={e => setNotes({ ...notes, [f.id]: e.target.value })} />
-              <button type="button" className="btn btn-sm btn-primary" onClick={() => decide(f.id, 'approve')}>{tx('Approve')}</button>
-              <button type="button" className="btn btn-sm btn-secondary" onClick={() => decide(f.id, 'reject')}>{tx('Reject')}</button>
+              <button type="button" className="btn btn-sm btn-primary min-h-[44px] sm:min-h-[36px]" onClick={() => decide(f.id, 'approve')}>{tx('Approve')}</button>
+              <button type="button" className="btn btn-sm bg-white hover:bg-red-50 text-red-700 border border-red-300 min-h-[44px] sm:min-h-[36px]" onClick={() => decide(f.id, 'reject')}>{tx('Reject')}</button>
             </div>
           </li>
         ))}
       </ul>
+      </div>
     </section>
   );
 }

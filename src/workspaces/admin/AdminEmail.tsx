@@ -9,7 +9,7 @@ interface Status {
   mode: 'smtp' | 'log' | 'off'; smtpHost: string | null; from: string; appUrl: string | null; problems: string[]; counts: Record<string, number>;
   recent: { id: string; createdAt: string; to: string; template: string; lang: string; subject: string; status: string; attempts: number; error: string | null }[];
 }
-const TONE: Record<string, string> = { sent: 'bg-emerald-100 text-emerald-900', logged: 'bg-sky-100 text-sky-900', failed: 'bg-rose-100 text-rose-900', skipped: 'bg-amber-100 text-amber-900', queued: 'bg-slate-100 text-slate-800' };
+const TONE: Record<string, string> = { sent: 'bg-emerald-100 text-emerald-900', logged: 'bg-sky-100 text-sky-900', failed: 'bg-red-100 text-red-900', skipped: 'bg-amber-100 text-amber-900', queued: 'bg-slate-100 text-slate-800' };
 
 /** The board's view of email: is it on, what was sent, what failed and why, and a test button for go-live. */
 export default function AdminEmail() {
@@ -39,8 +39,8 @@ export default function AdminEmail() {
         </div>
         <button type="button" onClick={test} disabled={busy} className="min-h-[36px] px-3 text-xs font-extrabold text-white bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] cursor-pointer disabled:opacity-60">{tx('Send myself a test email')}</button>
       </div>
-      {s.problems.length > 0 && <ul className="text-xs bg-rose-50 border border-rose-200 text-rose-900 font-bold p-3 space-y-1 list-disc pl-6">{s.problems.map(p => <li key={p}>{p}</li>)}</ul>}
-      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-xs font-bold p-2 border ${msg.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'}`}>{msg.text}</p>}
+      {s.problems.length > 0 && <ul className="text-xs bg-red-50 border border-red-200 text-red-900 font-bold p-3 space-y-1 list-disc pl-6">{s.problems.map(p => <li key={p}>{p}</li>)}</ul>}
+      {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-xs font-bold p-2 border ${msg.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-red-50 border-red-200 text-red-900'}`}>{msg.text}</p>}
       <div className="overflow-x-auto">
         <table className="w-full text-xs tabular-nums">
           <thead><tr className="text-left text-xs uppercase text-slate-600"><th className="py-2 pr-3">{tx('When')}</th><th className="pr-3">{tx('To')}</th><th className="pr-3">{tx('Email')}</th><th className="pr-3">{tx('Status')}</th><th>{tx('Detail')}</th></tr></thead>

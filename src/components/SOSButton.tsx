@@ -54,14 +54,14 @@ export default function SOSButton() {
         className="inline-flex shrink-0 items-center gap-1.5 h-10 px-3 bg-white/15 text-white text-xs font-black whitespace-nowrap border-0 hover:bg-white/25 cursor-pointer rounded-none"
         aria-label={tx('Emergency help')}
       >
-        <Siren className="h-4 w-4 text-rose-300" />
+        <Siren className="h-4 w-4 text-red-300" />
         <span>SOS</span>
       </button>
       {open && (
         <div className="fixed inset-0 z-[110] bg-slate-900/60 flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-label={tx('Emergency help')}>
-          <div className="bg-white w-full max-w-md border-2 border-rose-500 shadow-2xl rounded-none p-6 space-y-4">
+          <div className="bg-white w-full max-w-md border-2 border-red-600 shadow-2xl rounded-none p-6 space-y-4">
             <div className="flex justify-between items-start">
-              <h3 className="text-base font-bold text-rose-700 flex items-center gap-2">
+              <h3 className="text-base font-bold text-red-700 flex items-center gap-2">
                 <Siren className="h-5 w-5" />
                 <span>{tx('Emergency')}</span>
               </h3>
@@ -69,7 +69,7 @@ export default function SOSButton() {
             </div>
             <div className="space-y-2">
               {(info?.numbers ?? [{ label: 'National emergency', number: '999' }]).map(n => (
-                <a key={n.number} href={`tel:${n.number}`} className="flex items-center justify-between bg-rose-600 hover:bg-rose-700 text-white px-4 py-3 rounded-none font-black transition-colors">
+                <a key={n.number} href={`tel:${n.number}`} className="flex items-center justify-between bg-red-600 hover:bg-red-700 text-white px-4 py-3 rounded-none font-black transition-colors">
                   <span className="text-xs font-bold">{tx(n.label)}</span><span className="text-xl font-mono">{n.number}</span>
                 </a>
               ))}
@@ -77,15 +77,15 @@ export default function SOSButton() {
             <label className="flex items-center gap-2 text-xs text-slate-600">
               {tx('Where are you? (country code)')}
               <input value={country} onChange={e => changeCountry(e.target.value)} maxLength={2} aria-label={tx('Country code for emergency numbers')}
-                className="w-14 border border-slate-300 rounded-none p-1 text-center font-bold uppercase outline-none focus:border-rose-600" />
+                className="w-14 border border-slate-300 rounded-none p-1 text-center font-bold uppercase outline-none focus:border-red-600" />
             </label>
             {info?.verifyLocal && <p className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 p-2 rounded-none">{tx('We do not have the local number for this country. 112 works on many mobile networks, but check the local emergency number.')}</p>}
             <p className="text-xs text-slate-600">{tx(info?.disclaimer ?? 'MediCred is not an emergency service. Call the number above first.')}</p>
 
             {!result ? (
               <>
-                {error && <p className="text-xs font-bold text-rose-700">{error}</p>}
-                <button onClick={alertTeam} disabled={busy} className="w-full border border-rose-300 text-rose-800 font-bold text-xs py-2.5 rounded-none hover:bg-rose-50 disabled:opacity-60 cursor-pointer transition-colors">
+                {error && <p className="text-xs font-bold text-red-700">{error}</p>}
+                <button onClick={alertTeam} disabled={busy} className="w-full border border-red-300 text-red-800 font-bold text-xs py-2.5 rounded-none hover:bg-red-50 disabled:opacity-60 cursor-pointer transition-colors">
                   {busy ? tx('Sending…') : tx('Also alert the MediCred on-call team (shares your location)')}
                 </button>
               </>

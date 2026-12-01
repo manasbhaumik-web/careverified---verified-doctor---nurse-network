@@ -91,7 +91,7 @@ export const FacilityPackagesTab: React.FC<FacilityPackagesTabProps> = ({
               tabs={[
                 { id: 'packages', label: tx('Medical Packages'), count: packages.length },
                 { id: 'promotions', label: tx('Promotions & Campaign Codes'), count: promotions.length },
-                { id: 'orders', label: tx('Package requests'), count: packageOrders.length },
+                { id: 'orders', label: tx('Package Requests'), count: packageOrders.length },
               ]}
               activeTab={packageSubTab}
               onTabChange={(t) => setPackageSubTab(t as any)}
@@ -254,8 +254,9 @@ export const FacilityPackagesTab: React.FC<FacilityPackagesTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleDeletePackage(pkg.id)}
-                                className="p-1.5 text-rose-600 hover:text-rose-800 border border-slate-200 bg-white hover:bg-rose-50 cursor-pointer"
+                                className="p-1.5 text-red-700 hover:text-red-900 border border-slate-200 bg-white hover:bg-red-50 cursor-pointer"
                                 title={tx('Delete Package')}
+                                aria-label={tx('Delete Package')}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -331,13 +332,17 @@ export const FacilityPackagesTab: React.FC<FacilityPackagesTabProps> = ({
                               type="button"
                               onClick={() => handleEditPromo(pr)}
                               className="p-1 text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                              title={tx('Edit Promotion')}
+                              aria-label={tx('Edit Promotion')}
                             >
                               <Edit3 className="h-3.5 w-3.5" />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeletePromo(pr.id)}
-                              className="p-1 text-rose-600 hover:text-rose-800 border border-slate-200 hover:bg-rose-50 cursor-pointer"
+                              className="p-1 text-red-700 hover:text-red-900 border border-slate-200 hover:bg-red-50 cursor-pointer"
+                              title={tx('Delete Promotion')}
+                              aria-label={tx('Delete Promotion')}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -371,8 +376,8 @@ export const FacilityPackagesTab: React.FC<FacilityPackagesTabProps> = ({
                     <span className="text-xs text-emerald-700 mt-0.5 block">{tx('Not paid online: you confirm and collect it')}</span>
                   </div>
 
-                  <div className="p-4 bg-white border-2 border-slate-900">
-                    <span className="text-xs font-mono font-bold uppercase text-slate-400 block">{tx('Balance after the deposit')}</span>
+                  <div className="p-4 bg-white border border-[color:var(--t-200)]">
+                    <span className="text-xs font-mono font-bold uppercase text-slate-500 block">{tx('Balance after the deposit')}</span>
                     <div className="text-2xl font-black text-slate-900 mt-1 tabular-nums">
                       RM {packageOrders.reduce((sum, o) => sum + (o.remaining_payable_myr || 0), 0).toLocaleString('en-MY', { minimumFractionDigits: 2 })}
                     </div>

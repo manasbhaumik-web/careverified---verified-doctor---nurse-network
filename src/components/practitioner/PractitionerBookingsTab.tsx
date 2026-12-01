@@ -250,8 +250,8 @@ export default function PractitionerBookingsTab({
                       if (selectedBookingForPrescribe && selectedBookingForPrescribe.id !== booking.id) onCancelPrescription();
                       setSelectedId(booking.id);
                     }}
-                    className={`w-full text-left p-3.5 transition-colors block border-l-4 ${
-                      isSelected ? 'bg-[color:var(--t-50)]/70 border-l-[color:var(--t-600)]' : 'bg-white hover:bg-[#F4FDFF] border-l-transparent'
+                    className={`w-full text-left p-3.5 transition-colors block ${
+                      isSelected ? 'bg-[color:var(--t-50)]/70 ring-1 ring-inset ring-[color:var(--t-600)]' : 'bg-white hover:bg-[color:var(--t-50)]/40'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">

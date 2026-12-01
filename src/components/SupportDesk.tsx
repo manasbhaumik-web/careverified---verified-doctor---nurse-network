@@ -130,7 +130,7 @@ export default function SupportDesk({
           title={tx('Help & support')}
           description={tx('Tell us what went wrong. Safety concerns are answered first.')}
           actions={
-            <p className="text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-900 p-3 flex gap-2 items-center max-w-sm"><AlertTriangle className="h-4 w-4 shrink-0" />{tx('If you or someone else is in danger, call 999. Do not wait for a support reply.')}</p>
+            <p className="text-xs font-semibold bg-red-50 border border-red-300 text-red-900 p-3 flex gap-2 items-center max-w-sm"><AlertTriangle className="h-4 w-4 shrink-0 text-red-700" />{tx('If you or someone else is in danger, call 999. Do not wait for a support reply.')}</p>
           }
         />
       )}
@@ -216,7 +216,7 @@ export default function SupportDesk({
         </section>
       </div>
       </div>
-      <TestimonialForm />
+      {currentUser?.role === 'patient' && <TestimonialForm />}
       </div>
     </div>
   );

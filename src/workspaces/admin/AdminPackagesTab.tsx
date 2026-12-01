@@ -250,7 +250,7 @@ export const AdminPackagesTab: React.FC<AdminPackagesTabProps> = ({
                                     confirmLabel: tx('Delete Package'),
                                     onConfirm: () => handleUninstallPackage(pkg.id),
                                   })}
-                                  className="h-8 px-2.5 text-slate-600 hover:text-rose-700 hover:bg-rose-50 rounded-none border border-transparent hover:border-rose-200 transition-all cursor-pointer flex items-center gap-1 text-xs font-bold"
+                                  className="h-8 px-2.5 text-slate-600 hover:text-red-700 hover:bg-red-50 rounded-none border border-transparent hover:border-red-200 transition-all cursor-pointer flex items-center gap-1 text-xs font-bold"
                                   title={tx('Delete this package')}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />

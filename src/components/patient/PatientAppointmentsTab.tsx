@@ -415,7 +415,7 @@ export default function PatientAppointmentsTab({
                     onClick={() => setSelectedId(b.id)}
                     className={`w-full text-left p-4 transition-colors cursor-pointer block ${
                       isSelected
-                        ? 'bg-[color:var(--t-50)]/70 border-l-2 border-l-[color:var(--t-600)]'
+                        ? 'bg-[color:var(--t-50)]/70 ring-1 ring-inset ring-[color:var(--t-600)]'
                         : 'hover:bg-slate-50/70'
                     }`}
                   >

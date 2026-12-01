@@ -31,6 +31,12 @@
   --sys-bg-mint: #ecfdf5;
   --sys-border-emerald: #a7f3d0;
 
+  /* True Clinical Danger / Alert Tokens (never remapped to brand cyan) */
+  --danger-bg: #fef2f2;
+  --danger-border: #fca5a5;
+  --danger-ink: #991b1b;
+  --danger-accent: #dc2626;
+
   /* Layer 3: Typography (100% DM Sans across display & body) */
   --font-display: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
@@ -577,11 +583,7 @@ a:focus-visible {
   transition: border-color .15s, box-shadow .15s, background-color .15s;
 }
 .form-input.pl-10 { padding-left: 2.5rem; }
-.form-input.h-8, select.h-8 { height: 32px; }
-.form-input.h-9, select.h-9 { height: 36px; }
 .form-input.h-10, select.h-10 { height: 40px; }
-.form-input.h-11, select.h-11 { height: 44px; }
-.form-input.h-12, select.h-12 { height: 48px; }
 .form-input::placeholder,
 input::placeholder,
 textarea::placeholder { color: #64748B; }
@@ -612,11 +614,7 @@ select:not([multiple]):not([size]) {
   background-image: none !important;
 }
 
-select.h-8:not([multiple]):not([size]) { height: 32px; }
-select.h-9:not([multiple]):not([size]) { height: 36px; }
 select.h-10:not([multiple]):not([size]) { height: 40px; }
-select.h-11:not([multiple]):not([size]) { height: 44px; }
-select.h-12:not([multiple]):not([size]) { height: 48px; }
 
 select::-ms-expand,
 .form-select::-ms-expand,
@@ -1247,15 +1245,15 @@ span.text-2xs[class*="px-"][class*="border"] {
 .brand-load-pulse { stroke-dasharray: 1; animation: brand-load-draw 1.8s ease-in-out infinite; }
 .brand-load-shield { transform-box: fill-box; transform-origin: center; animation: brand-load-breathe 1.8s ease-in-out infinite; }
 
-/* Unified Workspace Page Content Surface & Spacing System (Patient, Doctor, Nurse, Facility, Pharmacy) */
+/* Unified Workspace Page Content Surface & Spacing System (Patient, Doctor, Nurse, Facility, Pharmacy, Admin) */
 :root {
-  /* Professional Cool Architectural Slate canvas: creates crisp lift for pure #FFFFFF cards,
-     soft slate-50 card headers, and deep brand navigation rails without cyan washout. */
-  --ws-canvas: color-mix(in srgb, var(--t-100) 12%, #E4EBF2);
+  /* Matches Login Page & Main Page light tinted canvas (--t-bg) so every surface stays airy and unified. */
+  --ws-canvas: var(--t-bg);
 }
 .ws-card {
   background-color: #FFFFFF;
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  border: 1px solid var(--t-200);
+  border-radius: 0px !important;
   box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
   overflow: hidden;
   transition: border-color 150ms ease;
@@ -1269,17 +1267,28 @@ span.text-2xs[class*="px-"][class*="border"] {
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.875rem 1.25rem;
-  background-color: rgba(248, 250, 252, 0.85);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+  background-color: color-mix(in srgb, var(--t-50) 55%, #F8FAFC);
+  border-bottom: 1px solid var(--t-200);
 }
 .ws-card-body {
   padding: 1.25rem;
 }
 .ws-toolbar {
   background-color: #FFFFFF;
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  border: 1px solid var(--t-200);
+  border-radius: 0px !important;
   box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
   padding: 0.75rem 1rem;
+}
+.ws-alert-danger {
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-ink);
+  border-radius: 0px !important;
+}
+.ws-row-active {
+  background-color: color-mix(in srgb, var(--t-50) 75%, white);
+  box-shadow: inset 0 0 0 1px var(--t-600);
 }
 
 /* =============================================================

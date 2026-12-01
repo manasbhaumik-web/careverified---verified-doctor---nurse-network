@@ -152,7 +152,7 @@ export default function PatientOverviewTab(props: PatientOverviewTabProps) {
           className="bg-emerald-50 border border-emerald-300 rounded-none px-5 py-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="h-9 w-9 shrink-0 rounded-lg bg-white border border-emerald-200 text-emerald-700 flex items-center justify-center">
+            <span className="h-9 w-9 shrink-0 rounded-none bg-white border border-emerald-200 text-emerald-700 flex items-center justify-center">
               <Radio className="h-4 w-4 animate-pulse" aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -172,7 +172,7 @@ export default function PatientOverviewTab(props: PatientOverviewTabProps) {
           <button
             type="button"
             onClick={props.onOpenLiveRoom}
-            className="btn btn-sm rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white border-emerald-800 shrink-0 inline-flex items-center gap-1.5"
+            className="btn btn-sm rounded-none bg-emerald-700 hover:bg-emerald-800 text-white border-emerald-800 shrink-0 inline-flex items-center gap-1.5"
           >
             <Video className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{tx('Rejoin Live Consultation')}</span>
@@ -523,7 +523,7 @@ export default function PatientOverviewTab(props: PatientOverviewTabProps) {
           </div>
 
           <div className="p-5 flex-1 flex flex-col gap-3">
-            <div className="p-3 rounded-lg bg-slate-50/60 border border-slate-200">
+            <div className="p-3 rounded-none bg-slate-50/60 border border-slate-200">
               <div className="text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">{tx('Allergies')}</div>
               {patientAllergies.length ? (
                 <div className="flex flex-wrap gap-1.5">
@@ -538,7 +538,7 @@ export default function PatientOverviewTab(props: PatientOverviewTabProps) {
               )}
             </div>
 
-            <div className="p-3 rounded-lg bg-slate-50/60 border border-slate-200 flex-1">
+            <div className="p-3 rounded-none bg-slate-50/60 border border-slate-200 flex-1">
               <div className="text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">{tx('Conditions')}</div>
               {patientConditions.length ? (
                 <div className="flex flex-wrap gap-1.5">
