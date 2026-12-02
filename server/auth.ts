@@ -65,6 +65,21 @@ declare global {
 
 try { db.exec("ALTER TABLE users ADD COLUMN sessions_valid_after TEXT"); } catch { /* column already exists */ }
 try { db.exec("ALTER TABLE users ADD COLUMN admin_sub_role TEXT DEFAULT 'super_admin'"); } catch { /* column already exists */ }
+// A short, justified, audited lease on another Board role (see POST /api/admin/subrole/elevation).
+try { db.exec("ALTER TABLE users ADD COLUMN elevated_sub_role TEXT"); } catch { /* column already exists */ }
+try { db.exec("ALTER TABLE users ADD COLUMN elevated_until TEXT"); } catch { /* column already exists */ }
+
+/**
+ * The Board role an admin is acting under right now: an unexpired elevation lease if there is one, otherwise the role
+ * the account was assigned. Always worked out on the server; nothing the browser sends can change it.
+ */
+export function effectiveAdminSubRole(row: { adminSubRole?: unknown; elevatedSubRole?: unknown; elevatedUntil?: unknown }): AdminSubRole {
+  const lease = row.elevatedSubRole;
+  if (typeof lease === "string" && lease in ADMIN_SUB_ROLES && typeof row.elevatedUntil === "string" && Date.parse(row.elevatedUntil) > Date.now()) {
+    return lease as AdminSubRole;
+  }
+  return normalizeAdminSubRole(row.adminSubRole);
+}
 
 const COOKIE = "cv_session";
 const SESSION_DAYS = 7;
@@ -177,7 +192,7 @@ export function loadSession(req: Request, _res: Response, next: NextFunction) {
   const token = readCookie(req, COOKIE);
   if (token && !revokedTokens.has(sha(token))) {
     const row = db.prepare(
-      `SELECT u.id, u.email, u.name, u.role, u.avatar_url AS avatarUrl, u.profile_id AS profileId, u.facility_id AS facilityId, u.admin_sub_role AS adminSubRole, u.status, s.expires_at AS expiresAt
+      `SELECT u.id, u.email, u.name, u.role, u.avatar_url AS avatarUrl, u.profile_id AS profileId, u.facility_id AS facilityId, u.admin_sub_role AS adminSubRole, u.elevated_sub_role AS elevatedSubRole, u.elevated_until AS elevatedUntil, u.status, s.expires_at AS expiresAt
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`
     ).get(sha(token)) as any;
     if (row && new Date(row.expiresAt) > new Date() && !entityAccessProblem(row)) {
@@ -189,14 +204,14 @@ export function loadSession(req: Request, _res: Response, next: NextFunction) {
         avatarUrl: row.avatarUrl,
         profileId: row.profileId,
         facilityId: row.facilityId ?? null,
-        adminSubRole: row.role === "admin" ? normalizeAdminSubRole(row.adminSubRole) : undefined,
+        adminSubRole: row.role === "admin" ? effectiveAdminSubRole(row) : undefined,
       };
     } else {
       // Serverless fallback when request lands on a freshly started instance
       const signed = verifySignedToken(token);
       if (signed) {
         const uRow = db.prepare(
-          `SELECT id, email, name, role, avatar_url AS avatarUrl, profile_id AS profileId, facility_id AS facilityId, admin_sub_role AS adminSubRole, status, sessions_valid_after AS validAfter FROM users WHERE id = ?`
+          `SELECT id, email, name, role, avatar_url AS avatarUrl, profile_id AS profileId, facility_id AS facilityId, admin_sub_role AS adminSubRole, elevated_sub_role AS elevatedSubRole, elevated_until AS elevatedUntil, status, sessions_valid_after AS validAfter FROM users WHERE id = ?`
         ).get(signed.userId) as any;
         // Deleting a person's session rows must really end their sessions: a token made before the last password change is refused.
         const revoked = uRow?.validAfter && signed.issuedAt < Date.parse(uRow.validAfter);
@@ -209,7 +224,7 @@ export function loadSession(req: Request, _res: Response, next: NextFunction) {
             avatarUrl: uRow.avatarUrl,
             profileId: uRow.profileId,
             facilityId: uRow.facilityId ?? null,
-            adminSubRole: uRow.role === "admin" ? normalizeAdminSubRole(uRow.adminSubRole) : undefined,
+            adminSubRole: uRow.role === "admin" ? effectiveAdminSubRole(uRow) : undefined,
           };
         }
       }
@@ -309,7 +324,7 @@ export function attemptLogin(req: Request, email: string, password: string, role
     avatarUrl: row.avatar_url,
     profileId: row.profile_id,
     facilityId: row.facility_id ?? null,
-    adminSubRole: row.role === "admin" ? normalizeAdminSubRole(row.admin_sub_role) : undefined,
+    adminSubRole: row.role === "admin" ? effectiveAdminSubRole({ adminSubRole: row.admin_sub_role, elevatedSubRole: row.elevated_sub_role, elevatedUntil: row.elevated_until }) : undefined,
   };
 }
 

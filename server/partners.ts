@@ -3,7 +3,7 @@ import rateLimit from "express-rate-limit";
 import type { Application, Response } from "express";
 import { db } from "./db";
 import { audit } from "./audit";
-import { requireRole } from "./auth";
+import { requireRole, requireAdminGroup } from "./auth";
 import { notifyAdmins } from "./verification";
 import { email, emailAdmins } from "./mail";
 import { pickMailLang } from "./mailTemplates";
@@ -76,7 +76,7 @@ export function registerPartners(app: Application) {
     res.status(201).json({ status: "success", data: { id } });
   });
 
-  app.get("/api/admin/partner-enquiries", requireRole("admin"), (req, res) => {
+  app.get("/api/admin/partner-enquiries", requireAdminGroup("growth"), (req, res) => {
     const status = str(req.query.status, 12);
     const rows = (PARTNER_STATUSES as readonly string[]).includes(status)
       ? db.prepare("SELECT * FROM partner_enquiries WHERE status = ? ORDER BY created_at DESC LIMIT 200").all(status)
@@ -85,7 +85,7 @@ export function registerPartners(app: Application) {
     res.json({ status: "success", data: { counts, rows } });
   });
 
-  app.post("/api/admin/partner-enquiries/:id/status", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/partner-enquiries/:id/status", requireAdminGroup("growth"), (req, res) => {
     const status = str(req.body?.status, 12);
     if (!(PARTNER_STATUSES as readonly string[]).includes(status)) return fail(res, 400, "Choose new, contacted, onboarded or declined.");
     const r = db.prepare("UPDATE partner_enquiries SET status = ?, note = COALESCE(?, note), updated_at = ? WHERE id = ?").run(status, str(req.body?.note, 500) || null, iso(), req.params.id);
@@ -95,7 +95,7 @@ export function registerPartners(app: Application) {
   });
 
   // Declined or finished enquiries should not be kept for ever.
-  app.delete("/api/admin/partner-enquiries/:id", requireRole("admin"), (req, res) => {
+  app.delete("/api/admin/partner-enquiries/:id", requireAdminGroup("growth"), (req, res) => {
     const r = db.prepare("DELETE FROM partner_enquiries WHERE id = ?").run(req.params.id);
     if (!r.changes) return fail(res, 404, "Enquiry not found.");
     audit(req, "partner.enquiry.delete", { target: ["partner_enquiry", req.params.id] });
