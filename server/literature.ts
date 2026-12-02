@@ -2,7 +2,7 @@ import crypto from "crypto";
 import type { Application, Response } from "express";
 import { db } from "./db";
 import { audit } from "./audit";
-import { requireRole } from "./auth";
+import { requireRole, requireAdminGroup } from "./auth";
 import { notify, notifyAdmins } from "./verification";
 
 /**
@@ -184,7 +184,7 @@ export async function refreshTrackedTopics() {
 }
 
 export function registerLiteratureRoutes(app: Application, ctx: LiteratureCtx) {
-  const admin = requireRole("admin");
+  const admin = requireAdminGroup("growth");
 
   app.get("/api/admin/literature", admin, (req, res) => {
     const status = str(req.query.status, 20);

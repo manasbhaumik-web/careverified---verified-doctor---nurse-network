@@ -1,7 +1,7 @@
 import type { Application } from "express";
 import { db } from "./db";
 import { audit } from "./audit";
-import { requireRole } from "./auth";
+import { requireRole, requireAdminGroup } from "./auth";
 import { str, fail, row, rows } from "./util";
 
 /**
@@ -95,7 +95,7 @@ export const legacyCommissionPct = () => {
 };
 
 export function registerFeeSchedule(app: Application) {
-  app.get("/api/admin/fee-schedule", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/fee-schedule", requireAdminGroup("ops"), (_req, res) => {
     res.json({ status: "success", data: {
       schedule: feeScheduleSummary(), platformFeeTaxPct: platformFeeTaxPct(), professionalsKeepFull: professionalsKeepFull(),
       history: rows("SELECT kind, model, flat_sen, percent, enabled, changed_by, reason, changed_at FROM fee_schedule_history ORDER BY id DESC LIMIT 50")
@@ -103,7 +103,7 @@ export function registerFeeSchedule(app: Application) {
     } });
   });
 
-  app.put("/api/admin/fee-schedule/:kind", requireRole("admin"), (req, res) => {
+  app.put("/api/admin/fee-schedule/:kind", requireAdminGroup("ops"), (req, res) => {
     const kind = req.params.kind;
     if (!(FEE_KINDS as readonly string[]).includes(kind)) return fail(res, 404, "Unknown kind of payment.");
     const b = req.body ?? {};

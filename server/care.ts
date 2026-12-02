@@ -4,7 +4,7 @@ import { assessConsult, normaliseCountry, practitionerMayTreat } from "./telemed
 import type { Application, Response } from "express";
 import { db } from "./db";
 import { audit } from "./audit";
-import { requireAuth, requireRole } from "./auth";
+import { requireAuth, requireRole, requireAdminGroup } from "./auth";
 import { notify, notifyAdmins } from "./verification";
 import { refundPayment, paymentsEnabled } from "./payments";
 import { VerificationStatus } from "../src/types";
@@ -223,7 +223,7 @@ export function registerCareRoutes(app: Application, ctx: Ctx) {
   });
 
   // 7x24 coverage of rostered, verified doctors (admin)
-  app.get("/api/admin/coverage", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/coverage", requireAdminGroup("ops"), (_req, res) => {
     const rows = db.prepare("SELECT profile_id, day, hour FROM roster").all() as any[];
     const grid: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0));
     for (const r of rows) if (verifiedDoctor(r.profile_id)) grid[r.day][r.hour]++;
@@ -502,14 +502,14 @@ export function registerCareRoutes(app: Application, ctx: Ctx) {
     });
   });
 
-  app.get("/api/admin/emergencies", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/emergencies", requireAdminGroup("ops"), (_req, res) => {
     const rows = db.prepare(
       `SELECT e.*, u.name AS userName, u.email AS userEmail FROM emergency_events e LEFT JOIN users u ON u.id = e.user_id ORDER BY e.ts DESC LIMIT 100`
     ).all();
     res.json({ status: "success", data: rows });
   });
 
-  app.post("/api/admin/emergencies/:id/handle", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/emergencies/:id/handle", requireAdminGroup("ops"), (req, res) => {
     const r = db.prepare("UPDATE emergency_events SET status='handled', handled_by=?, handled_at=? WHERE id=? AND status='open'").run(req.user!.id, iso(), req.params.id);
     if (!r.changes) return fail(res, 404, "Event not found or already handled.");
     audit(req, "emergency.handled", { target: ["emergency", req.params.id] });

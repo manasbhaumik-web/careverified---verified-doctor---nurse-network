@@ -3,7 +3,7 @@ import { listProcessors, transferProblems, retentionYearsSet } from "./dataops";
 import type { Application } from "express";
 import { db } from "./db";
 import { audit } from "./audit";
-import { requireAuth, requireRole } from "./auth";
+import { requireAuth, requireRole, requireAdminGroup } from "./auth";
 import { notifyAdmins, notify } from "./verification";
 
 /**
@@ -193,7 +193,7 @@ export function registerPrivacyRoutes(app: Application) {
     });
   });
 
-  app.get("/api/admin/data-requests", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/data-requests", requireAdminGroup("ops"), (_req, res) => {
     const rows = db.prepare(
       `SELECT d.id,d.kind,d.details,d.status,d.created_at AS createdAt,d.due_at AS dueAt,d.resolved_at AS resolvedAt,d.resolution_note AS resolutionNote,u.name AS userName,u.email AS userEmail
        FROM data_requests d LEFT JOIN users u ON u.id = d.user_id ORDER BY (d.status = 'open') DESC, d.due_at ASC LIMIT 200`
@@ -201,7 +201,7 @@ export function registerPrivacyRoutes(app: Application) {
     res.json({ status: "success", data: rows });
   });
 
-  app.post("/api/admin/data-requests/:id/resolve", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/data-requests/:id/resolve", requireAdminGroup("ops"), (req, res) => {
     const r = db.prepare("SELECT * FROM data_requests WHERE id = ?").get(req.params.id) as any;
     if (!r) return fail(res, 404, "Request not found.");
     if (r.status !== "open") return fail(res, 409, "This request is already closed.");
@@ -215,7 +215,7 @@ export function registerPrivacyRoutes(app: Application) {
   });
 
   // ---------- readiness check for admins ----------
-  app.get("/api/admin/privacy-status", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/privacy-status", requireAdminGroup("ops"), (_req, res) => {
     const c = config();
     const overdue = (db.prepare("SELECT COUNT(*) AS n FROM data_requests WHERE status = 'open' AND due_at < ?").get(iso()) as any).n;
     const open = (db.prepare("SELECT COUNT(*) AS n FROM data_requests WHERE status = 'open'").get() as any).n;

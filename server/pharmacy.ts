@@ -5,7 +5,7 @@ import type { Application, Request, RequestHandler, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { db } from "./db";
 import { audit } from "./audit";
-import { createUser, emailTaken, hashPassword, requireRole, verifyPassword } from "./auth";
+import { createUser, emailTaken, hashPassword, requireRole, verifyPassword, requireAdminGroup } from "./auth";
 import { newTotpSecret, otpauthUrl, verifyTotp } from "./totp";
 import { notify } from "./verification";
 import { cleanServices, pharmacyEvent, pharmacyView, rxEffectiveStatus, rxPayload, same, sign } from "./clinical";
@@ -425,7 +425,7 @@ export function registerPharmacyWorkspace(app: Application, ctx: Ctx) {
   });
 
   // ---------- admin: issue and reset pharmacy logins, and see how each pharmacy is doing ----------
-  app.get("/api/admin/pharmacies/summary", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/pharmacies/summary", requireAdminGroup("registry"), (_req, res) => {
     const since = new Date(Date.now() - 30 * DAY).toISOString();
     const out: Record<string, unknown> = {};
     for (const p of rows("SELECT id, licence_no, pharmacist_name, pharmacist_reg, verified_at, licence_expiry, pharmacist_apc_expiry FROM pharmacies")) {
@@ -446,7 +446,7 @@ export function registerPharmacyWorkspace(app: Application, ctx: Ctx) {
     res.json({ status: "success", data: out });
   });
 
-  app.post("/api/admin/pharmacies/:id/account", requireRole("admin"), (req: Request, res) => {
+  app.post("/api/admin/pharmacies/:id/account", requireAdminGroup("registry"), (req: Request, res) => {
     const ph = row("SELECT id, name, verified_at FROM pharmacies WHERE id = ?", req.params.id);
     if (!ph) return fail(res, 404, "Pharmacy not found.");
     if (!ph.verified_at) return fail(res, 409, "Verify the pharmacy's licence and pharmacist before creating a login.");
@@ -462,7 +462,7 @@ export function registerPharmacyWorkspace(app: Application, ctx: Ctx) {
     res.status(201).json({ status: "success", data: { email, password }, message: "Share the email and temporary password with the pharmacy. The password is shown only once." });
   });
 
-  app.post("/api/admin/pharmacies/:id/account/reset", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/pharmacies/:id/account/reset", requireAdminGroup("registry"), (req, res) => {
     const u = row("SELECT id, email FROM users WHERE role = 'pharmacy' AND profile_id = ? AND pharmacy_owner = 1", req.params.id);
     if (!u) return fail(res, 404, "This pharmacy has no owner login yet.");
     const password = tempPassword();
@@ -474,7 +474,7 @@ export function registerPharmacyWorkspace(app: Application, ctx: Ctx) {
   });
 
   // ---------- admin: check the pharmacy against the official registers before it can have logins ----------
-  app.post("/api/admin/pharmacies/:id/verification", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/pharmacies/:id/verification", requireAdminGroup("registry"), (req, res) => {
     const ph = row("SELECT id FROM pharmacies WHERE id = ?", req.params.id);
     if (!ph) return fail(res, 404, "Pharmacy not found.");
     const licenceNumber = str(req.body.licenceNumber, 60), pharmacistName = str(req.body.pharmacistName, 100), pharmacistReg = str(req.body.pharmacistRegNo, 60);

@@ -6,7 +6,7 @@ import rateLimit from "express-rate-limit";
 import type { Application, Request, Response } from "express";
 import { db, dataDir } from "./db";
 import { audit } from "./audit";
-import { requireRole, verifyPassword } from "./auth";
+import { requireRole, verifyPassword, requireAdminGroup } from "./auth";
 import { notify, notifyAdmins } from "./verification";
 import { email } from "./mail";
 import { careVisitForPayout } from "./homecare";
@@ -251,7 +251,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
   });
 
   // ===== admin =====
-  app.get("/api/admin/payouts/overview", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/payouts/overview", requireAdminGroup("ops"), (_req, res) => {
     const { earnings, adjustments } = earningsFor(ctx.getBooking);
     const pids = [...new Set([...earnings.map(e => e.professionalId), ...adjustments.map(a => a.professionalId)])];
     const accounts = new Map(rows("SELECT * FROM payout_accounts").map(a => [a.professional_id as string, a]));
@@ -271,7 +271,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
     res.json({ status: "success", data: { terms: payoutTerms(), fourEyes: fourEyes(), bankAvailable: bankDetailsAvailable(), preview, accounts: toVerify, batches } });
   });
 
-  app.post("/api/admin/payout-accounts/:pid/verify", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/payout-accounts/:pid/verify", requireAdminGroup("ops"), (req, res) => {
     const a = row("SELECT * FROM payout_accounts WHERE professional_id = ?", req.params.pid);
     if (!a) return fail(res, 404, "No bank details for this practitioner.");
     const ok = req.body?.verified === true;
@@ -287,7 +287,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
 
   // Closing a practitioner's account (automatic erasure covers patients only): remove their bank details. Payout records stay for
   // accounting, with the amounts, dates, bank reference and last four digits, but without the holder name or full number.
-  app.delete("/api/admin/payout-accounts/:pid", requireRole("admin"), (req, res) => {
+  app.delete("/api/admin/payout-accounts/:pid", requireAdminGroup("ops"), (req, res) => {
     const a = row("SELECT * FROM payout_accounts WHERE professional_id = ?", req.params.pid);
     if (!a) return fail(res, 404, "No bank details for this practitioner.");
     if (row("SELECT COUNT(*) AS n FROM payouts WHERE professional_id = ? AND status = 'pending'", a.professional_id).n > 0) return fail(res, 409, "A payout for this practitioner is still being processed. Finish or cancel it first.");
@@ -316,7 +316,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
     if (b && open === 0 && ["approved", "exported"].includes(b.status)) db.prepare("UPDATE payout_batches SET status = 'completed' WHERE id = ?").run(id);
   };
 
-  app.post("/api/admin/payout-batches", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/payout-batches", requireAdminGroup("ops"), (req, res) => {
     if (!bankDetailsAvailable()) return fail(res, 503, "The server has no payout encryption key.");
     const { earnings, adjustments } = earningsFor(ctx.getBooking);
     const accounts = new Map(rows("SELECT * FROM payout_accounts WHERE status = 'verified'").map(a => [a.professional_id as string, a]));
@@ -350,7 +350,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
     res.status(201).json({ status: "success", data: { id: batchId, payouts: count, total: total / 100, skipped } });
   });
 
-  app.get("/api/admin/payout-batches/:id", requireRole("admin"), (req, res) => {
+  app.get("/api/admin/payout-batches/:id", requireAdminGroup("ops"), (req, res) => {
     const b = loadBatch(req.params.id);
     if (!b) return fail(res, 404, "Batch not found.");
     const payouts = batchPayouts(b.id).map(p => ({
@@ -361,7 +361,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
     res.json({ status: "success", data: { id: b.id, status: b.status, note: b.note, total: b.total_sen / 100, createdAt: b.created_at, createdBy: b.created_by, approvedBy: b.approved_by, approvedAt: b.approved_at, exportedAt: b.exported_at, fourEyes: fourEyes(), payouts, refunded: refundedItems(batchPayouts(b.id).filter(p => p.status === "pending").map(p => p.id)).length } });
   });
 
-  app.post("/api/admin/payout-batches/:id/approve", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/payout-batches/:id/approve", requireAdminGroup("ops"), (req, res) => {
     const b = loadBatch(req.params.id);
     if (!b) return fail(res, 404, "Batch not found.");
     if (b.status !== "draft") return fail(res, 409, "Only a draft batch can be approved.");
@@ -374,7 +374,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
   });
 
   // The bank file. It contains full account numbers, so it is admin only, audit logged and only for approved batches.
-  app.get("/api/admin/payout-batches/:id/export.csv", requireRole("admin"), (req, res) => {
+  app.get("/api/admin/payout-batches/:id/export.csv", requireAdminGroup("ops"), (req, res) => {
     const b = loadBatch(req.params.id);
     if (!b) return fail(res, 404, "Batch not found.");
     if (!["approved", "exported"].includes(b.status)) return fail(res, 409, "Approve the batch before exporting it.");
@@ -390,7 +390,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
     res.send(out);
   });
 
-  app.post("/api/admin/payouts/:id/paid", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/payouts/:id/paid", requireAdminGroup("ops"), (req, res) => {
     const p = row("SELECT * FROM payouts WHERE id = ?", req.params.id);
     if (!p) return fail(res, 404, "Payout not found.");
     const b = loadBatch(p.batch_id);
@@ -408,7 +408,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
     res.json({ status: "success" });
   });
 
-  app.post("/api/admin/payouts/:id/failed", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/payouts/:id/failed", requireAdminGroup("ops"), (req, res) => {
     const p = row("SELECT * FROM payouts WHERE id = ?", req.params.id);
     if (!p) return fail(res, 404, "Payout not found.");
     if (p.status !== "pending") return fail(res, 409, `This payout is already ${p.status}.`);
@@ -428,7 +428,7 @@ export function registerPayouts(app: Application, ctx: { getBooking: (id: string
     res.json({ status: "success" });
   });
 
-  app.post("/api/admin/payout-batches/:id/cancel", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/payout-batches/:id/cancel", requireAdminGroup("ops"), (req, res) => {
     const b = loadBatch(req.params.id);
     if (!b) return fail(res, 404, "Batch not found.");
     if (!["draft", "approved", "exported"].includes(b.status)) return fail(res, 409, `A ${b.status} batch cannot be cancelled.`);

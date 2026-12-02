@@ -3,7 +3,7 @@ import crypto from "crypto";
 import type { Application, Response } from "express";
 import { db } from "./db";
 import { audit } from "./audit";
-import { requireAuth, requireRole } from "./auth";
+import { requireAuth, requireRole, requireAdminGroup } from "./auth";
 import { notify, notifyAdmins } from "./verification";
 import { VerificationStatus } from "../src/types";
 import { MACRO_LANGS, describeHours, parseSupportHours, supportStatus } from "../src/supportMy";
@@ -121,14 +121,14 @@ export function registerQualityRoutes(app: Application, ctx: Ctx) {
     res.json({ status: "success", message: "Thank you. The board will look at it. The review stays visible unless it is found to break the rules." });
   });
 
-  app.get("/api/admin/reviews", requireRole("admin"), (req, res) => {
+  app.get("/api/admin/reviews", requireAdminGroup("ops"), (req, res) => {
     const filter = req.query.filter;
     let list = ctx.reviews().map(r => ({ ...r, professionalName: ctx.findProfessional(r.professionalId)?.name }));
     if (filter === "reported") list = list.filter(r => r.reportedAt && !r.moderatedAt);
     res.json({ status: "success", data: list.sort((a, b) => String(b.reportedAt ?? b.date).localeCompare(String(a.reportedAt ?? a.date))) });
   });
 
-  app.post("/api/admin/reviews/:id/moderate", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/reviews/:id/moderate", requireAdminGroup("ops"), (req, res) => {
     const rev = ctx.reviews().find(r => r.id === req.params.id);
     if (!rev) return fail(res, 404, "Review not found.");
     const action = req.body.action, reason = str(req.body.reason, 500);
@@ -224,7 +224,7 @@ export function registerQualityRoutes(app: Application, ctx: Ctx) {
     res.json({ status: "success" });
   });
 
-  app.get("/api/admin/support/tickets", requireRole("admin"), (req, res) => {
+  app.get("/api/admin/support/tickets", requireAdminGroup("ops"), (req, res) => {
     const status = req.query.status === "resolved" ? "resolved" : "active";
     const list = rows(`SELECT t.*, u.name AS requester FROM tickets t LEFT JOIN users u ON u.id = t.user_id WHERE ${status === "resolved" ? "t.status = 'resolved'" : "t.status <> 'resolved'"} ORDER BY t.first_response_at IS NOT NULL, t.first_response_due ASC LIMIT 200`);
     const all = rows("SELECT created_at, first_response_at, first_response_due, status FROM tickets");
@@ -241,13 +241,14 @@ export function registerQualityRoutes(app: Application, ctx: Ctx) {
     } });
   });
 
-  app.post("/api/admin/support/tickets/:id/priority", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/support/tickets/:id/priority", requireAdminGroup("ops"), (req, res) => {
     const t = row("SELECT * FROM tickets WHERE id = ?", req.params.id);
     if (!t) return fail(res, 404, "Ticket not found.");
     const priority = req.body.priority;
     if (!SLA_HOURS[priority]) return fail(res, 400, "Invalid priority.");
     const due = new Date(Date.parse(t.created_at) + SLA_HOURS[priority] * 3600_000).toISOString();
     db.prepare("UPDATE tickets SET priority = ?, first_response_due = ? WHERE id = ?").run(priority, due, t.id);
+    audit(req, "admin.support.priority", { target: ["ticket", t.id], details: { priority } });
     res.json({ status: "success" });
   });
 
@@ -323,13 +324,13 @@ export function registerQualityRoutes(app: Application, ctx: Ctx) {
     res.json({ status: "success", data: rows("SELECT * FROM incidents WHERE reporter_user_id = ? ORDER BY created_at DESC LIMIT 50", req.user!.id).map(i => incidentView(i)) });
   });
 
-  app.get("/api/admin/incidents", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/incidents", requireAdminGroup("ops"), (_req, res) => {
     const list = rows(`SELECT i.*, u.name AS reporter FROM incidents i LEFT JOIN users u ON u.id = i.reporter_user_id
       ORDER BY CASE i.status WHEN 'resolved' THEN 2 WHEN 'closed' THEN 3 ELSE 0 END, CASE i.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, i.created_at DESC LIMIT 200`);
     res.json({ status: "success", data: list.map(i => ({ ...incidentView(i, true), reporter: i.reporter })) });
   });
 
-  app.post("/api/admin/incidents/:id/update", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/incidents/:id/update", requireAdminGroup("ops"), (req, res) => {
     const i = row("SELECT * FROM incidents WHERE id = ?", req.params.id);
     if (!i) return fail(res, 404, "Incident not found.");
     const status = req.body.status, note = str(req.body.note, 2000);
@@ -383,7 +384,7 @@ export function registerQualityRoutes(app: Application, ctx: Ctx) {
     return candidates[0]?.id ?? null;
   };
 
-  app.post("/api/admin/peer-reviews", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/peer-reviews", requireAdminGroup("registry"), (req, res) => {
     const type = req.body.subjectType, id = str(req.body.subjectId, 60);
     if (!["encounter", "prescription"].includes(type)) return fail(res, 400, "Subject must be an encounter or prescription.");
     const author = authorOf(type, id);
@@ -396,7 +397,7 @@ export function registerQualityRoutes(app: Application, ctx: Ctx) {
   });
 
   // Random sample of signed work from the last N days, assigned to the least-loaded eligible peer
-  app.post("/api/admin/audits/sample", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/audits/sample", requireAdminGroup("registry"), (req, res) => {
     const type = req.body.subjectType === "encounter" ? "encounter" : "prescription";
     const days = Math.min(90, Math.max(1, Math.trunc(Number(req.body.days)) || 30));
     const count = Math.min(50, Math.max(1, Math.trunc(Number(req.body.count)) || 5));
@@ -456,7 +457,7 @@ export function registerQualityRoutes(app: Application, ctx: Ctx) {
     res.json({ status: "success" });
   });
 
-  app.get("/api/admin/peer-reviews", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/peer-reviews", requireAdminGroup("registry"), (_req, res) => {
     const list = rows("SELECT * FROM peer_reviews ORDER BY status = 'done', assigned_at DESC LIMIT 200").map(r => ({
       id: r.id, subjectType: r.subject_type, source: r.source, status: r.status, outcome: r.outcome, score: r.score, comments: r.comments,
       author: ctx.findProfessional(r.author_professional_id)?.name, reviewer: ctx.findProfessional(r.reviewer_professional_id)?.name,
@@ -535,7 +536,7 @@ export function registerQualityRoutes(app: Application, ctx: Ctx) {
     res.json({ status: "success", data: list });
   });
 
-  app.get("/api/admin/credentials", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/credentials", requireAdminGroup("registry"), (_req, res) => {
     const withName = (r: any) => ({ ...r, professionalName: ctx.findProfessional(r.profile_id)?.name });
     const start = yearStart();
     const doctors = ctx.allProfessionals().filter(p => p.verificationStatus === VerificationStatus.VERIFIED && p.role === "doctor");
@@ -562,6 +563,6 @@ export function registerQualityRoutes(app: Application, ctx: Ctx) {
     audit(req, `${kind.toLowerCase().replace(/ /g, "_")}.${decision}`, { target: [table, r.id] });
     res.json({ status: "success" });
   };
-  app.post("/api/admin/cpd/:id/review", requireRole("admin"), decide("cpd_entries", "CPD entry"));
-  app.post("/api/admin/specialty-certs/:id/review", requireRole("admin"), decide("specialty_certs", "Specialty certificate"));
+  app.post("/api/admin/cpd/:id/review", requireAdminGroup("registry"), decide("cpd_entries", "CPD entry"));
+  app.post("/api/admin/specialty-certs/:id/review", requireAdminGroup("registry"), decide("specialty_certs", "Specialty certificate"));
 }

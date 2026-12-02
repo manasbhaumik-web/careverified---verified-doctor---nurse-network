@@ -3,8 +3,8 @@ import crypto from "crypto";
 import type { Application, Response } from "express";
 import { db } from "./db";
 import { audit } from "./audit";
-import { requireAuth, requireRole } from "./auth";
-import { VerificationStatus } from "../src/types";
+import { requireAuth, requireRole, requireAdminGroup, normalizeAdminSubRole } from "./auth";
+import { VerificationStatus, ADMIN_SUB_ROLES } from "../src/types";
 import { findRegistry, inferRegistryId, scopeFor } from "./registries";
 import { sweepExpiry } from "./credentialState";
 import { CAREGIVER_ROLE, missingForApproval } from "./caregiverTier";
@@ -290,7 +290,7 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
   setTimeout(() => { try { runExpirySweep(); } catch (e) { console.error("expiry sweep", e); } }, 5_000).unref();
   setInterval(() => { try { runExpirySweep(); } catch (e) { console.error("expiry sweep", e); } }, 24 * 3600_000).unref();
   // Registry check adapter with manual fallback: returns the register's answer when an adapter can be used, else tells the reviewer to check by hand.
-  app.get("/api/admin/registry-check/:registryId/:registrationNumber", requireRole("admin"), async (req, res) => {
+  app.get("/api/admin/registry-check/:registryId/:registrationNumber", requireAdminGroup("registry"), async (req, res) => {
     const registry = findRegistry(req.params.registryId);
     if (!registry) return fail(res, 404, "Unknown registry.");
     const adapter = adapterFor(registry.id);
@@ -305,7 +305,7 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
     }
   });
 
-  app.post("/api/admin/verification/run-expiry-sweep", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/verification/run-expiry-sweep", requireAdminGroup("registry"), (req, res) => {
     const changes = runExpirySweep();
     audit(req, "verification.expiry_sweep_manual", { details: { changed: changes.length } });
     res.json({ status: "success", data: { changed: changes.length, changes } });
@@ -393,56 +393,65 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
   });
 
   // ---------- Admin: review queue with decisions ----------
-  app.get("/api/verification-requests", requireRole("admin"), (_req, res) => {
+  app.get("/api/verification-requests", requireAdminGroup("registry"), (_req, res) => {
     res.json({ status: "success", data: ctx.requests() });
   });
 
-  // ---------- Admin: Break-Glass Sub-Role Privilege Elevation Logging ----------
+  // ---------- Admin: Break-Glass Sub-Role Privilege Elevation ----------
+  // A lease on another Board role for 15 minutes, with a written reason. It is held on the account and checked by the server on
+  // every request. Only a super-admin account can act as super-admin; asking for the role the account already has ends a lease.
   app.post("/api/admin/subrole/elevation", requireRole("admin"), (req, res) => {
-    const fromRole = str(req.body.fromRole, 50) || "unspecified";
     const toRole = str(req.body.toRole, 50);
     const statutoryReason = str(req.body.statutoryReason, 500);
     const caseRef = str(req.body.caseRef, 100);
     const leaseDurationSeconds = 900; // Statutory 15-minute lease ceiling
 
-    if (!toRole) return fail(res, 400, "Target sub-role is required.");
+    if (!toRole || !(toRole in ADMIN_SUB_ROLES)) return fail(res, 400, "Choose a valid Board role.");
+    const fromRole = req.user!.adminSubRole || "super_admin";
+    const assigned = normalizeAdminSubRole((db.prepare("SELECT admin_sub_role AS r FROM users WHERE id = ?").get(req.user!.id) as any)?.r);
+
+    if (toRole === assigned) {
+      db.prepare("UPDATE users SET elevated_sub_role = NULL, elevated_until = NULL WHERE id = ?").run(req.user!.id);
+      audit(req, "subrole.elevation.end", { details: { fromRole, toRole } });
+      return res.json({ status: "success", message: "Back to your own Board role.", data: { fromRole, toRole, leaseDurationSeconds: 0, assignedRole: assigned } });
+    }
+    if (toRole === "super_admin") {
+      audit(req, "access.denied", { details: { path: req.path, method: req.method, reason: "super_admin_elevation", adminSubRole: assigned } });
+      return fail(res, 403, "Only a super-admin account can act as super-admin.");
+    }
     if (!statutoryReason || statutoryReason.length < 10) {
       return fail(res, 400, "A substantive statutory justification is required for privilege elevation (minimum 10 characters).");
     }
 
+    const until = new Date(Date.now() + leaseDurationSeconds * 1000).toISOString();
+    db.prepare("UPDATE users SET elevated_sub_role = ?, elevated_until = ? WHERE id = ?").run(toRole, until, req.user!.id);
     audit(req, "subrole.elevation", {
-      details: {
-        fromRole,
-        toRole,
-        statutoryReason,
-        caseRef: caseRef || null,
-        actorName: req.user!.name,
-        elevationTimestamp: new Date().toISOString(),
-        leaseDurationSeconds
-      }
+      details: { fromRole, toRole, assignedRole: assigned, statutoryReason, caseRef: caseRef || null, actorName: req.user!.name, expiresAt: until, leaseDurationSeconds },
     });
 
     res.json({
       status: "success",
-      message: `Privilege elevation from ${fromRole} to ${toRole} recorded in statutory audit log with 15-minute lease.`,
-      data: { fromRole, toRole, statutoryReason, caseRef, leaseDurationSeconds }
+      message: `Privilege elevation from ${fromRole} to ${toRole} recorded in the statutory audit log. The lease ends in 15 minutes.`,
+      data: { fromRole, toRole, assignedRole: assigned, statutoryReason, caseRef, leaseDurationSeconds, expiresAt: until },
     });
   });
 
   // ---------- Admin: Hospital HR Webhooks Integration & Dispatch Logs ----------
-  app.get("/api/admin/webhooks", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/webhooks", requireAdminGroup("registry"), (_req, res) => {
     const webhooks = db.prepare("SELECT * FROM hospital_webhooks ORDER BY created_at ASC").all();
     const logs = db.prepare("SELECT * FROM webhook_dispatch_logs ORDER BY created_at DESC LIMIT 50").all();
     res.json({ status: "success", data: { webhooks, logs } });
   });
 
-  app.post("/api/admin/webhooks/retry", requireRole("admin"), (_req, res) => {
+  app.post("/api/admin/webhooks/retry", requireAdminGroup("registry"), (req, res) => {
+    audit(req, "admin.webhooks.retry");
     processPendingWebhookRetries();
     const logs = db.prepare("SELECT * FROM webhook_dispatch_logs ORDER BY created_at DESC LIMIT 10").all();
     res.json({ status: "success", message: "Processed scheduled webhook retry queue.", data: logs });
   });
 
-  app.post("/api/admin/webhooks/test", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/webhooks/test", requireAdminGroup("registry"), (req, res) => {
+    audit(req, "admin.webhooks.test");
     dispatchHospitalHrWebhooks("test.ping", {
       test: true,
       sender: req.user!.name || "Medical Board Administrator",
@@ -453,7 +462,7 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
     res.json({ status: "success", message: "Test webhooks successfully dispatched to all hospital HR endpoints.", data: logs });
   });
 
-  app.get("/api/verification-requests/:id/history", requireRole("admin"), (req, res) => {
+  app.get("/api/verification-requests/:id/history", requireAdminGroup("registry"), (req, res) => {
     const request = findReq(req.params.id);
     if (!request) return fail(res, 404, "Verification request not found.");
     const events = db.prepare(
@@ -463,7 +472,7 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
     res.json({ status: "success", data: events });
   });
 
-  app.post("/api/verification-requests/:id/decision", requireRole("admin"), (req, res) => {
+  app.post("/api/verification-requests/:id/decision", requireAdminGroup("registry"), (req, res) => {
     const request = findReq(req.params.id);
     if (!request) return fail(res, 404, "Verification request not found.");
     const prof = findProf(request.userId);
@@ -554,7 +563,7 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
   });
 
   // ---------- Admin: Audit Log Query API ----------
-  app.get("/api/admin/audit-logs", requireRole("admin"), (req, res) => {
+  app.get("/api/admin/audit-logs", requireAdminGroup("registry", "ops"), (req, res) => {
     const limit = Math.min(200, Math.max(1, parseInt(req.query.limit as string) || 50));
     const actionFilter = req.query.action ? String(req.query.action).trim() : null;
     let query = "SELECT id, ts, actor_id, actor_role, action, target_type, target_id, ip, details FROM audit_log";
@@ -579,18 +588,18 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
   });
 
   // ---------- Admin: Disciplinary Sanctions & Dual-Signoff Protocol ----------
-  app.get("/api/admin/sanctions", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/sanctions", requireAdminGroup("registry"), (_req, res) => {
     const sanctions = db.prepare("SELECT * FROM disciplinary_sanctions ORDER BY created_at DESC LIMIT 50").all();
     res.json({ status: "success", data: sanctions });
   });
 
-  app.get("/api/admin/sanctions/pending", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/sanctions/pending", requireAdminGroup("registry"), (_req, res) => {
     const pending = db.prepare("SELECT * FROM disciplinary_sanctions WHERE status = 'pending_countersign' ORDER BY created_at DESC").all();
     res.json({ status: "success", data: pending });
   });
 
   // Step 1: Initiate Disciplinary Sanction (Four-Eyes Principle - Medical Act 1971 s.29)
-  app.post("/api/professionals/:id/sanction/initiate", requireRole("admin"), (req, res) => {
+  app.post("/api/professionals/:id/sanction/initiate", requireAdminGroup("registry"), (req, res) => {
     const prof = findProf(req.params.id);
     if (!prof) return fail(res, 404, "Practitioner not found.");
     const reason = str(req.body.reason, 1000);
@@ -598,7 +607,7 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
     const sanctionType = str(req.body.sanctionType, 50) || "disciplinary_suspension";
     const referenceNo = str(req.body.referenceNo, 100) || `MMC-DISC-${Date.now().toString().slice(-6)}`;
     const actor = req.user!;
-    const adminSubRole = str(req.body.adminSubRole, 50) || actor.role || "registrar";
+    const adminSubRole = actor.adminSubRole || "registrar";
 
     if (!reason) return fail(res, 400, "A detailed statutory reason is required for disciplinary action.");
     if (prof.verificationStatus === VerificationStatus.SUSPENDED) return fail(res, 409, "Practitioner is already suspended.");
@@ -633,15 +642,16 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
   });
 
   // Step 2: Countersign / Finalize Disciplinary Sanction
-  app.post("/api/admin/sanctions/:id/countersign", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/sanctions/:id/countersign", requireAdminGroup("registry"), (req, res) => {
     const sanction = db.prepare("SELECT * FROM disciplinary_sanctions WHERE id = ?").get(req.params.id) as any;
     if (!sanction) return fail(res, 404, "Sanction record not found.");
     if (sanction.status !== "pending_countersign") return fail(res, 409, `Sanction is already ${sanction.status}.`);
 
     const actor = req.user!;
-    const countersignerRole = str(req.body.adminSubRole, 50) || "super_admin";
-    if (actor.id === sanction.initiator_id && countersignerRole !== "super_admin") {
-      return fail(res, 403, "Four-Eyes Principle Violation: Countersignature must be performed by a distinct authorized administrative officer or super_admin.");
+    const countersignerRole = actor.adminSubRole || "registrar";
+    if (actor.id === sanction.initiator_id) {
+      audit(req, "access.denied", { details: { path: req.path, method: req.method, reason: "four_eyes", sanctionId: sanction.id } });
+      return fail(res, 403, "Four-Eyes Principle Violation: Countersignature must be performed by a different administrative officer from the one who started the sanction.");
     }
 
     const prof = findProf(sanction.professional_id);
@@ -687,7 +697,7 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
   });
 
   // Step 3: Dismiss / Cancel Pending Sanction
-  app.post("/api/admin/sanctions/:id/dismiss", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/sanctions/:id/dismiss", requireAdminGroup("registry"), (req, res) => {
     const sanction = db.prepare("SELECT * FROM disciplinary_sanctions WHERE id = ?").get(req.params.id) as any;
     if (!sanction) return fail(res, 404, "Sanction record not found.");
     if (sanction.status !== "pending_countersign") return fail(res, 409, "Can only dismiss sanctions pending countersignature.");
@@ -704,7 +714,7 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
   });
 
   // Direct suspend failover (backward compatible, now records disciplinary sanction automatically)
-  app.post("/api/professionals/:id/suspend", requireRole("admin"), (req, res) => {
+  app.post("/api/professionals/:id/suspend", requireAdminGroup("registry"), (req, res) => {
     const prof = findProf(req.params.id);
     if (!prof) return fail(res, 404, "Practitioner not found.");
     const reason = str(req.body.reason, 1000);
@@ -712,7 +722,7 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
     const referenceNo = str(req.body.referenceNo, 100) || `MMC-SUSP-${Date.now().toString().slice(-6)}`;
     const requireDualSignoff = req.body.requireDualSignoff !== false;
     const actor = req.user!;
-    const adminSubRole = str(req.body.adminSubRole, 50) || "super_admin";
+    const adminSubRole = actor.adminSubRole || "registrar";
 
     if (!reason) return fail(res, 400, "A reason is required.");
     if (prof.verificationStatus === VerificationStatus.SUSPENDED) return fail(res, 409, "Already suspended.");
@@ -762,7 +772,7 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
     res.json({ status: "success", data: prof });
   });
 
-  app.post("/api/professionals/:id/reinstate", requireRole("admin"), (req, res) => {
+  app.post("/api/professionals/:id/reinstate", requireAdminGroup("registry"), (req, res) => {
     const prof = findProf(req.params.id);
     if (!prof) return fail(res, 404, "Practitioner not found.");
     if (prof.verificationStatus !== VerificationStatus.SUSPENDED) return fail(res, 409, "Practitioner is not suspended.");
@@ -783,7 +793,7 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
   });
 
   // Admin overview of everyone with trust-related dates
-  app.get("/api/admin/practitioners", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/practitioners", requireAdminGroup("registry"), (_req, res) => {
     const today = new Date().toISOString().slice(0, 10);
     const soon = new Date(Date.now() + WARN_DAYS * 86400_000).toISOString().slice(0, 10);
     const data = ctx.allProfessionals().map(p => ({
@@ -861,7 +871,7 @@ export function registerVerificationRoutes(app: Application, ctx: Ctx) {
     return fail(res, 403, "You do not have permission to do this.");
   });
 
-  app.post("/api/complaints/:id/resolve", requireRole("admin"), (req, res) => {
+  app.post("/api/complaints/:id/resolve", requireAdminGroup("registry"), (req, res) => {
     const row = db.prepare("SELECT * FROM complaints WHERE id = ?").get(req.params.id) as any;
     if (!row) return fail(res, 404, "Complaint not found.");
     const outcome = req.body.outcome;

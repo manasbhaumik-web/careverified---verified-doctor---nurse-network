@@ -6,7 +6,7 @@ import rateLimit from "express-rate-limit";
 import type { Application, Request, Response } from "express";
 import { db, dataDir } from "./db";
 import { audit } from "./audit";
-import { requireAuth, requireRole } from "./auth";
+import { requireAuth, requireRole, requireAdminGroup } from "./auth";
 import { notify, notifyAdmins } from "./verification";
 import { recordConsent } from "./privacy";
 import { computeTax } from "./paymentPolicy";
@@ -571,7 +571,7 @@ export function registerTourism(app: Application, ctx: { findProfessional: (id: 
     };
   };
 
-  app.get("/api/admin/tourism/facilities", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/tourism/facilities", requireAdminGroup("growth"), (_req, res) => {
     const list = rows("SELECT * FROM tourism_facilities ORDER BY created_at DESC").map(f => ({
       ...publicFacility(f), active: !!f.active, acceptsInternational: !!f.accepts_international, licenceNo: f.licence_no, licenceReference: f.licence_reference,
       allAccreditations: parse<Accreditation[]>(f.accreditations, []),
@@ -581,7 +581,7 @@ export function registerTourism(app: Application, ctx: { findProfessional: (id: 
     res.json({ status: "success", data: list });
   });
 
-  app.post("/api/admin/tourism/facilities", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/tourism/facilities", requireAdminGroup("growth"), (req, res) => {
     const f = readFacility(req.body);
     if (typeof f === "string") return fail(res, 400, f);
     const id = newId("fac");
@@ -591,7 +591,7 @@ export function registerTourism(app: Application, ctx: { findProfessional: (id: 
     res.status(201).json({ status: "success", data: { id } });
   });
 
-  app.put("/api/admin/tourism/facilities/:id", requireRole("admin"), (req, res) => {
+  app.put("/api/admin/tourism/facilities/:id", requireAdminGroup("growth"), (req, res) => {
     if (!row("SELECT 1 AS x FROM tourism_facilities WHERE id = ?", req.params.id)) return fail(res, 404, "Facility not found.");
     const f = readFacility(req.body);
     if (typeof f === "string") return fail(res, 400, f);
@@ -601,14 +601,15 @@ export function registerTourism(app: Application, ctx: { findProfessional: (id: 
     res.json({ status: "success" });
   });
 
-  app.post("/api/admin/tourism/facilities/:id/active", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/tourism/facilities/:id/active", requireAdminGroup("growth"), (req, res) => {
     const r = db.prepare("UPDATE tourism_facilities SET active = ? WHERE id = ?").run(req.body.active === false ? 0 : 1, req.params.id);
     if (!r.changes) return fail(res, 404, "Facility not found.");
+    audit(req, "tourism.facility.active", { target: ["facility", req.params.id], details: { active: req.body.active !== false } });
     res.json({ status: "success" });
   });
 
   // Facility licence (MOH private healthcare facility licence): recorded with how it was checked
-  app.post("/api/admin/tourism/facilities/:id/licence", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/tourism/facilities/:id/licence", requireAdminGroup("growth"), (req, res) => {
     const number = str(req.body.licenceNo, 60), expiry = str(req.body.licenceExpiry, 10), ref = str(req.body.reference, 200);
     if (!number || !isDate(expiry) || expiry <= today() || !ref || req.body.confirmed !== true) return fail(res, 400, "Enter the licence number, a future expiry date, how you checked it, and confirm the check.");
     const r = db.prepare("UPDATE tourism_facilities SET licence_no=?, licence_expiry=?, licence_checked_at=?, licence_reference=? WHERE id=?").run(number, expiry, iso(), ref, req.params.id);
@@ -618,7 +619,7 @@ export function registerTourism(app: Application, ctx: { findProfessional: (id: 
   });
 
   // Accreditation (JCI / MSQH): recorded only with a number, an expiry and how it was checked
-  app.post("/api/admin/tourism/facilities/:id/accreditations", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/tourism/facilities/:id/accreditations", requireAdminGroup("growth"), (req, res) => {
     const f = row("SELECT * FROM tourism_facilities WHERE id = ?", req.params.id);
     if (!f) return fail(res, 404, "Facility not found.");
     const body = str(req.body.body, 10), number = str(req.body.number, 60), validUntil = str(req.body.validUntil, 10), reference = str(req.body.reference, 200);
@@ -633,14 +634,15 @@ export function registerTourism(app: Application, ctx: { findProfessional: (id: 
     res.json({ status: "success" });
   });
 
-  app.delete("/api/admin/tourism/facilities/:id/accreditations/:body", requireRole("admin"), (req, res) => {
+  app.delete("/api/admin/tourism/facilities/:id/accreditations/:body", requireAdminGroup("growth"), (req, res) => {
     const f = row("SELECT * FROM tourism_facilities WHERE id = ?", req.params.id);
     if (!f) return fail(res, 404, "Facility not found.");
     db.prepare("UPDATE tourism_facilities SET accreditations = ? WHERE id = ?").run(json(parse<Accreditation[]>(f.accreditations, []).filter(a => a.body !== req.params.body)), f.id);
+    audit(req, "tourism.facility.accreditation.remove", { target: ["facility", f.id], details: { body: req.params.body } });
     res.json({ status: "success" });
   });
 
-  app.post("/api/admin/tourism/facilities/:id/staff", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/tourism/facilities/:id/staff", requireAdminGroup("growth"), (req, res) => {
     const u = row("SELECT id, role FROM users WHERE email = ? AND status = 'active'", str(req.body.email, 254).toLowerCase());
     if (!u || u.role !== "practitioner") return fail(res, 404, "No active practitioner account has that email.");
     if (!row("SELECT 1 AS x FROM tourism_facilities WHERE id = ?", req.params.id)) return fail(res, 404, "Facility not found.");
@@ -649,8 +651,9 @@ export function registerTourism(app: Application, ctx: { findProfessional: (id: 
     res.json({ status: "success" });
   });
 
-  app.delete("/api/admin/tourism/facilities/:id/staff/:userId", requireRole("admin"), (req, res) => {
+  app.delete("/api/admin/tourism/facilities/:id/staff/:userId", requireAdminGroup("growth"), (req, res) => {
     db.prepare("DELETE FROM tourism_facility_staff WHERE facility_id = ? AND user_id = ?").run(req.params.id, req.params.userId);
+    audit(req, "tourism.facility.staff.remove", { target: ["facility", req.params.id], details: { userId: req.params.userId } });
     res.json({ status: "success" });
   });
 }

@@ -4,7 +4,7 @@ import type { Transporter } from "nodemailer";
 import type { Application, Response } from "express";
 import { db } from "./db";
 import { audit } from "./audit";
-import { requireAuth, requireRole } from "./auth";
+import { requireAuth, requireRole, requireAdminGroup } from "./auth";
 import { pickMailLang, renderEmail, type MailLang, type TemplateName } from "./mailTemplates";
 
 /**
@@ -153,7 +153,7 @@ export function registerMail(app: Application) {
     res.json({ status: "success" });
   });
 
-  app.get("/api/admin/email/status", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/email/status", requireAdminGroup("ops"), (_req, res) => {
     const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
     const counts = Object.fromEntries((db.prepare("SELECT status, COUNT(*) AS n FROM email_outbox WHERE created_at > ? GROUP BY status").all(since) as any[]).map(r => [r.status, r.n]));
     const recent = (db.prepare("SELECT id, created_at, to_email, template, lang, subject, status, attempts, error FROM email_outbox ORDER BY created_at DESC LIMIT 40").all() as any[])
@@ -173,7 +173,7 @@ export function registerMail(app: Application) {
     });
   });
 
-  app.post("/api/admin/email/test", requireRole("admin"), async (req, res) => {
+  app.post("/api/admin/email/test", requireAdminGroup("ops"), async (req, res) => {
     const r = await sendTemplate({ userId: req.user!.id, template: "test_email", lang: pickMailLang(req.body?.lang) });
     audit(req, "email.test", { details: { status: r?.status } });
     if (!r) return fail(res, 400, "Could not send: your account has no usable email address.");

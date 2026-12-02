@@ -314,13 +314,9 @@ export default function App() {
   const applyAdminSubRole = (role: AdminSubRole, syncBackend = true) => {
     setAdminSubRole(role);
     try { localStorage.setItem('cv_admin_subrole', role); } catch { /* ignore */ }
-    if (syncBackend && currentUser?.role === 'admin') {
-      fetch('/api/admin/sub-role', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subRole: role }),
-      }).catch(() => {});
-    }
+    // The server decides which Board role an account acts under (assigned role, or a justified 15-minute lease through
+    // /api/admin/subrole/elevation). This only changes which menus are shown, so there is nothing to send.
+    void syncBackend;
   };
 
   useEffect(() => {

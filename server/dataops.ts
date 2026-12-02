@@ -4,7 +4,7 @@ import path from "path";
 import type { Application } from "express";
 import { db, dataDir } from "./db";
 import { audit } from "./audit";
-import { requireRole } from "./auth";
+import { requireRole, requireAdminGroup } from "./auth";
 import { notify } from "./verification";
 
 /**
@@ -268,7 +268,7 @@ export function registerDataOps(app: Application, ctx: DataOpsCtx) {
   });
 
   // ----- Transfer register -----
-  app.get("/api/admin/processors", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/processors", requireAdminGroup("ops"), (_req, res) => {
     res.json({ status: "success", data: { processors: listProcessors(), bases: TRANSFER_BASES, problems: transferProblems() } });
   });
 
@@ -282,7 +282,7 @@ export function registerDataOps(app: Application, ctx: DataOpsCtx) {
     return { name, purpose, country, basis, tiaDate, basisNote: str(b.basisNote, 500) || null };
   };
 
-  app.post("/api/admin/processors", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/processors", requireAdminGroup("ops"), (req, res) => {
     const p = readProcessor(req.body);
     if (typeof p === "string") return fail(res, 400, p);
     const id = newId("prc");
@@ -292,7 +292,7 @@ export function registerDataOps(app: Application, ctx: DataOpsCtx) {
     res.status(201).json({ status: "success", data: { id } });
   });
 
-  app.put("/api/admin/processors/:id", requireRole("admin"), (req, res) => {
+  app.put("/api/admin/processors/:id", requireAdminGroup("ops"), (req, res) => {
     const p = readProcessor(req.body);
     if (typeof p === "string") return fail(res, 400, p);
     const r = db.prepare("UPDATE data_processors SET name=?,purpose=?,country=?,basis=?,tia_date=?,basis_note=? WHERE id=? AND active=1")
@@ -302,7 +302,7 @@ export function registerDataOps(app: Application, ctx: DataOpsCtx) {
     res.json({ status: "success" });
   });
 
-  app.delete("/api/admin/processors/:id", requireRole("admin"), (req, res) => {
+  app.delete("/api/admin/processors/:id", requireAdminGroup("ops"), (req, res) => {
     const r = db.prepare("UPDATE data_processors SET active = 0 WHERE id = ?").run(req.params.id);
     if (!r.changes) return fail(res, 404, "Processor not found.");
     audit(req, "processor.remove", { target: ["processor", req.params.id] });
@@ -310,14 +310,14 @@ export function registerDataOps(app: Application, ctx: DataOpsCtx) {
   });
 
   // ----- Erasure of a data-subject deletion request -----
-  app.get("/api/admin/data-requests/:id/erasure-plan", requireRole("admin"), (req, res) => {
+  app.get("/api/admin/data-requests/:id/erasure-plan", requireAdminGroup("ops"), (req, res) => {
     const r = db.prepare("SELECT * FROM data_requests WHERE id = ?").get(req.params.id) as any;
     if (!r) return fail(res, 404, "Request not found.");
     if (!["deletion", "withdrawal"].includes(r.kind)) return fail(res, 400, "Only deletion or withdrawal requests can be erased.");
     res.json({ status: "success", data: erasurePlan(r.user_id) });
   });
 
-  app.post("/api/admin/data-requests/:id/erase", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/data-requests/:id/erase", requireAdminGroup("ops"), (req, res) => {
     const r = db.prepare("SELECT * FROM data_requests WHERE id = ?").get(req.params.id) as any;
     if (!r) return fail(res, 404, "Request not found.");
     if (r.status !== "open") return fail(res, 409, "This request is already closed.");
@@ -335,7 +335,7 @@ export function registerDataOps(app: Application, ctx: DataOpsCtx) {
   });
 
   // ----- Retention -----
-  app.get("/api/admin/retention", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/retention", requireAdminGroup("ops"), (_req, res) => {
     res.json({
       status: "success",
       data: {
@@ -347,7 +347,7 @@ export function registerDataOps(app: Application, ctx: DataOpsCtx) {
     });
   });
 
-  app.post("/api/admin/retention/purge", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/retention/purge", requireAdminGroup("ops"), (req, res) => {
     if (!retentionYearsSet()) return fail(res, 409, "Set RETENTION_YEARS deliberately before purging anything.");
     if (req.body.confirm !== true) return fail(res, 400, "Confirm the purge explicitly (confirm: true). It cannot be undone.");
     const list = purgeCandidates();
@@ -366,7 +366,7 @@ export function registerDataOps(app: Application, ctx: DataOpsCtx) {
     subjectsOverdue: b.subjects_required === 1 && !b.subjects_notified_at && b.status !== "closed" && b.subjects_due_at < iso(),
   });
 
-  app.get("/api/admin/breaches", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/breaches", requireAdminGroup("ops"), (_req, res) => {
     res.json({
       status: "success",
       data: {
@@ -376,7 +376,7 @@ export function registerDataOps(app: Application, ctx: DataOpsCtx) {
     });
   });
 
-  app.post("/api/admin/breaches", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/breaches", requireAdminGroup("ops"), (req, res) => {
     const summary = str(req.body.summary, 1000);
     if (summary.length < 10) return fail(res, 400, "Describe what happened (at least 10 characters).");
     const detected = req.body.detectedAt && !Number.isNaN(Date.parse(req.body.detectedAt)) ? new Date(req.body.detectedAt) : new Date();
@@ -392,7 +392,7 @@ export function registerDataOps(app: Application, ctx: DataOpsCtx) {
     res.status(201).json({ status: "success", data: { id } });
   });
 
-  app.post("/api/admin/breaches/:id/update", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/breaches/:id/update", requireAdminGroup("ops"), (req, res) => {
     const b = db.prepare("SELECT * FROM breach_incidents WHERE id = ?").get(req.params.id) as any;
     if (!b) return fail(res, 404, "Incident not found.");
     const b2 = req.body;

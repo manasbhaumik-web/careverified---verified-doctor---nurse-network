@@ -4,7 +4,7 @@ import { computeTax, indicativeConversions, methodsFor, paymentMethods, refundPo
 import express, { Application, Response } from "express";
 import { db } from "./db";
 import { audit } from "./audit";
-import { requireAuth, requireRole } from "./auth";
+import { requireAuth, requireRole, requireAdminGroup } from "./auth";
 import { feeFor, professionalFeeSen, platformFeeTaxPct, feeScheduleSummary, professionalsKeepFull, legacyCommissionPct } from "./feeSchedule";
 
 /**
@@ -286,7 +286,7 @@ export function registerPaymentRoutes(app: Application) {
   });
 
   // Admin
-  app.get("/api/admin/payments", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/payments", requireAdminGroup("ops"), (_req, res) => {
     const rows = db.prepare(
       `SELECT p.*, u.name AS patientName FROM payments p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC LIMIT 200`
     ).all();
@@ -295,7 +295,7 @@ export function registerPaymentRoutes(app: Application) {
     res.json({ status: "success", data: { rows, mode: provider(), totals: { gross: totals.gross / 100, platformFee: (totals.deducted + totals.charged) / 100, feeDeductedFromProfessionals: totals.deducted / 100, feeChargedToPatients: totals.charged / 100, serviceTaxCollected: totals.tax / 100 } } });
   });
 
-  app.post("/api/payments/:id/refund", requireRole("admin"), async (req, res) => {
+  app.post("/api/payments/:id/refund", requireAdminGroup("ops"), async (req, res) => {
     const reason = typeof req.body.reason === "string" ? req.body.reason.trim().slice(0, 500) : "";
     if (!reason) return fail(res, 400, "A reason is required.");
     const r = await refundPayment(req.params.id, reason, req.user!.id);

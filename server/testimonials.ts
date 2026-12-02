@@ -2,7 +2,7 @@ import crypto from "crypto";
 import type { Application, Response } from "express";
 import { db } from "./db";
 import { audit } from "./audit";
-import { requireRole } from "./auth";
+import { requireRole, requireAdminGroup } from "./auth";
 import { notifyAdmins, notify } from "./verification";
 import { MY_STATES } from "../src/identity";
 
@@ -77,11 +77,11 @@ export function registerTestimonials(app: Application) {
   });
 
   // Admin moderation
-  app.get("/api/admin/testimonials", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/testimonials", requireAdminGroup("growth"), (_req, res) => {
     res.json({ status: "success", data: rows("SELECT * FROM testimonials ORDER BY (status = 'pending') DESC, created_at DESC LIMIT 100").map(view) });
   });
   for (const [action, status] of [["approve", "approved"], ["reject", "rejected"]] as const) {
-    app.post(`/api/admin/testimonials/:id/${action}`, requireRole("admin"), (req, res) => {
+    app.post(`/api/admin/testimonials/:id/${action}`, requireAdminGroup("growth"), (req, res) => {
       const t = row("SELECT * FROM testimonials WHERE id = ?", req.params.id);
       if (!t) return fail(res, 404, "Testimonial not found.");
       db.prepare("UPDATE testimonials SET status = ?, reviewed_at = ?, reviewed_by = ?, is_demo = CASE WHEN ? THEN 1 ELSE is_demo END WHERE id = ?").run(status, iso(), req.user!.id, req.body?.demo === true ? 1 : 0, t.id);

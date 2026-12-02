@@ -56,7 +56,7 @@ import {
   INITIAL_JOBS, 
   INITIAL_ARTICLES 
 } from "./src/data";
-import { UserRole, VerificationStatus, ConsultationMode } from "./src/types";
+import { UserRole, VerificationStatus, ConsultationMode, ADMIN_SUB_ROLES } from "./src/types";
 
 const app = express();
 const isProd = process.env.NODE_ENV === "production";
@@ -1075,13 +1075,22 @@ app.post("/api/me/deletion-request", requireAuth, (req, res) => {
   res.json({ status: "success", message: "Deletion request recorded. Our team will respond within 21 days. Medical records may have to be kept for the legal retention period." });
 });
 
-// Admin: update or switch Board Sub-Role (persisted in SQLite users.admin_sub_role)
+// Admin: give another admin account its Board role. Only a super-admin can, never for their own account (use the
+// 15-minute elevation lease for temporary cover). Nothing here trusts what the browser says about its own role.
 app.put("/api/admin/sub-role", requireRole("admin"), (req, res) => {
-  const nextSubRole = normalizeAdminSubRole(req.body?.subRole ?? req.body?.role);
-  db.prepare("UPDATE users SET admin_sub_role = ? WHERE id = ?").run(nextSubRole, req.user!.id);
-  req.user!.adminSubRole = nextSubRole;
-  audit(req, "admin.subrole.change", { details: { adminSubRole: nextSubRole } });
-  res.json({ status: "success", data: { adminSubRole: nextSubRole } });
+  if (req.user!.adminSubRole !== "super_admin") {
+    audit(req, "access.denied", { details: { path: req.path, method: req.method, reason: "not_super_admin" } });
+    return res.status(403).json({ status: "error", message: "Only a super-admin can assign Board roles." });
+  }
+  const subRole = String(req.body?.subRole ?? "");
+  const userId = String(req.body?.userId ?? "");
+  if (!(subRole in ADMIN_SUB_ROLES)) return res.status(400).json({ status: "error", message: "Choose a valid Board role." });
+  if (!userId || userId === req.user!.id) return res.status(400).json({ status: "error", message: "Choose another admin account. You cannot change your own Board role." });
+  const target = db.prepare("SELECT id FROM users WHERE id = ? AND role = 'admin'").get(userId) as any;
+  if (!target) return res.status(404).json({ status: "error", message: "No admin account with that id." });
+  db.prepare("UPDATE users SET admin_sub_role = ?, elevated_sub_role = NULL, elevated_until = NULL WHERE id = ?").run(subRole, userId);
+  audit(req, "admin.subrole.assign", { target: ["user", userId], details: { adminSubRole: subRole } });
+  res.json({ status: "success", data: { userId, adminSubRole: subRole } });
 });
 
 // Admin: audit trail
@@ -1985,6 +1994,7 @@ app.get("/api/packages", (req, res) => {
 
 // Install or add a new package
 app.post("/api/packages", requireAdminGroup("ops"), (req, res) => {
+  audit(req, "admin.package.create", { details: { packageId: req.body?.id ?? null } });
   const { id, name, description, icon, category, version, author, isRemovable } = req.body;
 
   if (!id || !name || !description) {
@@ -2014,6 +2024,7 @@ app.post("/api/packages", requireAdminGroup("ops"), (req, res) => {
 
 // Toggle enabled status of a package
 app.post("/api/packages/:id/toggle", requireAdminGroup("ops"), (req, res) => {
+  audit(req, "admin.package.toggle", { target: ["package", String(req.params.id)] });
   const { id } = req.params;
   const pkg = appPackages.find(p => p.id === id);
   if (!pkg) {
@@ -2026,6 +2037,7 @@ app.post("/api/packages/:id/toggle", requireAdminGroup("ops"), (req, res) => {
 
 // Uninstall / Remove a package
 app.delete("/api/packages/:id", requireAdminGroup("ops"), (req, res) => {
+  audit(req, "admin.package.delete", { target: ["package", String(req.params.id)] });
   const { id } = req.params;
   const idx = appPackages.findIndex(p => p.id === id);
   if (idx === -1) {

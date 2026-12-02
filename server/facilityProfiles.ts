@@ -5,7 +5,7 @@ import rateLimit from "express-rate-limit";
 import type { Application, Request, Response } from "express";
 import { db, dataDir } from "./db";
 import { audit } from "./audit";
-import { requireRole, createUser, createSession, passwordProblem, emailTaken, type AuthUser } from "./auth";
+import { requireRole, createUser, createSession, passwordProblem, emailTaken, type AuthUser, requireAdminGroup } from "./auth";
 import { notifyAdmins, notify } from "./verification";
 import { recordConsent, CONSENT_VERSION } from "./privacy";
 import { decryptFile } from "./fileCrypto";
@@ -115,11 +115,11 @@ export function registerFacilityProfiles(app: Application) {
   });
 
   // ---------- admin approval ----------
-  app.get("/api/admin/facilities/pending", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/facilities/pending", requireAdminGroup("facilities"), (_req, res) => {
     res.json({ status: "success", data: rows("SELECT * FROM tourism_facilities WHERE approval_status = 'pending' ORDER BY registered_at").map(profileView) });
   });
 
-  app.post("/api/admin/facilities/:id/approval", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/facilities/:id/approval", requireAdminGroup("facilities"), (req, res) => {
     const f = row("SELECT * FROM tourism_facilities WHERE id = ?", req.params.id);
     if (!f) return fail(res, 404, "Facility not found.");
     if (f.approval_status !== "pending") return fail(res, 409, `This facility is already ${f.approval_status}.`);

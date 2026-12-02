@@ -5,7 +5,7 @@ import type { Application, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { db } from "./db";
 import { audit } from "./audit";
-import { hashPassword, verifyPassword, requireAuth, requireRole } from "./auth";
+import { hashPassword, verifyPassword, requireAuth, requireRole, requireAdminGroup } from "./auth";
 import { notify, notifyAdmins } from "./verification";
 import { checkPrescription, isRestricted, findDrug, Warning } from "./formulary";
 import { VerificationStatus } from "../src/types";
@@ -667,10 +667,10 @@ export function registerClinicalRoutes(app: Application, ctx: Ctx) {
   });
 
   // Admin: pharmacy directory
-  app.get("/api/admin/pharmacies", requireRole("admin"), (_req, res) => {
+  app.get("/api/admin/pharmacies", requireAdminGroup("registry"), (_req, res) => {
     res.json({ status: "success", data: rows("SELECT * FROM pharmacies ORDER BY created_at DESC").map(p => ({ ...pharmacyView(p), active: p.active, created_at: p.created_at })) });
   });
-  app.post("/api/admin/pharmacies", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/pharmacies", requireAdminGroup("registry"), (req, res) => {
     const name = str(req.body.name, 120), address = str(req.body.address, 250);
     if (!name || !address) return fail(res, 400, "Name and address are required.");
     const id = newId("ph");
@@ -680,7 +680,7 @@ export function registerClinicalRoutes(app: Application, ctx: Ctx) {
     audit(req, "pharmacy.create", { target: ["pharmacy", id] });
     res.status(201).json({ status: "success", data: { id, pin }, message: "Give the pharmacy its ID and PIN. The PIN is shown only once." });
   });
-  app.patch("/api/admin/pharmacies/:id", requireRole("admin"), (req, res) => {
+  app.patch("/api/admin/pharmacies/:id", requireAdminGroup("registry"), (req, res) => {
     const p = row("SELECT * FROM pharmacies WHERE id = ?", req.params.id);
     if (!p) return fail(res, 404, "Pharmacy not found.");
     const b = req.body ?? {};
@@ -704,7 +704,7 @@ export function registerClinicalRoutes(app: Application, ctx: Ctx) {
     audit(req, "pharmacy.update", { target: ["pharmacy", p.id] });
     res.json({ status: "success", data: pharmacyView(row("SELECT * FROM pharmacies WHERE id = ?", p.id)) });
   });
-  app.post("/api/admin/pharmacies/:id/active", requireRole("admin"), (req, res) => {
+  app.post("/api/admin/pharmacies/:id/active", requireAdminGroup("registry"), (req, res) => {
     const r = db.prepare("UPDATE pharmacies SET active = ? WHERE id = ?").run(req.body.active === false ? 0 : 1, req.params.id);
     if (!r.changes) return fail(res, 404, "Pharmacy not found.");
     audit(req, "pharmacy.active", { target: ["pharmacy", req.params.id], details: { active: req.body.active !== false } });
