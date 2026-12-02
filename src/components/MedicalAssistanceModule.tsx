@@ -36,6 +36,7 @@ import {
 import { useTr } from '../locale';
 import DashboardHeader from '../shared/ui/DashboardHeader';
 import { MyCases } from './MedicalTourism';
+import { fetchMe } from '../sessionMe';
 
 interface QuotationItem {
   label: string;
@@ -221,7 +222,7 @@ export default function MedicalAssistanceModule({
 
   // Signed-in patients do not retype their details
   useEffect(() => {
-    fetch('/api/auth/me').then(r => r.json()).then(d => {
+    fetchMe().then(d => {
       const u = d?.data?.user;
       if (d?.status !== 'success' || !u) return;
       setMeLoaded(true);

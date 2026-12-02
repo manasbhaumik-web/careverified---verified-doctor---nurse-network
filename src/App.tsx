@@ -73,6 +73,7 @@ import {
 // Types import
 import { DoctorProfile, NurseProfile, Booking, Review, JobPost, Article, AppPackage, AdminSubRole, ADMIN_SUB_ROLES } from './types';
 import { INITIAL_DOCTORS, INITIAL_NURSES, INITIAL_JOBS, INITIAL_ARTICLES, INITIAL_REVIEWS } from './data';
+import { fetchMe } from './sessionMe';
 
 export default function App() {
   useLocale(); // re-render the tree when language/region changes
@@ -167,8 +168,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    fetch('/api/auth/me')
-      .then(r => (r.ok ? r.json() : null))
+    fetchMe()
       .then(d => {
         if (d?.status === 'success') {
           setCurrentUser(d.data.user);
@@ -230,60 +230,31 @@ export default function App() {
   const [packages, setPackages] = useState<AppPackage[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Load state from backend APIs
+  // Load state from backend APIs. The requests are independent, so they run together
+  // and one failing request no longer stops the others from loading.
   const loadData = async () => {
     setLoading(true);
+    const load = async (url: string, apply: (data: any) => void) => {
+      try {
+        const body = await fetch(url).then(r => r.json());
+        if (body.status === 'success') apply(body.data);
+      } catch (error) {
+        console.error(`Error fetching ${url} from Express API:`, error);
+      }
+    };
     try {
-      // 0. Refresh the signed-in account (e.g. after a profile is linked)
-      const meResp = await fetch('/api/auth/me');
-      if (meResp.ok) {
-        const meData = await meResp.json();
-        if (meData.status === 'success') setCurrentUser(meData.data.user);
-      }
-
-      // 1. Fetch professionals
-      const pResp = await fetch('/api/professionals');
-      const pData = await pResp.json();
-      if (pData.status === 'success') {
-        setProfessionals(pData.data);
-      }
-
-      // 2. Fetch jobs
-      const jResp = await fetch('/api/jobs');
-      const jData = await jResp.json();
-      if (jData.status === 'success') {
-        setJobs(jData.data);
-      }
-
-      // 3. Fetch articles
-      const aResp = await fetch('/api/articles');
-      const aData = await aResp.json();
-      if (aData.status === 'success') {
-        setArticles(aData.data);
-      }
-
-      // 4. Fetch bookings
-      const bResp = await fetch('/api/bookings');
-      const bData = await bResp.json();
-      if (bData.status === 'success') {
-        setBookings(bData.data);
-      }
-
-      // 5. Fetch reviews
-      const rResp = await fetch('/api/reviews');
-      const rData = await rResp.json();
-      if (rData.status === 'success') {
-        setReviews(rData.data);
-      }
-
-      // 6. Fetch modular packages
-      const pkgsResp = await fetch('/api/packages');
-      const pkgsData = await pkgsResp.json();
-      if (pkgsData.status === 'success') {
-        setPackages(pkgsData.data);
-      }
-    } catch (error) {
-      console.error("Error fetching state data from Express API:", error);
+      await Promise.all([
+        // Refresh the signed-in account (e.g. after a profile is linked)
+        fetchMe()
+          .then(me => { if (me?.status === 'success') setCurrentUser(me.data.user); })
+          .catch(() => {}),
+        load('/api/professionals', setProfessionals),
+        load('/api/jobs', setJobs),
+        load('/api/articles', setArticles),
+        load('/api/bookings', setBookings),
+        load('/api/reviews', setReviews),
+        load('/api/packages', setPackages),
+      ]);
     } finally {
       setLoading(false);
     }

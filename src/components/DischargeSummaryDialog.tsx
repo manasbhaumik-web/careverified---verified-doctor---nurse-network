@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { formatDateTime } from '../locale';
 import { MY_STATES, toE164 } from '../identity';
+import { fetchMe } from '../sessionMe';
 
 export interface DischargeSummaryData {
   consultId: string;
@@ -123,7 +124,7 @@ export default function DischargeSummaryDialog({
 
     Promise.all([
       fetch('/api/pharmacies').then(r => r.json()).catch(() => ({ status: 'error', data: [] })),
-      fetch('/api/auth/me').then(r => r.json()).catch(() => null),
+      fetchMe().catch(() => null),
       fetch('/api/me/insurance').then(r => r.json()).catch(() => ({ status: 'error', data: [] }))
     ]).then(([phRes, meRes, insRes]) => {
       setLoadingPharmacies(false);
