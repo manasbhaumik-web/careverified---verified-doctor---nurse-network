@@ -15,4 +15,4 @@ generated-images/
 .claude/
 
 # Demo snapshot: the database is committed, the admin password file is not
-demo-/data/ADMIN_PASSWORD.txt
+demo-data/ADMIN_PASSWORD.txt
