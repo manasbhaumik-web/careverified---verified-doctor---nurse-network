@@ -1,7 +1,7 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, LifeBuoy, Search, X } from 'lucide-react';
 import { useTr } from '../../locale';
-import type { DashboardTab } from './DashboardHeader';
+import { groupSubItems, type DashboardTab } from './DashboardHeader';
 
 export interface WorkspaceNavDockProps<T extends string = string> {
   tabs?: DashboardTab<T>[];
@@ -21,8 +21,9 @@ export interface WorkspaceNavDockProps<T extends string = string> {
 }
 
 /**
- * Sample 1 — Kinetic Sliding Pill Dock + Integrated Quick-Find (⌘K / Ctrl+K)
- * Shared 2-tier navigation deck for all non-Admin User Workspaces.
+ * Two-row workspace navigation, shared by all non-admin workspaces.
+ * Row 1: the workspace's sections as underlined tabs, plus Quick-Find (Ctrl+K / ⌘K), Help and the banner toggle.
+ * Row 2: every page of the open section, always visible, grouped under small headings when the pages carry a `group`.
  */
 export default function WorkspaceNavDock<T extends string = string>({
   tabs = [],
@@ -40,16 +41,9 @@ export default function WorkspaceNavDock<T extends string = string>({
   dockedBar = false,
 }: WorkspaceNavDockProps<T>) {
   const tx = useTr();
-  const trackRef = useRef<HTMLDivElement>(null);
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
 
-  const [slider, setSlider] = useState<{ left: number; width: number; visible: boolean }>({
-    left: 0,
-    width: 0,
-    visible: false,
-  });
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -57,39 +51,6 @@ export default function WorkspaceNavDock<T extends string = string>({
     () => (tabs.length > 0 ? (tabs.find((t) => t.id === activeTab) ?? tabs[0]) : undefined),
     [tabs, activeTab]
   );
-
-  // Measure active primary tab for smooth sliding white pill indicator
-  const syncSlider = () => {
-    if (helpActive || !activeGroupTab || !trackRef.current) {
-      setSlider((prev) => (prev.visible ? { ...prev, visible: false } : prev));
-      return;
-    }
-    const btn = tabRefs.current[String(activeGroupTab.id)];
-    if (!btn) return;
-    setSlider({
-      left: btn.offsetLeft,
-      width: btn.offsetWidth,
-      visible: true,
-    });
-  };
-
-  useLayoutEffect(() => {
-    syncSlider();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, helpActive, tabs.length, dockedBar]);
-
-  useEffect(() => {
-    const el = trackRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => syncSlider());
-    ro.observe(el);
-    window.addEventListener('resize', syncSlider);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', syncSlider);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, helpActive, tabs.length]);
 
   // Global Cmd+K / Ctrl+K shortcut focuses Quick-Find
   useEffect(() => {
@@ -202,58 +163,39 @@ export default function WorkspaceNavDock<T extends string = string>({
           aria-label={tabsLabel || tx('Workspace groups')}
           className={
             dockedBar
-              ? 'page-w mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2.5 py-2'
-              : 'flex flex-wrap items-center justify-between gap-2.5 px-3 sm:px-4 py-2.5'
+              ? 'page-w mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2.5'
+              : 'flex flex-wrap items-center justify-between gap-2.5 px-3 sm:px-4'
           }
         >
-        {/* Sliding Primary Group Track (Pale Brand Tint + Solid Brand Active Slider) */}
-        <div
-          ref={trackRef}
-          className="relative inline-flex flex-wrap items-center gap-0.5 bg-[color:var(--t-50)] border border-[color:var(--t-200)] p-1"
-        >
-          {slider.visible && (
-            <span
-              aria-hidden="true"
-              className="absolute top-1 bottom-1 left-0 bg-[color:var(--t-600)] shadow-2xs transition-[transform,width] duration-200 ease-out pointer-events-none"
-              style={{
-                width: `${slider.width}px`,
-                transform: `translateX(${slider.left}px)`,
-              }}
-            />
-          )}
-
+        {/* Section tabs: the open one is underlined */}
+        <div className="flex flex-wrap items-stretch gap-1 self-stretch">
           {tabs.map((tab) => {
             const isSelected = !helpActive && activeGroupTab?.id === tab.id;
             const TabIcon = tab.icon;
             return (
               <button
                 key={String(tab.id)}
-                ref={(el) => {
-                  tabRefs.current[String(tab.id)] = el;
-                }}
                 type="button"
                 role="tab"
                 id={`tab-${String(tab.id)}`}
                 aria-selected={isSelected}
                 onClick={() => onTabChange?.(tab.id)}
-                className={`relative z-10 px-3.5 sm:px-4 min-h-[34px] text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer !border-0 bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
+                className={`px-3.5 sm:px-4 min-h-[44px] text-xs transition-colors inline-flex items-center gap-2 cursor-pointer !border-0 bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--t-500)]/50 ${
                   isSelected
-                    ? 'text-white font-bold'
-                    : 'text-slate-800 hover:text-[color:var(--t-700)] font-semibold'
+                    ? 'text-[color:var(--t-700)] font-extrabold shadow-[inset_0_-3px_0_var(--t-600)]'
+                    : 'text-slate-700 hover:text-[color:var(--t-700)] hover:bg-[color:var(--t-50)] font-semibold'
                 }`}
               >
                 <TabIcon
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    isSelected ? 'text-white' : 'text-[color:var(--t-600)]'
-                  }`}
+                  className={`h-4 w-4 shrink-0 ${isSelected ? 'text-[color:var(--t-600)]' : 'text-slate-500'}`}
                   aria-hidden="true"
                 />
                 <span className="whitespace-nowrap">{tab.label}</span>
                 {tab.count !== undefined && Number(tab.count) > 0 && (
                   <span
-                    className={`text-2xs font-mono font-bold px-1.5 py-0.5 leading-none tabular-nums ${
+                    className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-2xs font-bold leading-none tabular-nums ${
                       isSelected
-                        ? 'bg-white/20 text-white'
+                        ? 'bg-[color:var(--t-600)] text-white'
                         : 'bg-white text-[color:var(--t-800)] border border-[color:var(--t-200)]'
                     }`}
                   >
@@ -266,7 +208,7 @@ export default function WorkspaceNavDock<T extends string = string>({
         </div>
 
         {/* Right: Integrated Quick-Find + Help & Support + Hide Banner */}
-        <div className="flex flex-wrap items-center gap-2 flex-1 justify-end min-w-[220px]">
+        <div className="flex flex-wrap items-center gap-2 flex-1 justify-end min-w-[220px] py-2">
           {searchableItems.length > 0 && (
             <div ref={searchBoxRef} className="relative flex-1 max-w-[260px] hidden sm:block">
               <Search
@@ -412,53 +354,59 @@ export default function WorkspaceNavDock<T extends string = string>({
         </div>
       </div>
 
-      {/* Row 2: Borderless Crisp Underline Sub-Navigation Rail */}
+      {/* Row 2: every page of the open section, grouped under small headings */}
       {!helpActive && activeGroupTab?.subItems && activeGroupTab.subItems.length > 0 && (
-        <div className="bg-slate-50/85">
+        <div className="bg-[color:var(--t-50)] border-t border-[color:var(--t-100)]">
           <div
-            className={
-              dockedBar
-                ? 'page-w mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center gap-1'
-                : 'px-3 sm:px-4 flex flex-wrap items-center gap-1'
-            }
+            role="group"
+            aria-label={tx('{name} pages', { name: activeGroupTab.label })}
+            className={`${dockedBar ? 'page-w mx-auto px-4 sm:px-6 lg:px-8' : 'px-3 sm:px-4'} py-2 flex flex-wrap items-center gap-x-4 gap-y-2`}
           >
-          {activeGroupTab.subItems.map((sub) => {
-            const SubIcon = sub.icon;
-            const isSubActive = activeGroupTab.activeSubTab === sub.id;
-            return (
-              <button
-                key={sub.id}
-                type="button"
-                onClick={() => activeGroupTab.onSubTabChange?.(sub.id)}
-                className={`px-3 min-h-[40px] text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer !border-0 !border-b-2 -mb-px bg-transparent ${
-                  isSubActive
-                    ? '!border-b-[color:var(--t-600)] text-[color:var(--t-700)] font-extrabold'
-                    : '!border-b-transparent text-slate-600 hover:text-slate-900 font-semibold'
-                }`}
-              >
-                {SubIcon && (
-                  <SubIcon
-                    className={`h-3.5 w-3.5 shrink-0 ${
-                      isSubActive ? 'text-[color:var(--t-600)]' : 'text-slate-400'
-                    }`}
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="whitespace-nowrap">{sub.label}</span>
-                {sub.count !== undefined && Number(sub.count) > 0 && (
-                  <span
-                    className={`text-2xs font-mono font-bold px-1.5 py-0.5 leading-none tabular-nums ${
-                      isSubActive
-                        ? 'bg-[color:var(--t-100)] text-[color:var(--t-800)]'
-                        : 'bg-slate-200/80 text-slate-600'
-                    }`}
-                  >
-                    {sub.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+            {groupSubItems(activeGroupTab.subItems).map((grp, gi) => (
+              <React.Fragment key={grp.name || `g${gi}`}>
+                {gi > 0 && <span aria-hidden="true" className="hidden sm:block w-px h-6 bg-[color:var(--t-200)] shrink-0" />}
+                <div role={grp.name ? 'group' : undefined} aria-label={grp.name || undefined} className="flex flex-wrap items-center gap-1.5">
+                  {grp.name && (
+                    <span className="text-2xs font-extrabold uppercase tracking-widest text-[color:var(--t-700)] mr-1">{grp.name}</span>
+                  )}
+                  {grp.items.map((sub) => {
+                    const SubIcon = sub.icon;
+                    const isSubActive = activeGroupTab.activeSubTab === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        aria-current={isSubActive ? 'page' : undefined}
+                        onClick={() => activeGroupTab.onSubTabChange?.(sub.id)}
+                        title={sub.description}
+                        className={`px-3.5 min-h-[40px] rounded-full text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer border focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
+                          isSubActive
+                            ? 'bg-[color:var(--t-700)] !border-[color:var(--t-700)] text-white font-bold'
+                            : 'bg-white !border-[color:var(--t-200)] text-slate-900 hover:!border-[color:var(--t-400)] hover:text-[color:var(--t-800)] font-semibold'
+                        }`}
+                      >
+                        {SubIcon && (
+                          <SubIcon
+                            className={`h-3.5 w-3.5 shrink-0 ${isSubActive ? 'text-white' : 'text-[color:var(--t-600)]'}`}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="whitespace-nowrap">{sub.label}</span>
+                        {sub.count !== undefined && Number(sub.count) > 0 && (
+                          <span
+                            className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-2xs font-bold leading-none tabular-nums ${
+                              isSubActive ? 'bg-white text-[color:var(--t-800)]' : 'bg-[color:var(--t-100)] text-[color:var(--t-800)]'
+                            }`}
+                          >
+                            {sub.count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </React.Fragment>
+            ))}
           </div>
         </div>
       )}

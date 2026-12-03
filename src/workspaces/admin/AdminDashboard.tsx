@@ -1,10 +1,10 @@
-import DashboardHeader, { BannerKpis, BannerBadge, BannerRow, BannerIdentity, FilterSelect } from '../../shared/ui/DashboardHeader';
+import DashboardHeader, { BannerKpis, BannerBadge, BannerRow, BannerIdentity } from '../../shared/ui/DashboardHeader';
 import { expiryLabel } from '../../registries';
 import { UserAvatar, getRoleFailoverAvatar } from '../../avatars';
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
   ShieldCheck, UserCheck, Check, X, ShieldAlert, Award, FileText, 
-  Loader, CheckCircle2, List, LayoutGrid, Eye,
+  Loader, CheckCircle2, Eye,
   Puzzle, Plus, Trash2, Settings, Download, Activity, CreditCard, 
   TrendingUp, Heart, Search, Calendar, PackagePlus,
   BookOpen, PlusCircle, MessageSquare, Globe, LifeBuoy, Building2, Plane,
@@ -13,9 +13,10 @@ import {
 } from 'lucide-react';
 import { useTr } from '../../locale';
 import AdminPackagesTab from './AdminPackagesTab';
-import AdminRegistryTab from './AdminRegistryTab';
+import AdminPharmacies from './AdminPharmacies';
+import AdminRegistryTab, { statusOf, type RegistryRoleFilter } from './AdminRegistryTab';
 import AdminTrustPanel, { ReviewActions } from './AdminTrustPanel';
-import AdminOps, { OPS_SUBS, OpsSubTab } from './AdminOps';
+import AdminOps, { OPS_SUBS, OPS_DESCRIPTIONS, OpsSubTab } from './AdminOps';
 import AdminFacilityApprovals from './AdminFacilityApprovals';
 import AdminQuality, { QUALITY_SUBS, QualitySubTab } from './AdminQuality';
 import AdminLiterature, { LIT_SUBS, LitSubTab } from './AdminLiterature';
@@ -32,6 +33,7 @@ export type AdminDashboardTab =
   | 'approvals' 
   | 'trust' 
   | 'registry' 
+  | 'pharmacies' 
   | 'ops' 
   | 'quality' 
   | 'packages' 
@@ -49,16 +51,17 @@ export const ADMIN_GROUPS: Record<AdminTabGroup, {
   name: string;
   summary: string;
   defaultTab: AdminDashboardTab;
-  tabs: { id: AdminDashboardTab; label: string; description: string; icon: any; count?: number }[];
+  tabs: { id: AdminDashboardTab; label: string; description: string; icon: any; count?: number; group?: string }[];
 }> = {
   registry: {
     name: 'Licensing & Registry',
     summary: 'Verify MMC/LJM/LFM credentials, enforce disciplinary sanctions, and oversee the verified clinician directory.',
     defaultTab: 'approvals',
     tabs: [
-      { id: 'approvals', label: 'Credential Queue', description: 'Verify MMC, LJM & LFM licences for new applicants', icon: ShieldCheck },
-      { id: 'trust', label: 'Sanctions & Watchlist', description: 'Dual-signoff disciplinary orders & flagged accounts', icon: ShieldAlert },
-      { id: 'registry', label: 'Verified Clinicians', description: 'Active board-verified doctors, nurses & pharmacists', icon: UserCheck },
+      { id: 'approvals', label: 'Credential Queue', description: 'Verify MMC, LJM & LFM licences for new applicants', icon: ShieldCheck, group: 'Review' },
+      { id: 'trust', label: 'Sanctions & Watchlist', description: 'Dual-signoff disciplinary orders & flagged accounts', icon: ShieldAlert, group: 'Review' },
+      { id: 'registry', label: 'Verified Clinicians', description: 'Board-verified doctors, nurses and caregivers', icon: UserCheck, group: 'Register' },
+      { id: 'pharmacies', label: 'Partner Pharmacies', description: 'Pharmacy licence checks and workspace logins', icon: Building2, group: 'Register' },
     ],
   },
   ops: {
@@ -66,9 +69,9 @@ export const ADMIN_GROUPS: Record<AdminTabGroup, {
     summary: '24-hour on-call roster coverage, practitioner settlements, quality escalations, and health packages.',
     defaultTab: 'ops',
     tabs: [
-      { id: 'ops', label: 'Roster & Payouts', description: 'On-call coverage, settlements, email health & pharmacies', icon: CreditCard },
-      { id: 'quality', label: 'Quality & Incidents', description: 'Support escalations, peer reviews & CPD audits', icon: CheckCircle2 },
-      { id: 'packages', label: 'Health Packages', description: 'Configure screening packages & catalog offerings', icon: PackagePlus },
+      { id: 'ops', label: 'Roster & Payouts', description: 'Emergencies, on-call coverage, payments, payouts and email', icon: CreditCard, group: 'Money' },
+      { id: 'quality', label: 'Quality & Incidents', description: 'Support escalations, peer reviews & CPD audits', icon: CheckCircle2, group: 'Quality' },
+      { id: 'packages', label: 'Health Packages', description: 'Configure screening packages & catalog offerings', icon: PackagePlus, group: 'Catalogue' },
     ],
   },
   facilities: {
@@ -76,8 +79,8 @@ export const ADMIN_GROUPS: Record<AdminTabGroup, {
     summary: 'Act 586 private hospital & clinic licensing and the verified locum shift marketplace.',
     defaultTab: 'facilities',
     tabs: [
-      { id: 'facilities', label: 'Facility Licences', description: 'Act 586 onboarding, renewals & clinic approvals', icon: Building2 },
-      { id: 'shifts', label: 'Locum Marketplace', description: 'Monitor open clinical shifts, bids & fill rates', icon: Calendar },
+      { id: 'facilities', label: 'Facility Licences', description: 'Act 586 onboarding, renewals & clinic approvals', icon: Building2, group: 'Licensing' },
+      { id: 'shifts', label: 'Locum Marketplace', description: 'Monitor open clinical shifts, bids & fill rates', icon: Calendar, group: 'Staffing' },
     ],
   },
   growth: {
@@ -85,9 +88,9 @@ export const ADMIN_GROUPS: Record<AdminTabGroup, {
     summary: 'MHTC medical travel coordination, clinical library moderation, and search SEO.',
     defaultTab: 'tourism',
     tabs: [
-      { id: 'tourism', label: 'Medical Tourism Desk', description: 'MHTC cross-border patient referrals & hospital quotes', icon: Plane },
-      { id: 'literature', label: 'Clinical Library', description: 'Publish & moderate PubMed and MedlinePlus articles', icon: BookOpen },
-      { id: 'seo', label: 'Search & SEO', description: 'JSON-LD schemas, landing pages & sitemap health', icon: Globe },
+      { id: 'tourism', label: 'Medical Tourism Desk', description: 'MHTC cross-border patient referrals & hospital quotes', icon: Plane, group: 'Travel' },
+      { id: 'literature', label: 'Clinical Library', description: 'Publish & moderate PubMed and MedlinePlus articles', icon: BookOpen, group: 'Content' },
+      { id: 'seo', label: 'Search & SEO', description: 'JSON-LD schemas, landing pages & sitemap health', icon: Globe, group: 'Content' },
     ],
   },
 };
@@ -167,11 +170,11 @@ export default function AdminDashboard({
   const [pendingRequests, setPendingRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [votedId, setVotedId] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [selectedModalRequest, setSelectedModalRequest] = useState<any | null>(null);
   const [slaTelemetry, setSlaTelemetry] = useState<{
     pendingCount: number;
     reviewedCount: number;
+    reviewedLast30d?: number;
     avgTurnaroundHours: number | null;
     adherencePct: number | null;
     onTimeCount: number;
@@ -499,10 +502,10 @@ export default function AdminDashboard({
   const [packageSearch, setPackageSearch] = useState('');
   const [packageCategoryFilter, setPackageCategoryFilter] = useState('All');
   const [registrySearch, setRegistrySearch] = useState('');
-  const [registryRoleFilter, setRegistryRoleFilter] = useState<'all' | 'doctor' | 'nurse'>('all');
+  const [registryRoleFilter, setRegistryRoleFilter] = useState<RegistryRoleFilter>('all');
   const [approvalsQuery, setApprovalsQuery] = useState('');
-  const [approvalsRoleFilter, setApprovalsRoleFilter] = useState<'all' | 'doctor' | 'nurse'>('all');
-  const [approvalsSlaFilter, setApprovalsSlaFilter] = useState<'all' | 'urgent' | 'warning' | 'normal'>('all');
+  const [approvalsRoleFilter, setApprovalsRoleFilter] = useState<'all' | 'doctor' | 'nurse' | 'caregiver'>('all');
+  const [approvalsSlaFilter, setApprovalsSlaFilter] = useState<'all' | 'overdue'>('all');
   const [qualitySubTab, setQualitySubTab] = useState<QualitySubTab>('support');
   const [trustSubTab, setTrustSubTab] = useState<'watchlist' | 'complaints' | 'sanctions'>('watchlist');
   const [opsSubTab, setOpsSubTab] = useState<OpsSubTab>('roster');
@@ -568,6 +571,37 @@ export default function AdminDashboard({
       tone: 'normal' as const,
     };
   };
+
+  /** Hours as a person would say them: "under an hour", "5 h", "148 days". */
+  const formatWait = (hours: number) => {
+    if (hours < 1) return tx('under an hour');
+    if (hours < 48) return tx('{n} h', { n: Math.round(hours) });
+    return tx('{n} days', { n: Math.round(hours / 24) });
+  };
+
+  /** Plain wait label for an application: overdue for how long, or how long until the 24-hour target. */
+  const waitLabel = (req: any) => {
+    const s = getSlaStatus(req);
+    if (s.elapsedHours >= 24) return { label: tx('Overdue · {t}', { t: formatWait(s.elapsedHours) }), tone: 'urgent' as const };
+    return { label: tx('Due in {t}', { t: formatWait(s.remainingHours) }), tone: s.remainingHours <= 4 ? ('warning' as const) : ('normal' as const) };
+  };
+
+  /** Doctor, nurse or caregiver: caregivers carry kind "caregiver" and sit on the platform tier, not a council. */
+  const applicantKind = (req: any): 'doctor' | 'nurse' | 'caregiver' => {
+    if (req?.kind === 'caregiver') return 'caregiver';
+    return String(req?.userType || req?.role || 'doctor').toLowerCase() === 'nurse' ? 'nurse' : 'doctor';
+  };
+  const KIND_LABEL = { doctor: 'Doctor', nurse: 'Nurse', caregiver: 'Caregiver' } as const;
+  const KIND_COUNCIL = { doctor: 'MMC', nurse: 'LJM', caregiver: 'Caregiver tier' } as const;
+
+  // The review sits beside the list on wide screens and opens as a dialog on narrower ones.
+  const [isWideReview, setIsWideReview] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1280px)');
+    const on = () => setIsWideReview(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
 
   // Statutory Licence Format Validator
   const validateStatutoryLicense = (licenseNumber: string, role: string, council?: string) => {
@@ -881,24 +915,17 @@ export default function AdminDashboard({
     );
   };
 
-  const toggleSelectAllRequests = () => {
-    if (selectedRequestIds.length === pendingRequests.length) {
-      setSelectedRequestIds([]);
-    } else {
-      setSelectedRequestIds(pendingRequests.map(r => r.id));
-    }
-  };
-
   const exportRegistryCsv = () => {
-    const headers = ['Practitioner Name', 'Council', 'Role', 'License Number', 'Specialization', 'Verification Status', 'License Expiry'];
+    const headers = ['Name', 'Council', 'Role', 'Licence number', 'Specialty', 'Status', 'Licence expiry'];
+    const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const rows = professionals.map(p => [
-      `"${(p.name || '').replace(/"/g, '""')}"`,
-      `"${((p as any).medicalCouncil || (p as any).nursingCouncil || tx('National Board')).replace(/"/g, '""')}"`,
-      `"${(p.role || '').toUpperCase()}"`,
-      `"${(p.licenseNumber || '').replace(/"/g, '""')}"`,
-      `"${(p.specialization || tx('General Practice')).replace(/"/g, '""')}"`,
-      `"${(p.verificationStatus || '').replace(/"/g, '""')}"`,
-      `"${(p.licenseExpiry || 'N/A').replace(/"/g, '""')}"`,
+      cell(p.name || ''),
+      cell((p as any).medicalCouncil || (p as any).nursingCouncil || ''),
+      cell(p.role || ''),
+      cell(p.licenseNumber || ''),
+      cell(p.specialization || ''),
+      cell(statusOf(p)),
+      cell(p.licenseExpiry || 'Not on file'),
     ]);
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     const encodedUri = encodeURI(csvContent);
@@ -1016,6 +1043,7 @@ export default function AdminDashboard({
             ...t,
             label: tx(t.label),
             description: tx(t.description),
+            group: t.group ? tx(t.group) : undefined,
             count: t.id === 'approvals'
               ? (pendingRequests.length || undefined)
               : t.id === 'trust'
@@ -1281,208 +1309,136 @@ export default function AdminDashboard({
             </div>
           )}
 
-          {/* Unified Light 4-Cell Statutory SLA Telemetry Strip (matches all 5 User Workspaces) */}
-      <section aria-label={tx('Statutory Credentialing SLA & Cohort Telemetry')} className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-[color:var(--t-200)] rounded-none shadow-xs divide-y lg:divide-y-0 lg:divide-x divide-[color:var(--t-200)]">
-        <div className="px-4 py-3 space-y-0.5 border-r lg:border-r-0 border-[color:var(--t-200)]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{tx('Pending Queue')}</span>
-            <span className="rounded-full bg-[color:var(--t-50)] border border-[color:var(--t-200)] text-[color:var(--t-800)] px-2 py-0.5 text-2xs font-bold">
-              {tx('24h SLA')}
-            </span>
-          </div>
-          <div className="text-xl font-bold text-slate-900 tabular-nums">{pendingRequests.length}</div>
-          <p className="text-xs text-slate-500 truncate">{tx('Awaiting board verification')}</p>
-        </div>
+          {/* Four numbers that agree with each other */}
+          {(() => {
+            const waits = pendingRequests.map((r) => getSlaStatus(r));
+            const oldest = waits.reduce((m, s) => Math.max(m, s.elapsedHours), 0);
+            const pastTarget = waits.filter((s) => s.elapsedHours >= 24).length;
+            const dueSoon = waits.filter((s) => s.elapsedHours < 24 && s.remainingHours <= 4).length;
+            const timed = slaTelemetry?.totalReviewedWithTime ?? 0;
+            const cell = 'px-4 py-3 space-y-0.5 bg-white';
+            const label = 'text-xs font-semibold text-slate-600';
+            const value = 'text-2xl font-bold text-slate-900 tabular-nums';
+            const sub = 'text-xs text-slate-600';
+            return (
+              <section aria-label={tx('Queue at a glance')} className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)] shadow-xs">
+                <div className={cell}>
+                  <div className={label}>{tx('Waiting for review')}</div>
+                  <div className={value}>{pendingRequests.length}</div>
+                  <p className={sub}>{pendingRequests.length ? tx('Oldest waiting {t}', { t: formatWait(oldest) }) : tx('Nothing waiting')}</p>
+                </div>
+                <div className={`${cell} ${pastTarget > 0 ? '!bg-red-50' : ''}`}>
+                  <div className={label}>{tx('Past the 24-hour target')}</div>
+                  <div className={`${value} ${pastTarget > 0 ? '!text-red-800' : ''}`}>{pastTarget}</div>
+                  <p className={sub}>{dueSoon > 0 ? tx('{n} more due within 4 h', { n: dueSoon }) : tx('None due in the next 4 h')}</p>
+                </div>
+                <div className={cell}>
+                  <div className={label}>{tx('Decided in the last 30 days')}</div>
+                  <div className={value}>{slaTelemetry?.reviewedLast30d ?? '—'}</div>
+                  <p className={sub}>{slaTelemetry ? tx('{n} decided in total', { n: slaTelemetry.reviewedCount }) : tx('Loading…')}</p>
+                </div>
+                <div className={cell}>
+                  <div className={label}>{tx('Decided within 24 hours')}</div>
+                  <div className={value}>{timed > 0 ? tx('{a} of {b}', { a: slaTelemetry!.onTimeCount, b: timed }) : '—'}</div>
+                  <p className={sub}>
+                    {timed > 0 && slaTelemetry?.avgTurnaroundHours != null
+                      ? tx('Average {t}', { t: formatWait(slaTelemetry.avgTurnaroundHours) })
+                      : tx('No timed decisions yet')}
+                  </p>
+                </div>
+              </section>
+            );
+          })()}
 
-        <div className="px-4 py-3 space-y-0.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{tx('Avg Turnaround')}</span>
-            <span className="rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 px-2 py-0.5 text-2xs font-bold tabular-nums">
-              {slaTelemetry?.adherencePct != null ? `${slaTelemetry.adherencePct}%` : tx('Live')}
-            </span>
-          </div>
-          <div className="text-xl font-bold text-slate-900 tabular-nums">
-            {slaTelemetry?.avgTurnaroundHours != null ? `${slaTelemetry.avgTurnaroundHours}h` : '—'}
-          </div>
-          <p className="text-xs text-slate-500 truncate tabular-nums">
-            {slaTelemetry ? `${slaTelemetry.onTimeCount} of ${slaTelemetry.totalReviewedWithTime} on-time` : tx('Target <24h under MMC/LJM')}
-          </p>
-        </div>
-
-        <div className="px-4 py-3 space-y-0.5 border-r lg:border-r-0 border-[color:var(--t-200)]">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{tx('Clearance Velocity')}</span>
-            <span className="text-2xs font-bold text-[color:var(--t-700)] tabular-nums">
-              {slaTelemetry ? `${slaTelemetry.reviewedCount} reviewed` : '30d'}
-            </span>
-          </div>
-          <div className="text-xl font-bold text-slate-900 tabular-nums">
-            {slaTelemetry ? `${slaTelemetry.velocityPerDay} / day` : '—'}
-          </div>
-          <p className="text-xs text-slate-500 truncate">{tx('30-day rolling SQLite window')}</p>
-        </div>
-
-        <div className={`px-4 py-3 space-y-0.5 ${pendingRequests.filter(r => getSlaStatus(r).tone === 'urgent').length > 0 ? 'bg-red-50/40' : ''}`}>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{tx('SLA Overdue')}</span>
-            {pendingRequests.filter(r => getSlaStatus(r).tone === 'urgent').length > 0 ? (
-              <span className="rounded-full bg-red-50 border border-red-300 text-red-900 px-2 py-0.5 text-2xs font-bold shrink-0">
-                {tx('Action Needed')}
-              </span>
-            ) : (
-              <span className="rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 px-2 py-0.5 text-2xs font-bold shrink-0">
-                {tx('On-Track')}
-              </span>
-            )}
-          </div>
-          <div className={`text-xl font-bold tabular-nums ${pendingRequests.filter(r => getSlaStatus(r).tone === 'urgent').length > 0 ? 'text-red-800' : 'text-slate-900'}`}>
-            {pendingRequests.filter(r => getSlaStatus(r).tone === 'urgent').length}
-          </div>
-          <p className="text-xs text-slate-500 truncate tabular-nums">
-            {pendingRequests.filter(r => getSlaStatus(r).tone === 'normal').length} {tx('on-track')} · {pendingRequests.filter(r => getSlaStatus(r).tone === 'warning').length} {tx('active')}
-          </p>
-        </div>
-      </section>
-
-      {/* Main moderator queue — aligned with WorkspaceHeader architectural grammar */}
-      <section className="bg-white border border-[color:var(--t-200)] border-t-2 border-t-[color:var(--t-600)] rounded-none shadow-xs overflow-hidden">
-        <div className="px-5 py-4 bg-[color:var(--t-50)]/45 border-b border-[color:var(--t-200)] flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3">
-          <div className="min-w-0">
-            <div className="text-2xs font-extrabold uppercase tracking-widest text-[color:var(--t-700)]">
-              {tx('Statutory Queue')}
-            </div>
-            <h3 className="mt-0.5 font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="h-4.5 w-4.5 text-[color:var(--t-600)] shrink-0" aria-hidden="true" />
-              <span>{tx('Practitioner Approval Queue')}</span>
-            </h3>
-            <p className="mt-0.5 text-xs text-slate-600 font-medium">{tx('Review credentials for incoming practitioner registrations.')}</p>
-          </div>
-
-          {/* List/Grid View Mode Toggle & Batch Selection */}
-          <div className="flex items-center gap-2 shrink-0">
-            {pendingRequests.length > 0 && (
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px] items-start">
+      <section aria-label={tx('Applicants')} className="bg-white border border-[color:var(--t-200)] shadow-xs min-w-0">
+        {/* Search and filters */}
+        <div className="p-3 sm:p-4 border-b border-[color:var(--t-200)] space-y-3">
+          <div className="relative">
+            <label htmlFor="approvals-queue-search" className="sr-only">{tx('Search applicants')}</label>
+            <Search className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+            <input
+              id="approvals-queue-search"
+              type="search"
+              value={approvalsQuery}
+              onChange={(e) => setApprovalsQuery(e.target.value)}
+              placeholder={tx('Search by name, specialty or licence number')}
+              className="w-full pl-10 pr-9 h-11 bg-white border border-[color:var(--t-200)] text-sm text-[color:var(--ink)] placeholder:text-slate-500 focus:outline-none focus:border-[color:var(--t-600)] transition-colors"
+            />
+            {approvalsQuery && (
               <button
                 type="button"
-                onClick={toggleSelectAllRequests}
-                className="min-h-[44px] sm:min-h-[34px] px-3 rounded-none bg-white hover:bg-[color:var(--t-50)] border border-[color:var(--t-200)] text-slate-700 text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                onClick={() => setApprovalsQuery('')}
+                aria-label={tx('Clear search')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-800 cursor-pointer"
               >
-                <span>{selectedRequestIds.length === pendingRequests.length ? tx('Deselect All') : tx('Select All')}</span>
+                <X className="h-3.5 w-3.5" />
               </button>
             )}
-            <div className="flex bg-white p-0.5 rounded-none border border-[color:var(--t-200)] shrink-0 items-center">
-              <button
-                type="button"
-                onClick={() => setViewMode('list')}
-                className={`h-8 px-3 rounded-none transition-all flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer ${
-                  viewMode === 'list'
-                    ? 'bg-[color:var(--t-600)] text-white shadow-none'
-                    : 'text-slate-600 hover:text-slate-900 bg-transparent'
-                }`}
-                title={tx('List View')}
-                id="toggle-admin-list-view"
-              >
-                <List className="h-3.5 w-3.5" />
-                <span>{tx('List')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('grid')}
-                className={`h-8 px-3 rounded-none transition-all flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer ${
-                  viewMode === 'grid'
-                    ? 'bg-[color:var(--t-600)] text-white shadow-none'
-                    : 'text-slate-600 hover:text-slate-900 bg-transparent'
-                }`}
-                title={tx('Grid View')}
-                id="toggle-admin-grid-view"
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                <span>{tx('Grid')}</span>
-              </button>
-            </div>
           </div>
+          {(() => {
+            const count = (k: 'doctor' | 'nurse' | 'caregiver') => pendingRequests.filter((r) => applicantKind(r) === k).length;
+            const overdue = pendingRequests.filter((r) => getSlaStatus(r).elapsedHours >= 24).length;
+            const chips: { id: typeof approvalsRoleFilter; label: string; n: number }[] = [
+              { id: 'all', label: tx('Everyone'), n: pendingRequests.length },
+              { id: 'doctor', label: tx('Doctors · MMC'), n: count('doctor') },
+              { id: 'nurse', label: tx('Nurses · LJM'), n: count('nurse') },
+              { id: 'caregiver', label: tx('Caregivers'), n: count('caregiver') },
+            ];
+            const chip = (on: boolean) =>
+              `min-h-[36px] px-3 rounded-full border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
+                on
+                  ? 'bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold'
+                  : 'bg-white border-[color:var(--t-200)] text-slate-800 font-semibold hover:border-[color:var(--t-400)]'
+              }`;
+            return (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tx('Filter applicants')}>
+                {chips.map((c) => (
+                  <button key={c.id} type="button" aria-pressed={approvalsRoleFilter === c.id} onClick={() => setApprovalsRoleFilter(c.id)} className={chip(approvalsRoleFilter === c.id)}>
+                    {c.label}
+                    <span className="tabular-nums opacity-80">{c.n}</span>
+                  </button>
+                ))}
+                <span aria-hidden="true" className="w-px h-6 bg-[color:var(--t-200)] mx-1" />
+                <button
+                  type="button"
+                  aria-pressed={approvalsSlaFilter === 'overdue'}
+                  onClick={() => setApprovalsSlaFilter(approvalsSlaFilter === 'overdue' ? 'all' : 'overdue')}
+                  className={chip(approvalsSlaFilter === 'overdue')}
+                >
+                  {tx('Overdue only')}
+                  <span className="tabular-nums opacity-80">{overdue}</span>
+                </button>
+              </div>
+            );
+          })()}
         </div>
 
-        <div className="p-5 space-y-4">
         {batchSuccessMsg && (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-3 rounded-none text-xs font-bold flex items-center justify-between">
+          <div role="status" className="m-3 bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-3 text-xs font-bold flex items-center justify-between">
             <span>{batchSuccessMsg}</span>
-            <button type="button" onClick={() => setBatchSuccessMsg('')} className="text-emerald-700 hover:text-emerald-900 font-black cursor-pointer text-xs">×</button>
-          </div>
-        )}
-
-        {/* Fluid Search & Filter Bar for Pending Approvals */}
-        {!loading && pendingRequests.length > 0 && (
-          <div className="bg-[color:var(--t-bg)]/50 border border-[color:var(--t-200)] p-3 space-y-2.5">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative flex-[999_1_280px] min-w-[min(100%,280px)]">
-                <label htmlFor="approvals-queue-search" className="sr-only">{tx('Search pending approvals')}</label>
-                <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  id="approvals-queue-search"
-                  type="text"
-                  value={approvalsQuery}
-                  onChange={(e) => setApprovalsQuery(e.target.value)}
-                  placeholder={tx('Search pending requests by practitioner name, specialty, or licence number…')}
-                  className="w-full pl-10 pr-9 h-11 bg-white border border-[color:var(--t-200)] rounded-none text-xs font-medium text-[color:var(--ink)] placeholder:text-slate-500 focus:outline-none focus:border-[color:var(--t-600)] transition-colors"
-                />
-                {approvalsQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setApprovalsQuery('')}
-                    aria-label={tx('Clear search')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-800 cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2.5 flex-auto max-w-full">
-                <FilterSelect label={tx('Council / Role')} value={approvalsRoleFilter} onChange={(v) => setApprovalsRoleFilter(v as any)}>
-                  <option value="all">{tx('All Roles')}</option>
-                  <option value="doctor">{tx('Doctors (MMC)')}</option>
-                  <option value="nurse">{tx('Nurses (LJM)')}</option>
-                </FilterSelect>
-                <FilterSelect label={tx('SLA Status')} value={approvalsSlaFilter} onChange={(v) => setApprovalsSlaFilter(v as any)}>
-                  <option value="all">{tx('All SLA Windows')}</option>
-                  <option value="urgent">{tx('Urgent (≤4h)')}</option>
-                  <option value="warning">{tx('Active Warning')}</option>
-                  <option value="normal">{tx('On-Track')}</option>
-                </FilterSelect>
-                {(approvalsQuery || approvalsRoleFilter !== 'all' || approvalsSlaFilter !== 'all') && (
-                  <button
-                    type="button"
-                    onClick={() => { setApprovalsQuery(''); setApprovalsRoleFilter('all'); setApprovalsSlaFilter('all'); }}
-                    className="h-11 px-3 bg-white border border-[color:var(--t-200)] text-xs font-bold text-[color:var(--t-700)] hover:bg-[color:var(--t-50)] cursor-pointer shrink-0"
-                  >
-                    {tx('Reset')}
-                  </button>
-                )}
-              </div>
-            </div>
+            <button type="button" onClick={() => setBatchSuccessMsg('')} aria-label={tx('Dismiss')} className="text-emerald-700 hover:text-emerald-900 font-black cursor-pointer text-xs">×</button>
           </div>
         )}
 
         {selectedRequestIds.length > 0 && (
-          <div className="bg-slate-900 text-white p-3.5 flex flex-wrap items-center justify-between gap-3 rounded-none shadow-md border-t-2 border-t-emerald-500 animate-fade-in">
-            <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 bg-emerald-400 rounded-none animate-pulse"></span>
-              <span className="text-xs font-black uppercase tracking-wider">{selectedRequestIds.length} of {pendingRequests.length} Practitioners Selected for Statutory Batch Verification</span>
-            </div>
+          <div className="px-4 py-2.5 bg-[color:var(--t-50)] border-b border-[color:var(--t-200)] flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-900">{tx('{n} selected', { n: selectedRequestIds.length })}</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedRequestIds([])}
-                className="px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-none border border-slate-700 cursor-pointer transition-colors"
+                className="h-9 px-3 text-xs font-semibold text-slate-700 bg-white border border-[color:var(--t-200)] hover:border-[color:var(--t-400)] cursor-pointer"
               >
-                {tx('Deselect All')}
+                {tx('Clear')}
               </button>
               <button
                 type="button"
                 onClick={() => setBatchModalOpen(true)}
-                className="px-4 py-1.5 text-xs font-black uppercase tracking-wider bg-emerald-600 hover:bg-emerald-500 text-white rounded-none cursor-pointer flex items-center gap-1.5 shadow-sm transition-colors"
+                className="h-9 px-4 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Check className="h-4 w-4" />
-                <span>Batch Verify & Approve ({selectedRequestIds.length})</span>
+                <Check className="h-4 w-4" aria-hidden="true" />
+                {tx('Approve selected ({n})', { n: selectedRequestIds.length })}
               </button>
             </div>
           </div>
@@ -1491,214 +1447,300 @@ export default function AdminDashboard({
         {loading ? (
           <div className="text-center py-10 space-y-2">
             <Loader className="h-6 w-6 text-[color:var(--t-600)] animate-spin mx-auto" />
-            <p className="text-xs text-slate-500 font-semibold">{tx('Fetching registration requests...')}</p>
+            <p className="text-xs text-slate-600 font-semibold">{tx('Loading applicants…')}</p>
           </div>
         ) : pendingRequests.length === 0 ? (
-          <div className="text-center py-12 border border-dashed border-slate-300 rounded-none bg-slate-50 space-y-2">
-            <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
-            <h4 className="text-sm font-black text-slate-900 uppercase tracking-wide">{tx('Queue Cleared! All Practitioners Verified')}</h4>
-            <p className="text-xs text-slate-600 font-semibold">{tx('No pending license requests are waiting approval.')}</p>
+          <div className="text-center py-12 space-y-2">
+            <CheckCircle2 className="h-10 w-10 text-emerald-600 mx-auto" aria-hidden="true" />
+            <h4 className="text-sm font-bold text-slate-900">{tx('Nobody is waiting')}</h4>
+            <p className="text-xs text-slate-600">{tx('New applications will appear here.')}</p>
           </div>
         ) : (() => {
           const q = approvalsQuery.trim().toLowerCase();
-          const filteredPending = pendingRequests.filter((req) => {
-            const reqRole = (req.userType || req.role || UserRole.DOCTOR).toLowerCase();
-            if (approvalsRoleFilter === 'doctor' && reqRole !== 'doctor') return false;
-            if (approvalsRoleFilter === 'nurse' && reqRole !== 'nurse') return false;
-            if (approvalsSlaFilter !== 'all' && getSlaStatus(req).tone !== approvalsSlaFilter) return false;
-            if (q) {
-              const hay = `${req.userName || req.name || ''} ${req.licenseNumber || ''} ${req.specialization || ''} ${req.medicalCouncil || req.nursingCouncil || ''}`.toLowerCase();
-              if (!hay.includes(q)) return false;
-            }
-            return true;
-          });
-          if (filteredPending.length === 0) {
+          const shown = pendingRequests
+            .filter((req) => {
+              if (approvalsRoleFilter !== 'all' && applicantKind(req) !== approvalsRoleFilter) return false;
+              if (approvalsSlaFilter === 'overdue' && getSlaStatus(req).elapsedHours < 24) return false;
+              if (q) {
+                const hay = `${req.userName || req.name || ''} ${req.licenseNumber || ''} ${req.specialization || ''} ${req.medicalCouncil || req.nursingCouncil || ''}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+              }
+              return true;
+            })
+            .sort((x, y) => getSlaStatus(y).elapsedHours - getSlaStatus(x).elapsedHours);
+          if (shown.length === 0) {
             return (
-              <div className="text-center py-10 border border-dashed border-slate-300 rounded-none bg-slate-50 space-y-2">
-                <p className="text-xs font-bold text-slate-700">{tx('No pending registration requests match your current filters.')}</p>
+              <div className="text-center py-10 space-y-2">
+                <p className="text-xs font-bold text-slate-700">{tx('No applicants match these filters.')}</p>
                 <button
                   type="button"
                   onClick={() => { setApprovalsQuery(''); setApprovalsRoleFilter('all'); setApprovalsSlaFilter('all'); }}
                   className="text-xs font-bold text-[color:var(--t-700)] underline cursor-pointer"
                 >
-                  {tx('Reset Filters')}
+                  {tx('Show everyone')}
                 </button>
               </div>
             );
           }
+          const allShownSelected = shown.every((r) => selectedRequestIds.includes(r.id));
+          const cols = 'grid grid-cols-[24px_minmax(0,1fr)_auto] md:grid-cols-[24px_minmax(0,1.5fr)_minmax(0,1fr)_150px] items-center gap-x-3';
           return (
-          <div className={viewMode === 'grid' ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "divide-y divide-[color:var(--t-200)] border border-[color:var(--t-200)]"}>
-            {filteredPending.map((req) => {
-              const isApprovedInLoop = votedId === req.id;
-              const reqName = req.userName || req.name || "Practitioner";
-              const reqRole = req.userType || req.role || UserRole.DOCTOR;
-              const reqAvatar = req.avatar || getRoleFailoverAvatar(reqRole === UserRole.DOCTOR ? 'doctor' : 'nurse');
-              const reqSpecialization = req.specialization || (reqRole === UserRole.DOCTOR ? tx('General Medicine') : tx('Registered Nurse'));
-              const reqEducation = req.degreeName || (Array.isArray(req.education) ? req.education.join(', ') : (req.education || ''));
-              const reqBio = req.bio || tx('Applicant has submitted credentials for official medical/nursing validation.');
-
-              if (viewMode === 'list') {
-                return (
-                  <div 
-                    key={req.id} 
-                    className={`rounded-none px-4 py-3.5 transition-colors flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 hover:bg-[color:var(--t-50)]/45 ${
-                      isApprovedInLoop ? "bg-emerald-50/50" : "bg-white"
-                    }`}
-                  >
-                    <div className="flex gap-3.5 items-center flex-1 min-w-0 w-full lg:w-auto">
-                      <input
-                        type="checkbox"
-                        checked={selectedRequestIds.includes(req.id)}
-                        onChange={(e) => toggleSelectRequest(req.id, e as any)}
-                        aria-label={tx('Select {name} for batch verification', { name: reqName })}
-                        className="h-4.5 w-4.5 accent-[color:var(--t-600)] rounded-none cursor-pointer shrink-0"
-                      />
-                      <UserAvatar 
-                        src={reqAvatar} 
-                        role={reqRole === UserRole.DOCTOR ? 'doctor' : 'nurse'}
-                        alt={reqName}
-                        className="h-12 w-12 rounded-full object-cover border border-slate-300 shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <h4 className="font-sans text-sm font-black text-slate-900 truncate min-w-0">{reqName}</h4>
-                          <span className={`shrink-0 text-2xs font-black uppercase px-2 py-0.5 rounded-none border ${
-                            reqRole === UserRole.DOCTOR ? "bg-[color:var(--t-50)] text-[color:var(--t-700)] border-[color:var(--t-200)]" : "bg-emerald-50 text-emerald-800 border-emerald-200"
-                          }`}>
-                            {reqRole === UserRole.DOCTOR ? "Doctor" : "Nurse"}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-500 font-bold mt-0.5">{reqSpecialization}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 items-center text-xs font-mono font-bold text-slate-600 lg:flex-1">
-                      <span className="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-none">Lic: {req.licenseNumber}</span>
-                      <span className="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-none truncate max-w-[180px]">{req.medicalCouncil || req.nursingCouncil || tx('National Council')}</span>
-                      {(() => {
-                        const sla = getSlaStatus(req);
-                        return (
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 border text-2xs font-mono font-bold ${
-                            sla.tone === 'urgent'
-                              ? 'bg-red-50 text-red-800 border-red-300 animate-pulse'
-                              : sla.tone === 'warning'
-                              ? 'bg-amber-50 text-amber-800 border-amber-300'
-                              : 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                          }`}>
-                            <Clock className="h-3 w-3" />
-                            {sla.label}
-                          </span>
-                        );
-                      })()}
-                    </div>
-
-                    <div className="flex items-center gap-2 self-stretch lg:self-auto justify-end mt-2 lg:mt-0" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedModalRequest(req)}
-                        className="h-10 px-4 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] active:bg-[color:var(--t-800)] border border-[color:var(--t-700)] text-white rounded-none text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer shadow-none"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        <span>{tx('Review Credentials')}</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              }
-
-              // Grid item layout
-              return (
-                <div 
-                  key={req.id} 
-                  className={`border rounded-none p-5 transition-all flex flex-col justify-between gap-5 relative overflow-hidden ${
-                    isApprovedInLoop ? "bg-emerald-50/50 border-emerald-300" : "bg-white border-slate-200"
-                  }`}
-                >
-                  <div className="space-y-4 flex-1">
-                    <div className="flex gap-3.5 items-center">
-                      <input
-                        type="checkbox"
-                        checked={selectedRequestIds.includes(req.id)}
-                        onChange={(e) => toggleSelectRequest(req.id, e as any)}
-                        aria-label={tx('Select {name} for batch verification', { name: reqName })}
-                        className="h-4.5 w-4.5 accent-[color:var(--t-600)] rounded-none cursor-pointer shrink-0"
-                      />
-                      <UserAvatar 
-                        src={reqAvatar} 
-                        role={reqRole === UserRole.DOCTOR ? 'doctor' : 'nurse'}
-                        alt={reqName}
-                        className="h-14 w-14 rounded-full object-cover border border-slate-300 shrink-0"
-                      />
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-black text-slate-900">{reqName}</h4>
-                          <span className={`text-2xs font-black uppercase px-2 py-0.5 rounded-none border ${
-                            reqRole === UserRole.DOCTOR ? "bg-[color:var(--t-50)] text-[color:var(--t-700)] border-[color:var(--t-200)]" : "bg-emerald-50 text-emerald-800 border-emerald-200"
-                          }`}>
-                            {reqRole === UserRole.DOCTOR ? "Doctor" : tx('Registered Nurse')}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 mt-1">
-                          <p className="text-xs text-slate-500 font-bold">{reqSpecialization} specialist</p>
-                          {(() => {
-                            const sla = getSlaStatus(req);
-                            return (
-                              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 border text-2xs font-mono font-bold ${
-                                sla.tone === 'urgent'
-                                  ? 'bg-red-50 text-red-800 border-red-300 animate-pulse'
-                                  : sla.tone === 'warning'
-                                  ? 'bg-amber-50 text-amber-800 border-amber-300'
-                                  : 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                              }`}>
-                                <Clock className="h-2.5 w-2.5" />
-                                {sla.label}
-                              </span>
-                            );
-                          })()}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                      <div className="bg-slate-50 p-3 rounded-none border border-slate-200">
-                        <span className="text-xs text-slate-500 font-black block uppercase tracking-wide">{tx('Submitted License')}</span>
-                        <code className="text-xs font-bold font-mono text-slate-900 mt-0.5 block">{req.licenseNumber}</code>
-                      </div>
-                      <div className="bg-slate-50 p-3 rounded-none border border-slate-200">
-                        <span className="text-xs text-slate-500 font-black block uppercase tracking-wide">{tx('Council Registry')}</span>
-                        <p className="text-xs font-bold text-slate-800 mt-0.5 truncate">{req.medicalCouncil || req.nursingCouncil || tx('National Council')}</p>
-                      </div>
-                      <div className="bg-slate-50 p-3 rounded-none border border-slate-200">
-                        <span className="text-xs text-slate-500 font-black block uppercase tracking-wide">{tx('Primary Degree')}</span>
-                        <p className="text-xs font-bold text-slate-800 mt-0.5 truncate">{reqEducation}</p>
-                      </div>
-                    </div>
-
-                    <div>
-                      <span className="text-xs text-slate-500 font-black block uppercase tracking-wide mb-1">{tx('Onboarding Philosophy & Bio')}</span>
-                      <p className="text-xs text-slate-650 leading-relaxed font-semibold bg-slate-50 p-3.5 rounded-none border border-slate-200 italic">
-                        "{reqBio}"
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-row justify-end gap-2 shrink-0 border-t border-slate-200 pt-4 mt-2">
-                    <button
+            <div>
+              <div className={`${cols} px-4 py-2 bg-slate-50 border-b border-[color:var(--t-200)] text-xs font-semibold text-slate-600`}>
+                <input
+                  type="checkbox"
+                  checked={allShownSelected}
+                  onChange={() =>
+                    setSelectedRequestIds(allShownSelected
+                      ? selectedRequestIds.filter((id) => !shown.some((r) => r.id === id))
+                      : Array.from(new Set([...selectedRequestIds, ...shown.map((r) => r.id)])))
+                  }
+                  aria-label={tx('Select everyone shown')}
+                  className="h-4 w-4 accent-[color:var(--t-600)] cursor-pointer"
+                />
+                <span>{tx('Applicant')}</span>
+                <span className="hidden md:block">{tx('Council and licence')}</span>
+                <span className="text-right md:text-left">{tx('Waiting')}</span>
+              </div>
+              <ul className="divide-y divide-[color:var(--t-100)]">
+                {shown.map((req) => {
+                  const kind = applicantKind(req);
+                  const reqName = req.userName || req.name || tx('Applicant');
+                  const isOpen = selectedModalRequest?.id === req.id;
+                  const wait = waitLabel(req);
+                  return (
+                    <li
+                      key={req.id}
+                      className={`${cols} px-4 py-3 cursor-pointer transition-colors border-l-[3px] ${
+                        isOpen ? 'bg-[color:var(--t-50)] border-l-[color:var(--t-600)]' : votedId === req.id ? 'bg-emerald-50/60 border-l-transparent' : 'border-l-transparent hover:bg-slate-50'
+                      }`}
                       onClick={() => setSelectedModalRequest(req)}
-                      className="h-10 px-5 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] active:bg-[color:var(--t-800)] border border-[color:var(--t-700)] text-white rounded-none text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-none"
                     >
-                      <Check className="h-4 w-4" />
-                      <span>{tx('Review Credentials')}</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                      <input
+                        type="checkbox"
+                        checked={selectedRequestIds.includes(req.id)}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => toggleSelectRequest(req.id, e as any)}
+                        aria-label={tx('Select {name}', { name: reqName })}
+                        className="h-4 w-4 accent-[color:var(--t-600)] cursor-pointer"
+                      />
+                      <div className="flex items-center gap-3 min-w-0">
+                        <UserAvatar
+                          src={req.avatar || getRoleFailoverAvatar(kind === 'doctor' ? 'doctor' : 'nurse')}
+                          role={kind === 'doctor' ? 'doctor' : 'nurse'}
+                          alt=""
+                          className="h-10 w-10 rounded-full object-cover border border-slate-200 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <button
+                            type="button"
+                            aria-current={isOpen ? 'true' : undefined}
+                            onClick={(e) => { e.stopPropagation(); setSelectedModalRequest(req); }}
+                            className="text-sm font-bold text-slate-900 hover:text-[color:var(--t-700)] text-left truncate max-w-full cursor-pointer focus:outline-none focus-visible:underline"
+                          >
+                            {reqName}
+                          </button>
+                          <p className="text-xs text-slate-600 truncate">
+                            {[tx(KIND_LABEL[kind]), req.specialization || professionals.find((p) => p.id === req.userId)?.specialization || req.degreeName].filter(Boolean).join(' · ')}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="hidden md:block min-w-0">
+                        <p className="text-xs font-semibold text-slate-800">{tx(KIND_COUNCIL[kind])}</p>
+                        <p className="text-xs font-mono text-slate-600 truncate">{req.licenseNumber || tx('No licence number')}</p>
+                      </div>
+                      <span
+                        className={`justify-self-end md:justify-self-start inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-semibold whitespace-nowrap ${
+                          wait.tone === 'urgent'
+                            ? 'bg-red-50 text-red-800 border-red-200'
+                            : wait.tone === 'warning'
+                            ? 'bg-amber-50 text-amber-900 border-amber-200'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        }`}
+                      >
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        {wait.label}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="px-4 py-2.5 border-t border-[color:var(--t-200)] text-xs text-slate-600">
+                {tx('Showing {a} of {b} · oldest first', { a: shown.length, b: pendingRequests.length })}
+              </p>
+            </div>
           );
         })()}
-        </div>
       </section>
+
+      {/* Applicant review: beside the list on wide screens, a dialog on narrower ones */}
+      {(isWideReview || selectedModalRequest) && (
+        <div
+          role={isWideReview ? 'region' : 'dialog'}
+          aria-modal={isWideReview ? undefined : true}
+          aria-label={tx('Applicant review')}
+          className={isWideReview ? 'sticky top-4' : 'fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in'}
+          onClick={isWideReview ? undefined : () => setSelectedModalRequest(null)}
+          id="admin-credentials-backdrop"
+        >
+          {!selectedModalRequest ? (
+            <div className="bg-white border border-dashed border-[color:var(--t-300)] p-6 text-center space-y-2">
+              <ShieldCheck className="h-8 w-8 text-[color:var(--t-500)] mx-auto" aria-hidden="true" />
+              <p className="text-sm font-bold text-slate-900">{tx('Choose an applicant to review')}</p>
+              <p className="text-xs text-slate-600">{tx('Their licence check, documents and the approve and reject buttons appear here.')}</p>
+            </div>
+          ) : (
+          <div
+            className={isWideReview
+              ? 'relative bg-white border border-[color:var(--t-200)] border-t-2 border-t-[color:var(--t-600)] p-5 shadow-xs flex flex-col max-h-[calc(100vh-2rem)] overflow-y-auto'
+              : 'relative bg-white border-2 border-[color:var(--t-600)] rounded-none max-w-xl w-full p-6 shadow-2xl flex flex-col justify-between max-h-[90vh] overflow-y-auto'}
+            onClick={(e) => e.stopPropagation()}
+            id="admin-credentials-modal-card"
+          >
+            {/* Close button */}
+            <button
+              type="button"
+              onClick={() => setSelectedModalRequest(null)}
+              className="absolute top-4 right-4 h-8 w-8 rounded-none text-slate-400 hover:text-slate-800 hover:bg-slate-100 border border-transparent hover:border-slate-300 transition-all cursor-pointer z-10 flex items-center justify-center"
+              title={tx('Close')}
+              aria-label={tx('Close')}
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="space-y-6">
+              <div className="flex items-center gap-4">
+                <UserAvatar 
+                  src={selectedModalRequest.avatar} 
+                  role={applicantKind(selectedModalRequest) === 'doctor' ? 'doctor' : 'nurse'}
+                  alt={selectedModalRequest.userName || selectedModalRequest.name}
+                  className="h-16 w-16 rounded-full object-cover border border-slate-300"
+                />
+                <div className="space-y-1">
+                  <span className="text-2xs font-bold px-2 py-0.5 rounded-full border bg-[color:var(--t-50)] text-[color:var(--t-800)] border-[color:var(--t-200)]">
+                    {tx('{kind} application', { kind: tx(KIND_LABEL[applicantKind(selectedModalRequest)]) })}
+                  </span>
+                  <h3 className="font-sans text-lg font-black text-slate-900 leading-tight">
+                    {selectedModalRequest.userName || selectedModalRequest.name}
+                  </h3>
+                  <p className="text-xs text-slate-500 font-bold flex items-center gap-1.5">
+                    <Award className="h-3.5 w-3.5 text-[color:var(--t-600)]" />
+                    <span>{selectedModalRequest.specialization || tx('General Practitioner')} Specialist</span>
+                  </p>
+                </div>
+              </div>
+
+              {/* Submitted Licenses details info */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="bg-slate-50 border border-slate-200 p-3.5 rounded-none">
+                  <span className="text-xs text-slate-500 font-black uppercase block tracking-wider mb-1">{tx('State License Key')}</span>
+                  <code className="font-mono text-xs font-bold text-slate-900">{selectedModalRequest.licenseNumber}</code>
+                </div>
+                <div className="bg-slate-50 border border-slate-200 p-3.5 rounded-none">
+                  <span className="text-xs text-slate-500 font-black uppercase block tracking-wider mb-1">{tx('Assigned Medical Council')}</span>
+                  <p className="text-xs font-bold text-slate-800">{selectedModalRequest.medicalCouncil || selectedModalRequest.nursingCouncil || tx('National Regulatory Board')}</p>
+                </div>
+              </div>
+
+              {/* Automated Statutory Registration Format Validation & Official Portal Lookup */}
+              {(() => {
+                const statutory = validateStatutoryLicense(
+                  selectedModalRequest.licenseNumber,
+                  selectedModalRequest.userType || selectedModalRequest.role,
+                  selectedModalRequest.medicalCouncil || selectedModalRequest.nursingCouncil
+                );
+                const sla = waitLabel(selectedModalRequest);
+                return (
+                  <div className="border border-slate-250 bg-slate-50/80 p-4 space-y-3 rounded-none">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+                      <div className="flex items-center gap-2">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-2xs font-mono font-bold uppercase ${
+                          statutory.isValid 
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' 
+                            : 'bg-amber-100 text-amber-800 border border-amber-300'
+                        }`}>
+                          {statutory.isValid ? <Check className="h-3 w-3 text-emerald-700" /> : <AlertTriangle className="h-3 w-3 text-amber-700" />}
+                          {statutory.badgeText}
+                        </span>
+                        <span className="text-xs text-slate-400 font-bold hidden sm:inline">·</span>
+                        <span className="text-xs text-slate-600 font-semibold">{statutory.standard}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="h-3 w-3 text-slate-500" />
+                        <span className={`text-xs font-mono font-bold ${
+                          sla.tone === 'urgent' ? 'text-red-700 font-black' : sla.tone === 'warning' ? 'text-amber-700' : 'text-emerald-700'
+                        }`}>
+                          {sla.label}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                      {statutory.details}
+                    </p>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <span className="text-xs text-slate-500 font-semibold">
+                        {tx('Cross-check with statutory council database:')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(selectedModalRequest.licenseNumber);
+                          setCopiedLicence(true);
+                          setTimeout(() => setCopiedLicence(false), 3500);
+                          window.open(statutory.portalUrl, '_blank', 'noopener,noreferrer');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white border border-slate-300 hover:border-slate-400 hover:bg-slate-100 text-slate-800 text-xs font-bold rounded-none cursor-pointer transition-colors shadow-2xs"
+                        title={tx('Copy licence number and launch council verification portal')}
+                      >
+                        <Copy className="h-3.5 w-3.5 text-slate-500" />
+                        <span>Copy Licence &amp; Open {selectedModalRequest.userType === UserRole.NURSE || selectedModalRequest.role === UserRole.NURSE ? 'LJM' : 'MMC'} Portal</span>
+                        <ExternalLink className="h-3 w-3 text-slate-400 ml-0.5" />
+                      </button>
+                    </div>
+
+                    {copiedLicence && (
+                      <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-none animate-fade-in flex items-center gap-1.5">
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        {tx('Licence number copied to clipboard! Paste into official council search portal.')}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* Bio block */}
+              <div className="space-y-1.5">
+                <span className="text-xs text-slate-500 font-black uppercase block tracking-wider">{tx('Statement of Clinical Philosophy')}</span>
+                <p className="text-xs text-slate-700 italic bg-slate-50 p-4 border border-[color:var(--t-200)] border-t-2 border-t-[color:var(--t-600)] rounded-none leading-relaxed font-semibold">
+                  "{selectedModalRequest.bio || tx('Applicant is seeking medical or nurse credential verification.')}"
+                </p>
+              </div>
+
+              {/* Credentials scans and PDF attachments */}
+              <div className="space-y-2">
+                <span className="text-xs text-slate-500 font-black uppercase block tracking-wider">{tx('Proof of Registry & Certifications')}</span>
+                <RequestDocuments requestId={selectedModalRequest.id} />
+              </div>
+            </div>
+
+            <p className="mt-4 text-xs text-slate-600 font-semibold">{expiryLabel(selectedModalRequest.medicalCouncil)} on file: <strong className="font-mono">{professionals.find(p => p.id === selectedModalRequest.userId)?.licenseExpiry || 'none'}</strong></p>
+            <ReviewActions request={selectedModalRequest} onDone={handleDecisionDone} />
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedModalRequest(null)}
+                className="h-10 px-5 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold rounded-none border border-slate-300 transition-all cursor-pointer"
+              >
+                {tx('Close')}
+              </button>
+            </div>
+          </div>
+          )}
+        </div>
+      )}
+          </div>
 
       {/* Batch Verification Modal */}
       {batchModalOpen && (
@@ -1811,164 +1853,6 @@ export default function AdminDashboard({
         </div>
       )}
 
-      {/* Verification Details Modal Overlay */}
-      {selectedModalRequest && (
-        <div 
-          role="dialog"
-          aria-modal="true"
-          aria-label={tx('Practitioner Credential Review')}
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in"
-          onClick={() => setSelectedModalRequest(null)}
-          id="admin-credentials-backdrop"
-        >
-          <div 
-            className="relative bg-white border-2 border-[color:var(--t-600)] rounded-none max-w-xl w-full p-6 shadow-2xl flex flex-col justify-between max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-            id="admin-credentials-modal-card"
-          >
-            {/* Close button */}
-            <button
-              onClick={() => setSelectedModalRequest(null)}
-              className="absolute top-4 right-4 h-8 w-8 rounded-none text-slate-400 hover:text-slate-800 hover:bg-slate-100 border border-transparent hover:border-slate-300 transition-all cursor-pointer z-10 flex items-center justify-center"
-              title={tx('Close')}
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            <div className="space-y-6">
-              <div className="flex items-center gap-4">
-                <UserAvatar 
-                  src={selectedModalRequest.avatar} 
-                  role={(selectedModalRequest.userType === UserRole.DOCTOR || selectedModalRequest.role === UserRole.DOCTOR) ? 'doctor' : 'nurse'}
-                  alt={selectedModalRequest.userName || selectedModalRequest.name}
-                  className="h-16 w-16 rounded-full object-cover border border-slate-300"
-                />
-                <div className="space-y-1">
-                  <span className={`text-2xs font-black uppercase px-2 py-0.5 rounded-none border ${
-                    (selectedModalRequest.userType || selectedModalRequest.role) === UserRole.DOCTOR 
-                      ? "bg-[color:var(--t-50)] text-[color:var(--t-600)] border-[color:var(--t-200)]" 
-                      : "bg-emerald-50 text-emerald-800 border-emerald-200"
-                  }`}>
-                    {(selectedModalRequest.userType || selectedModalRequest.role) === UserRole.DOCTOR ? tx('Doctor Application') : tx('Nurse Application')}
-                  </span>
-                  <h3 className="font-sans text-lg font-black text-slate-900 leading-tight">
-                    {selectedModalRequest.userName || selectedModalRequest.name}
-                  </h3>
-                  <p className="text-xs text-slate-500 font-bold flex items-center gap-1.5">
-                    <Award className="h-3.5 w-3.5 text-[color:var(--t-600)]" />
-                    <span>{selectedModalRequest.specialization || tx('General Practitioner')} Specialist</span>
-                  </p>
-                </div>
-              </div>
-
-              {/* Submitted Licenses details info */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="bg-slate-50 border border-slate-200 p-3.5 rounded-none">
-                  <span className="text-xs text-slate-500 font-black uppercase block tracking-wider mb-1">{tx('State License Key')}</span>
-                  <code className="font-mono text-xs font-bold text-slate-900">{selectedModalRequest.licenseNumber}</code>
-                </div>
-                <div className="bg-slate-50 border border-slate-200 p-3.5 rounded-none">
-                  <span className="text-xs text-slate-500 font-black uppercase block tracking-wider mb-1">{tx('Assigned Medical Council')}</span>
-                  <p className="text-xs font-bold text-slate-800">{selectedModalRequest.medicalCouncil || selectedModalRequest.nursingCouncil || tx('National Regulatory Board')}</p>
-                </div>
-              </div>
-
-              {/* Automated Statutory Registration Format Validation & Official Portal Lookup */}
-              {(() => {
-                const statutory = validateStatutoryLicense(
-                  selectedModalRequest.licenseNumber,
-                  selectedModalRequest.userType || selectedModalRequest.role,
-                  selectedModalRequest.medicalCouncil || selectedModalRequest.nursingCouncil
-                );
-                const sla = getSlaStatus(selectedModalRequest);
-                return (
-                  <div className="border border-slate-250 bg-slate-50/80 p-4 space-y-3 rounded-none">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
-                      <div className="flex items-center gap-2">
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-2xs font-mono font-bold uppercase ${
-                          statutory.isValid 
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' 
-                            : 'bg-amber-100 text-amber-800 border border-amber-300'
-                        }`}>
-                          {statutory.isValid ? <Check className="h-3 w-3 text-emerald-700" /> : <AlertTriangle className="h-3 w-3 text-amber-700" />}
-                          {statutory.badgeText}
-                        </span>
-                        <span className="text-xs text-slate-400 font-bold hidden sm:inline">·</span>
-                        <span className="text-xs text-slate-600 font-semibold">{statutory.standard}</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Clock className="h-3 w-3 text-slate-500" />
-                        <span className={`text-xs font-mono font-bold ${
-                          sla.tone === 'urgent' ? 'text-red-700 font-black' : sla.tone === 'warning' ? 'text-amber-700' : 'text-emerald-700'
-                        }`}>
-                          {sla.label}
-                        </span>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                      {statutory.details}
-                    </p>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <span className="text-xs text-slate-500 font-semibold">
-                        {tx('Cross-check with statutory council database:')}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(selectedModalRequest.licenseNumber);
-                          setCopiedLicence(true);
-                          setTimeout(() => setCopiedLicence(false), 3500);
-                          window.open(statutory.portalUrl, '_blank', 'noopener,noreferrer');
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white border border-slate-300 hover:border-slate-400 hover:bg-slate-100 text-slate-800 text-xs font-bold rounded-none cursor-pointer transition-colors shadow-2xs"
-                        title={tx('Copy licence number and launch council verification portal')}
-                      >
-                        <Copy className="h-3.5 w-3.5 text-slate-500" />
-                        <span>Copy Licence &amp; Open {selectedModalRequest.userType === UserRole.NURSE || selectedModalRequest.role === UserRole.NURSE ? 'LJM' : 'MMC'} Portal</span>
-                        <ExternalLink className="h-3 w-3 text-slate-400 ml-0.5" />
-                      </button>
-                    </div>
-
-                    {copiedLicence && (
-                      <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-none animate-fade-in flex items-center gap-1.5">
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
-                        {tx('Licence number copied to clipboard! Paste into official council search portal.')}
-                      </p>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* Bio block */}
-              <div className="space-y-1.5">
-                <span className="text-xs text-slate-500 font-black uppercase block tracking-wider">{tx('Statement of Clinical Philosophy')}</span>
-                <p className="text-xs text-slate-700 italic bg-slate-50 p-4 border border-[color:var(--t-200)] border-t-2 border-t-[color:var(--t-600)] rounded-none leading-relaxed font-semibold">
-                  "{selectedModalRequest.bio || tx('Applicant is seeking medical or nurse credential verification.')}"
-                </p>
-              </div>
-
-              {/* Credentials scans and PDF attachments */}
-              <div className="space-y-2">
-                <span className="text-xs text-slate-500 font-black uppercase block tracking-wider">{tx('Proof of Registry & Certifications')}</span>
-                <RequestDocuments requestId={selectedModalRequest.id} />
-              </div>
-            </div>
-
-            <p className="mt-4 text-xs text-slate-600 font-semibold">{expiryLabel(selectedModalRequest.medicalCouncil)} on file: <strong className="font-mono">{professionals.find(p => p.id === selectedModalRequest.userId)?.licenseExpiry || 'none'}</strong></p>
-            <ReviewActions request={selectedModalRequest} onDone={handleDecisionDone} />
-            <div className="mt-3 flex justify-end">
-              <button
-                onClick={() => setSelectedModalRequest(null)}
-                className="h-10 px-5 bg-white hover:bg-slate-100 text-slate-800 text-xs font-black uppercase tracking-wider rounded-none border border-slate-300 transition-all cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
         </div>
       )}
 
@@ -2018,7 +1902,7 @@ export default function AdminDashboard({
             icon={CreditCard}
             eyebrow={tx('Operational Infrastructure · Emergency & Financial Settlements')}
             title={tx('Clinical Operations, Rostering & Payment Settlements')}
-            description={tx('Audit locum shift payouts, emergency SOS dispatches, pharmacy registry credentials, and refund resolutions.')}
+            description={tx('Audit locum shift payouts, emergency SOS dispatches and refund resolutions.')}
             badges={<BannerBadge tone="brand">{tx('MOH & Financial Compliance')}</BannerBadge>}
             tabs={OPS_SUBS.map(t => ({ ...t, label: tx(t.label) }))}
             activeTab={opsSubTab}
@@ -2086,6 +1970,18 @@ export default function AdminDashboard({
           setRegistrySearch={setRegistrySearch}
           exportRegistryCsv={exportRegistryCsv}
         />
+      )}
+      {activeTab === 'pharmacies' && (
+        <div id="panel-pharmacies" role="tabpanel" tabIndex={0} className="space-y-5">
+          <WorkspaceHeader
+            icon={Building2}
+            eyebrow={tx('Pharmacy Board of Malaysia · Premises Licensing')}
+            title={tx('Partner Pharmacy Registry & Workspace Access')}
+            description={tx('Verify pharmacy premises licences and the registered pharmacist, then issue the pharmacy a workspace login.')}
+            badges={<BannerBadge tone="brand">{tx('Pharmacy Licence Oversight')}</BannerBadge>}
+          />
+          <AdminPharmacies />
+        </div>
       )}
       {activeTab === 'facilities' && (
         <div id="panel-facilities" role="tabpanel" tabIndex={0}>

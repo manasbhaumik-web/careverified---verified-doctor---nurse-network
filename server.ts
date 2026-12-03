@@ -1172,6 +1172,7 @@ app.get("/api/admin/telemetry", requireAdminGroup("ops"), (_req, res) => {
       sla: {
         pendingCount: verificationRequests.filter((r: any) => r.status === "Pending").length,
         reviewedCount: verificationRequests.filter((r: any) => r.status !== "Pending").length,
+        reviewedLast30d,
         avgTurnaroundHours,
         adherencePct,
         onTimeCount,

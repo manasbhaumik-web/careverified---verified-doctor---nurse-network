@@ -8,6 +8,8 @@ export interface DashboardSubTab<S extends string = string> {
   description?: string;
   icon?: React.ComponentType<{ className?: string }>;
   count?: number;
+  /** Heading this page is listed under in the second navigation row (e.g. "People", "Documents"). */
+  group?: string;
 }
 
 export interface DashboardTab<T extends string = string> {
@@ -22,6 +24,19 @@ export interface DashboardTab<T extends string = string> {
   onSubTabChange?: (subId: string) => void;
   summary?: string;
   cta?: { label: string; onClick: () => void };
+}
+
+/** Keeps the pages in their order and gathers them under their `group` heading; pages without one form an unnamed group. */
+export function groupSubItems(items: DashboardSubTab[]): { name: string; items: DashboardSubTab[] }[] {
+  const out: { name: string; items: DashboardSubTab[] }[] = [];
+  for (const it of items) {
+    const name = it.group ?? '';
+    const last = out[out.length - 1];
+    const existing = out.find((g) => g.name === name);
+    if (existing && (existing === last || name)) existing.items.push(it);
+    else out.push({ name, items: [it] });
+  }
+  return out;
 }
 
 interface DashboardHeaderProps<T extends string> {
@@ -327,19 +342,13 @@ export default function DashboardHeader<T extends string>({
                         }
                         handleKeyDown(e);
                       }}
-                      className={`shrink-0 min-h-[42px] px-3.5 text-xs flex items-center gap-2 cursor-pointer transition-colors bg-transparent focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 focus-visible:underline focus-visible:underline-offset-4 ${
+                      className={`shrink-0 min-h-[44px] px-3.5 sm:px-4 text-xs flex items-center gap-2 cursor-pointer transition-colors bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--t-500)]/50 ${
                         selected
-                          ? 'font-black text-[color:var(--t-900)] border-b-2 border-b-[color:var(--t-600)]'
-                          : 'font-semibold text-slate-600 hover:text-[color:var(--t-800)]'
+                          ? 'font-extrabold text-[color:var(--t-700)] shadow-[inset_0_-3px_0_var(--t-600)]'
+                          : 'font-semibold text-slate-700 hover:text-[color:var(--t-700)] hover:bg-[color:var(--t-50)]'
                       }`}
                     >
-                      {selected && (
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-[color:var(--t-600)] shadow-[0_0_6px_rgba(13,148,136,0.65)] shrink-0"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <tab.icon className={`h-4 w-4 transition-colors ${selected ? 'text-[color:var(--t-700)]' : 'text-slate-400'}`} />
+                      <tab.icon className={`h-4 w-4 transition-colors ${selected ? 'text-[color:var(--t-600)]' : 'text-slate-500'}`} />
                       <span className="whitespace-nowrap">{tab.label}</span>
                       {!persistentSubmenu && activeSubItem && activeSubItem.label !== tab.label ? (
                         <span className="tag-pill px-2 py-0.5 rounded-none font-extrabold bg-[color:var(--t-600)] text-white">
@@ -539,61 +548,65 @@ export default function DashboardHeader<T extends string>({
               </div>
             </div>
           )}
-          {/* Row 2: Persistent Active Submenu Strip (1-Click switching on Desktop & Mobile PWA) */}
+          {/* Row 2: every page of the open section, grouped under small headings */}
           {persistentSubmenu && activeMainTab && activeSubItems && activeSubItems.length > 0 && (
-            <div
-              role="tablist"
-              aria-label={`${activeMainTab.label} submenu`}
-              className="w-full bg-[color:var(--t-50)]/65 border-t border-[color:var(--t-200)]"
-            >
+            <div className="w-full bg-[color:var(--t-50)] border-t border-[color:var(--t-100)]">
               <div
-                className={`flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+                role="group"
+                aria-label={`${activeMainTab.label} pages`}
+                className={`py-2 flex flex-wrap items-center gap-x-4 gap-y-2 ${
                   fullWidth ? 'page-w mx-auto px-4 sm:px-6 lg:px-8' : 'px-3 sm:px-5'
                 }`}
               >
-                {activeSubItems.map((sub) => {
-                  const SubIcon = sub.icon;
-                  const subActive = activeMainTab.activeSubTab === sub.id;
-                  return (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={subActive}
-                      onClick={() => {
-                        activeMainTab.onSubTabChange?.(sub.id);
-                        setOpenMenuId(null);
-                      }}
-                      title={sub.description}
-                      className={`shrink-0 min-h-[44px] lg:min-h-[38px] px-3.5 text-xs flex items-center gap-2 cursor-pointer transition-colors rounded-none border-b-2 ${
-                        subActive
-                          ? 'bg-white font-bold text-[color:var(--t-900)] border-b-[color:var(--t-600)] shadow-[0_-1px_0_0_var(--t-200)_inset]'
-                          : 'bg-transparent font-medium text-slate-600 border-b-transparent hover:text-[color:var(--t-800)] hover:bg-white/70'
-                      }`}
-                    >
-                      {SubIcon && (
-                        <SubIcon
-                          className={`h-3.5 w-3.5 shrink-0 ${subActive ? 'text-[color:var(--t-600)]' : 'text-slate-400'}`}
-                          aria-hidden="true"
-                        />
+                {groupSubItems(activeSubItems).map((grp, gi) => (
+                  <React.Fragment key={grp.name || `g${gi}`}>
+                    {gi > 0 && <span aria-hidden="true" className="hidden sm:block w-px h-6 bg-[color:var(--t-200)] shrink-0" />}
+                    <div role={grp.name ? 'group' : undefined} aria-label={grp.name || undefined} className="flex flex-wrap items-center gap-1.5">
+                      {grp.name && (
+                        <span className="text-2xs font-extrabold uppercase tracking-widest text-[color:var(--t-700)] mr-1">{grp.name}</span>
                       )}
-                      <span className="whitespace-nowrap">{sub.label}</span>
-                      {sub.count !== undefined && sub.count > 0 && (
-                        <span
-                          className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 text-2xs font-bold leading-none tabular-nums rounded-full border ${
-                            sub.id === 'approvals'
-                              ? 'bg-red-50 text-red-900 border-red-300'
-                              : subActive
-                              ? 'bg-[color:var(--t-600)] text-white border-[color:var(--t-700)]'
-                              : 'bg-white text-[color:var(--t-700)] border-[color:var(--t-200)]'
-                          }`}
-                        >
-                          {sub.count}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+                      {grp.items.map((sub) => {
+                        const SubIcon = sub.icon;
+                        const subActive = activeMainTab.activeSubTab === sub.id;
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            aria-current={subActive ? 'page' : undefined}
+                            onClick={() => {
+                              activeMainTab.onSubTabChange?.(sub.id);
+                              setOpenMenuId(null);
+                            }}
+                            title={sub.description}
+                            className={`px-3.5 min-h-[40px] rounded-full text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer border focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
+                              subActive
+                                ? 'bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold'
+                                : 'bg-white border-[color:var(--t-200)] text-slate-900 hover:border-[color:var(--t-400)] hover:text-[color:var(--t-800)] font-semibold'
+                            }`}
+                          >
+                            {SubIcon && (
+                              <SubIcon className={`h-3.5 w-3.5 shrink-0 ${subActive ? 'text-white' : 'text-[color:var(--t-600)]'}`} aria-hidden="true" />
+                            )}
+                            <span className="whitespace-nowrap">{sub.label}</span>
+                            {sub.count !== undefined && sub.count > 0 && (
+                              <span
+                                className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-2xs font-bold leading-none tabular-nums ${
+                                  sub.id === 'approvals'
+                                    ? 'bg-red-50 text-red-900 border border-red-300'
+                                    : subActive
+                                    ? 'bg-white text-[color:var(--t-800)]'
+                                    : 'bg-[color:var(--t-100)] text-[color:var(--t-800)]'
+                                }`}
+                              >
+                                {sub.count}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </React.Fragment>
+                ))}
               </div>
             </div>
           )}

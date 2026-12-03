@@ -158,7 +158,7 @@ async function main() {
   if (demoPharmacy) {
     const summary = must("pharmacy summary", await admin.call("GET", "/api/admin/pharmacies/summary")).data[demoPharmacy.id];
     if (!summary?.verification) {
-      must("pharmacy verification", await admin.call("POST", `/api/admin/pharmacies/${demoPharmacy.id}/verification`, { licenceNumber: "DEMO-PH-0001", pharmacistName: "Demo Pharmacist", pharmacistRegNo: "DEMO-RPh-0001", licenceExpiry: "2030-12-31", pharmacistApcExpiry: "2030-12-31", registryReference: "Demo data: not a real licence", confirmed: true }));
+      must("pharmacy verification", await admin.call("POST", `/api/admin/pharmacies/${demoPharmacy.id}/verification`, { licenceNumber: "DEMO-PH-0101", pharmacistName: "Demo Pharmacist", pharmacistRegNo: "DEMO-RPh-0101", licenceExpiry: "2030-12-31", pharmacistApcExpiry: "2030-12-31", registryReference: "Demo data: not a real licence", confirmed: true }));
     }
     // Delivery partners, cold-chain and insurance panel for the demo pharmacy
     must("pharmacy listing", await admin.call("PATCH", `/api/admin/pharmacies/${demoPharmacy.id}`, { deliveryMethods: ["pharmacy_courier", "grab", "lalamove"], coldChain: true, panelInsurers: ["Demo Insurer"] }));
