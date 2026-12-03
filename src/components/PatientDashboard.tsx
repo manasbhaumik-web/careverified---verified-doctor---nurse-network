@@ -67,47 +67,47 @@ export type PatientTabGroup = 'care' | 'records' | 'services' | 'discovery';
 export const PATIENT_GROUPS: Record<PatientTabGroup, {
   name: string;
   defaultTab: PatientDashboardTab;
-  tabs: { id: PatientDashboardTab; label: string; description: string; icon: any; count?: number }[];
+  tabs: { id: PatientDashboardTab; label: string; description: string; icon: any; count?: number; group?: string }[];
 }> = {
   care: {
     name: 'My Care',
     defaultTab: 'overview',
     tabs: [
-      { id: 'overview', label: 'Overview', description: 'Today at a glance: visits, medicines, vitals & care team', icon: LayoutDashboard },
-      { id: 'appointments', label: 'Appointments', description: 'Manage upcoming visits, reschedules & history', icon: Calendar },
-      { id: 'consult', label: 'Instant Consult', description: '24/7 video consults & symptom triage', icon: Video },
-      { id: 'messages', label: 'Messages', description: 'Encrypted chat with your doctors & clinics', icon: MessageSquare },
-      { id: 'saved', label: 'My Care Team', description: 'Bookmarked specialists, nurses & clinics', icon: Heart },
+      { id: 'overview', label: 'Overview', description: 'Today at a glance: visits, medicines, vitals & care team', icon: LayoutDashboard, group: 'Today' },
+      { id: 'appointments', label: 'Appointments', description: 'Manage upcoming visits, reschedules & history', icon: Calendar, group: 'Visits' },
+      { id: 'consult', label: 'Instant Consult', description: '24/7 video consults & symptom triage', icon: Video, group: 'Visits' },
+      { id: 'messages', label: 'Messages', description: 'Encrypted chat with your doctors & clinics', icon: MessageSquare, group: 'Stay in touch' },
+      { id: 'saved', label: 'My Care Team', description: 'Bookmarked specialists, nurses & clinics', icon: Heart, group: 'Stay in touch' },
     ],
   },
   records: {
     name: 'Health Records',
     defaultTab: 'records',
     tabs: [
-      { id: 'records', label: 'Vitals & Profile', description: 'Blood pressure, allergies, chronic conditions & EHR', icon: FolderHeart },
-      { id: 'prescriptions', label: 'Prescriptions', description: 'Active e-prescriptions, refills & pharmacy pickup', icon: Pill },
-      { id: 'labs', label: 'Lab Results', description: 'Diagnostic panels, imaging & pathology reports', icon: FlaskConical },
-      { id: 'certs', label: 'MC & Referrals', description: 'Digital medical certificates & specialist letters', icon: FileText },
+      { id: 'records', label: 'Vitals & Profile', description: 'Blood pressure, allergies, chronic conditions & EHR', icon: FolderHeart, group: 'Your health' },
+      { id: 'prescriptions', label: 'Prescriptions', description: 'Active e-prescriptions, refills & pharmacy pickup', icon: Pill, group: 'Documents' },
+      { id: 'labs', label: 'Lab Results', description: 'Diagnostic panels, imaging & pathology reports', icon: FlaskConical, group: 'Your health' },
+      { id: 'certs', label: 'MC & Referrals', description: 'Digital medical certificates & specialist letters', icon: FileText, group: 'Documents' },
     ],
   },
   discovery: {
     name: 'Find Care',
     defaultTab: 'registry',
     tabs: [
-      { id: 'registry', label: 'Doctors & Specialists', description: 'Search MMC-verified physicians by specialty', icon: Search },
-      { id: 'nurses', label: 'Nurses & Home Care', description: 'LJM-verified nurses for home recovery & care', icon: UserCheck },
-      { id: 'homecare', label: 'Family Home Care', description: 'Ask a verified caregiver to visit someone you care for', icon: HeartHandshake },
-      { id: 'pharmacies', label: 'Pharmacies', description: 'Nearby verified dispensaries & cold-chain delivery', icon: Store },
-      { id: 'articles', label: 'Health Library', description: 'Clinician-reviewed guides & medication advice', icon: BookOpen },
+      { id: 'registry', label: 'Doctors & Specialists', description: 'Search MMC-verified physicians by specialty', icon: Search, group: 'People' },
+      { id: 'nurses', label: 'Nurses & Home Care', description: 'LJM-verified nurses for home recovery & care', icon: UserCheck, group: 'People' },
+      { id: 'homecare', label: 'Family Home Care', description: 'Ask a verified caregiver to visit someone you care for', icon: HeartHandshake, group: 'People' },
+      { id: 'pharmacies', label: 'Pharmacies', description: 'Nearby verified dispensaries & cold-chain delivery', icon: Store, group: 'Places' },
+      { id: 'articles', label: 'Health Library', description: 'Clinician-reviewed guides & medication advice', icon: BookOpen, group: 'Learn' },
     ],
   },
   services: {
     name: 'Packages & Quotes',
     defaultTab: 'packages',
     tabs: [
-      { id: 'packages', label: 'Health Packages', description: 'Bundled screening, maternity & checkup plans', icon: PackagePlus },
-      { id: 'assistance', label: 'Cost Quotes & Aid', description: 'Treatment estimates & financial assistance requests', icon: HeartHandshake },
-      { id: 'tourism', label: 'Medical Travel', description: 'Cross-border hospital coordination & concierge', icon: Plane },
+      { id: 'packages', label: 'Health Packages', description: 'Bundled screening, maternity & checkup plans', icon: PackagePlus, group: 'Plans' },
+      { id: 'assistance', label: 'Cost Quotes & Aid', description: 'Treatment estimates & financial assistance requests', icon: HeartHandshake, group: 'Costs' },
+      { id: 'tourism', label: 'Medical Travel', description: 'Cross-border hospital coordination & concierge', icon: Plane, group: 'Travel' },
     ],
   },
 };
@@ -535,6 +535,7 @@ export default function PatientDashboard({
             ...tab,
             label: tx(tab.label),
             description: tx(tab.description),
+            group: tab.group ? tx(tab.group) : undefined,
             count:
               tab.id === 'appointments'
                 ? upcoming.length

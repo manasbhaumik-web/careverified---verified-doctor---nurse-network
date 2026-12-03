@@ -428,7 +428,16 @@ export function registerPharmacyWorkspace(app: Application, ctx: Ctx) {
   app.get("/api/admin/pharmacies/summary", requireAdminGroup("registry"), (_req, res) => {
     const since = new Date(Date.now() - 30 * DAY).toISOString();
     const out: Record<string, unknown> = {};
-    for (const p of rows("SELECT id, licence_no, pharmacist_name, pharmacist_reg, verified_at, licence_expiry, pharmacist_apc_expiry FROM pharmacies")) {
+    const all = rows("SELECT id, name, licence_no, pharmacist_name, pharmacist_reg, verified_at, licence_expiry, pharmacist_apc_expiry FROM pharmacies");
+    const norm = (v: unknown) => String(v ?? "").trim().toUpperCase();
+    // Another pharmacy recorded with the same licence or the same pharmacist registration: shown to the board as a warning.
+    const sharedWith = (p: any) => all
+      .filter(o => o.id !== p.id && o.verified_at && p.verified_at)
+      .flatMap(o => [
+        ...(norm(p.licence_no) && norm(o.licence_no) === norm(p.licence_no) ? [{ id: o.id, name: o.name, field: "licence" as const }] : []),
+        ...(norm(p.pharmacist_reg) && norm(o.pharmacist_reg) === norm(p.pharmacist_reg) ? [{ id: o.id, name: o.name, field: "pharmacist" as const }] : []),
+      ]);
+    for (const p of all) {
       const acct = row("SELECT name, email, must_change_password AS mustChange, totp_enabled AS tf FROM users WHERE role = 'pharmacy' AND profile_id = ? AND pharmacy_owner = 1", p.id);
       const staffCount = row("SELECT COUNT(*) AS n FROM users WHERE role = 'pharmacy' AND profile_id = ? AND status = 'active'", p.id).n as number;
       const counts = countBuckets(p.id);
@@ -441,6 +450,7 @@ export function registerPharmacyWorkspace(app: Application, ctx: Ctx) {
         inbox: counts.new, inProgress: counts.in_progress, dispensed: counts.dispensed,
         lastActivity: row("SELECT MAX(ts) AS ts FROM pharmacy_events WHERE pharmacy_id = ?", p.id)?.ts ?? null,
         avgResponseMinutes: avg(resp),
+        sharedWith: sharedWith(p),
       };
     }
     res.json({ status: "success", data: out });
@@ -487,6 +497,9 @@ export function registerPharmacyWorkspace(app: Application, ctx: Ctx) {
     const reference = str(req.body.registryReference, 200);
     if (!reference) return fail(res, 400, "Record how the licence and pharmacist registration were checked (reference, URL or who confirmed).");
     if (req.body.confirmed !== true) return fail(res, 400, "Confirm that you checked these details against the official register.");
+    // A pharmacy licence belongs to one premises: refuse a number another pharmacy already holds.
+    const clash = row("SELECT id, name FROM pharmacies WHERE id <> ? AND verified_at IS NOT NULL AND UPPER(TRIM(licence_no)) = UPPER(TRIM(?))", ph.id, licenceNumber);
+    if (clash) return fail(res, 409, `Licence ${licenceNumber} is already recorded for ${clash.name}. Check the register: each pharmacy has its own licence.`);
     db.prepare("UPDATE pharmacies SET licence_no = ?, pharmacist_name = ?, pharmacist_reg = ?, licence_expiry = ?, pharmacist_apc_expiry = ?, licence_type = ?, registry_reference = ?, verified_at = ?, verified_by = ? WHERE id = ?")
       .run(licenceNumber, pharmacistName, pharmacistReg, licenceExpiry, apcExpiry, str(req.body.licenceType, 30) || null, reference, iso(), req.user!.id, ph.id);
     audit(req, "pharmacy.verify", { target: ["pharmacy", ph.id], details: { licenceNumber, pharmacistReg } });

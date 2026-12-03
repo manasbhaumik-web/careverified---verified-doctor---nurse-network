@@ -1,14 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Puzzle,
-  CheckCircle2,
   Download,
   Search,
   Trash2,
+  X,
+  ChevronDown,
+  MoreHorizontal,
 } from 'lucide-react';
 import { useTr } from '../../locale';
 import WorkspaceHeader from '../../shared/ui/WorkspaceHeader';
-import { BannerBadge, FilterSelect } from '../../shared/ui/DashboardHeader';
+import { BannerBadge } from '../../shared/ui/DashboardHeader';
 import AdminActionModal, { type AdminActionModalConfig } from './AdminActionModal';
 
 export interface AdminPackagesTabProps {
@@ -50,8 +52,74 @@ export const AdminPackagesTab: React.FC<AdminPackagesTabProps> = ({
 }) => {
   const tx = useTr();
   const [modal, setModal] = useState<AdminActionModalConfig | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'any' | 'published' | 'draft'>('any');
+  const [openId, setOpenId] = useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // The ⋯ menus are <details>: close them on a click elsewhere or on Escape.
+  useEffect(() => {
+    const closeAll = (except?: EventTarget | null) =>
+      panelRef.current?.querySelectorAll('details[open]').forEach((d) => {
+        if (!except || !d.contains(except as Node)) d.removeAttribute('open');
+      });
+    const onDown = (e: PointerEvent) => closeAll(e.target);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeAll(); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, []);
+
+  const q = packageSearch.toLowerCase().trim();
+  const matchesSearch = (p: any) =>
+    !q || [getPkgName(p), getPkgDesc(p), getPkgAuthor(p), getPkgVersion(p)].some((v) => String(v || '').toLowerCase().includes(q));
+  const matchesStatus = (p: any, s = statusFilter) => s === 'any' || (s === 'published') === getPkgEnabled(p);
+  const matchesCategory = (p: any, c = packageCategoryFilter) => c === 'All' || getPkgCategory(p) === c;
+
+  const categories = useMemo(
+    () => ['All', ...Array.from(new Set(adminPackages.map((p) => getPkgCategory(p)).filter(Boolean))).sort()],
+    [adminPackages],
+  );
+  // Each chip counts what it would show with the other filters kept.
+  const categoryCount = (c: string) => adminPackages.filter((p) => matchesSearch(p) && matchesStatus(p) && matchesCategory(p, c)).length;
+  const statusCount = (s: 'any' | 'published' | 'draft') => adminPackages.filter((p) => matchesSearch(p) && matchesCategory(p) && matchesStatus(p, s)).length;
+  const shown = adminPackages.filter((p) => matchesSearch(p) && matchesCategory(p) && matchesStatus(p));
+
+  const published = adminPackages.filter((p) => getPkgEnabled(p)).length;
+  const drafts = adminPackages.length - published;
+
+  // Codes are stored as e.g. "PKG-EXEC-01"; only a bare number reads as a version.
+  const codeOf = (p: any) => {
+    const v = String(getPkgVersion(p) || '');
+    return /^\d/.test(v) ? `v${v}` : v;
+  };
+  const priceOf = (p: any) => {
+    const n = Number((p as any).priceMyr);
+    return Number.isFinite(n) && (p as any).priceMyr !== null && (p as any).priceMyr !== undefined ? `RM ${n.toLocaleString('en-MY')}` : null;
+  };
+
+  const exportCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const head = ['Package', 'Code', 'Hospital', 'Category', 'Price (MYR)', 'Status'];
+    const rows = shown.map((p) => [getPkgName(p), codeOf(p), getPkgAuthor(p), getPkgCategory(p), (p as any).priceMyr ?? '', getPkgEnabled(p) ? 'Published' : 'Draft'].map(esc).join(','));
+    const blob = new Blob([[head.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `medical_packages_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  };
+
+  const chip = (on: boolean) =>
+    `min-h-[36px] px-3 rounded-full border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
+      on
+        ? 'bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold'
+        : 'bg-white border-[color:var(--t-200)] text-slate-800 font-semibold hover:border-[color:var(--t-400)]'
+    }`;
+
   return (
-        <div id="panel-packages" role="tabpanel" aria-labelledby="tab-packages" tabIndex={0} className="space-y-6 animate-fade-in text-slate-800">
+        <div ref={panelRef} id="panel-packages" role="tabpanel" aria-labelledby="tab-packages" tabIndex={0} className="space-y-5 animate-fade-in text-slate-800">
           <WorkspaceHeader
             icon={Puzzle}
             eyebrow={tx('Partner hospitals · Patient catalogue')}
@@ -60,214 +128,202 @@ export const AdminPackagesTab: React.FC<AdminPackagesTabProps> = ({
             badges={<BannerBadge tone="brand">{tx('Board control')}</BannerBadge>}
           />
 
-          {/* SUBTAB 1: INSTALLED MODULES & RUNTIME */}
           {packageSubTab === 'installed' && (
-            <div className="space-y-6">
-              {/* Package Overview Stats Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div className="bg-white border border-[color:var(--t-200)] shadow-xs p-5 flex flex-col gap-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[color:var(--ink-2)]">{tx('Packages')}</span>
-                    <span className="h-8 w-8 flex items-center justify-center border bg-[color:var(--t-50)] border-[color:var(--t-200)] text-[color:var(--t-600)]"><Puzzle className="h-4 w-4" /></span>
+            <div className="space-y-4">
+              <section aria-label={tx('Packages at a glance')} className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)]">
+                <div className="bg-white px-4 py-3">
+                  <p className="text-xs font-semibold text-slate-600">{tx('Packages')}</p>
+                  <p className="text-2xl font-bold tracking-tight text-[color:var(--ink)] tabular-nums">{adminPackages.length}</p>
+                  <p className="text-xs text-slate-600">{tx('Across all partner hospitals')}</p>
+                </div>
+                <div className="bg-white px-4 py-3">
+                  <p className="text-xs font-semibold text-slate-600">{tx('Published')}</p>
+                  <p className="text-2xl font-bold tracking-tight text-emerald-800 tabular-nums">{published}</p>
+                  <p className="text-xs text-slate-600">{tx('Visible to patients')}</p>
+                </div>
+                <div className="bg-white px-4 py-3">
+                  <p className="text-xs font-semibold text-slate-600">{tx('Drafts')}</p>
+                  <p className="text-2xl font-bold tracking-tight text-[color:var(--ink)] tabular-nums">{drafts}</p>
+                  <p className="text-xs text-slate-600">{tx('Hidden until published')}</p>
+                </div>
+              </section>
+
+              <section aria-label={tx('Packages')} className="bg-white border border-[color:var(--t-200)] shadow-xs">
+                <div className="p-3 sm:p-4 border-b border-[color:var(--t-200)] space-y-3">
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="relative flex-1">
+                      <label htmlFor="package-search" className="sr-only">{tx('Search packages')}</label>
+                      <Search className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                      <input
+                        id="package-search"
+                        type="search"
+                        value={packageSearch}
+                        onChange={(e) => setPackageSearch(e.target.value)}
+                        placeholder={tx('Search packages, codes or hospitals')}
+                        className="w-full pl-10 pr-9 h-11 bg-white border border-[color:var(--t-200)] text-sm text-[color:var(--ink)] placeholder:text-slate-500 focus:outline-none focus:border-[color:var(--t-600)] transition-colors"
+                      />
+                      {packageSearch && (
+                        <button type="button" onClick={() => setPackageSearch('')} aria-label={tx('Clear search')} className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-800 cursor-pointer">
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={exportCsv}
+                      disabled={shown.length === 0}
+                      className="h-11 inline-flex items-center justify-center gap-2 px-4 bg-white border border-[color:var(--t-200)] hover:border-[color:var(--t-400)] text-slate-800 font-semibold text-xs cursor-pointer whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      title={tx('Download the packages in this list as a CSV file')}
+                    >
+                      <Download className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                      {tx('Export CSV')}
+                    </button>
                   </div>
-                  <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[color:var(--ink)] tabular-nums">{adminPackages.length} in total</span>
-                  <span className="text-xs text-slate-600">{tx('Across all partner hospitals.')}</span>
+
+                  <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tx('Filter by category')}>
+                    <span className="text-xs font-semibold text-slate-600 w-16">{tx('Category')}</span>
+                    {categories.map((c) => (
+                      <button key={c} type="button" aria-pressed={packageCategoryFilter === c} onClick={() => setPackageCategoryFilter(c)} className={chip(packageCategoryFilter === c)}>
+                        {c === 'All' ? tx('All') : c}
+                        <span className="tabular-nums opacity-80">{categoryCount(c)}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tx('Filter by status')}>
+                    <span className="text-xs font-semibold text-slate-600 w-16">{tx('Status')}</span>
+                    {([['any', tx('Any')], ['published', tx('Published')], ['draft', tx('Draft')]] as const).map(([id, label]) => (
+                      <button key={id} type="button" aria-pressed={statusFilter === id} onClick={() => setStatusFilter(id)} className={chip(statusFilter === id)}>
+                        {label}
+                        <span className="tabular-nums opacity-80">{statusCount(id)}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="bg-white border border-[color:var(--t-200)] shadow-xs p-5 flex flex-col gap-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[color:var(--ink-2)]">{tx('Published')}</span>
-                    <span className="h-8 w-8 flex items-center justify-center border bg-[color:var(--e-50)] border-[color:var(--e-200)] text-[color:var(--e-600)]"><CheckCircle2 className="h-4 w-4" /></span>
-                  </div>
-                  <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[color:var(--ink)] tabular-nums">{adminPackages.filter(p => getPkgEnabled(p)).length} published</span>
-                  <span className="text-xs text-slate-600">{tx('Visible to patients.')}</span>
-                </div>
-
-                <div className="bg-white border border-[color:var(--t-200)] shadow-xs p-5 flex flex-col gap-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[color:var(--ink-2)]">{tx('Drafts')}</span>
-                    <span className="h-8 w-8 flex items-center justify-center border bg-[color:var(--t-50)] border-[color:var(--t-200)] text-[color:var(--t-600)]"><Download className="h-4 w-4" /></span>
-                  </div>
-                  <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[color:var(--ink)] tabular-nums">{adminPackages.filter(p => !getPkgEnabled(p)).length === 1 ? '1 draft' : `${adminPackages.filter(p => !getPkgEnabled(p)).length} drafts`}</span>
-                  <span className="text-xs text-slate-600">{tx('Hidden from patients until published.')}</span>
-                </div>
-              </div>
-
-              {/* Search and Category Filtering Row */}
-              <div className="bg-white border border-[color:var(--t-200)] p-4 shadow-xs">
-                <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
-                  <div className="flex-1 relative">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <input
-                      type="text"
-                      placeholder={tx('Search packages or hospitals…')}
-                      value={packageSearch}
-                      onChange={(e) => setPackageSearch(e.target.value)}
-                      className="w-full bg-[color:var(--t-bg)] border border-[color:var(--t-200)] focus:bg-white h-11 pl-10 pr-4 text-xs font-semibold text-[color:var(--ink)] outline-none focus:border-[color:var(--t-600)] transition-colors"
-                    />
-                  </div>
-
-                  {/* Category Dropdown List */}
-                  <FilterSelect
-                    label={tx('Category')}
-                    value={packageCategoryFilter}
-                    onChange={(v) => setPackageCategoryFilter(v)}
-                    options={Array.from(new Set([
-                      'All',
-                      ...adminPackages.map(p => getPkgCategory(p)).filter(Boolean),
-                    ])).map((cat) => ({
-                      value: cat,
-                      label: cat === 'All' ? tx('All Categories') : cat,
-                    }))}
-                  />
-                </div>
-              </div>
-
-              {/* Installed Packages List */}
-              <div className="space-y-4">
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-wide flex items-center gap-1.5">
-                  <Puzzle className="h-4 w-4 text-[color:var(--t-600)]" />
-                  <span>Packages ({adminPackages.length})</span>
-                </h3>
-
-                {adminPackages.filter(p => {
-                  const name = getPkgName(p).toLowerCase();
-                  const desc = getPkgDesc(p).toLowerCase();
-                  const author = getPkgAuthor(p).toLowerCase();
-                  const q = packageSearch.toLowerCase().trim();
-                  const matchSearch = !q || name.includes(q) || desc.includes(q) || author.includes(q);
-                  const matchCategory = packageCategoryFilter === 'All' || getPkgCategory(p) === packageCategoryFilter;
-                  return matchSearch && matchCategory;
-                }).length === 0 ? (
-                  <div className="bg-white border border-slate-200 p-12 text-center text-slate-500 rounded-none">
-                    <Search className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-                    <p className="text-sm font-bold text-slate-700">{tx('No packages match your search.')}</p>
-                    <button type="button" onClick={() => { setPackageSearch(''); setPackageCategoryFilter('All'); }} className="mt-2 text-xs font-bold text-[color:var(--t-700)] underline cursor-pointer">{tx('Reset filters')}</button>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {adminPackages
-                      .filter(p => {
-                        const name = getPkgName(p).toLowerCase();
-                        const desc = getPkgDesc(p).toLowerCase();
-                        const author = getPkgAuthor(p).toLowerCase();
-                        const q = packageSearch.toLowerCase().trim();
-                        const matchSearch = !q || name.includes(q) || desc.includes(q) || author.includes(q);
-                        const matchCategory = packageCategoryFilter === 'All' || getPkgCategory(p) === packageCategoryFilter;
-                        return matchSearch && matchCategory;
-                      })
-                      .map((pkg) => {
-                        const isEnabled = getPkgEnabled(pkg);
-                        const pkgName = getPkgName(pkg);
-                        const pkgDesc = getPkgDesc(pkg);
-                        const pkgAuthor = getPkgAuthor(pkg);
-                        const pkgVersion = getPkgVersion(pkg);
-                        const pkgIcon = getPkgIcon(pkg);
-                        const pkgCategory = getPkgCategory(pkg);
-                        const price = (pkg as any).priceMyr;
-
-                        return (
-                          <div
-                            key={pkg.id}
-                            className={`bg-white border rounded-none p-5 shadow-none transition-all flex flex-col justify-between gap-5 ${
-                              isEnabled
-                                ? 'border-[color:var(--t-200)]'
-                                : 'border-slate-250 bg-slate-50/70 opacity-80'
-                            }`}
-                          >
-                            <div className="space-y-3">
-                              <div className="flex items-start justify-between gap-4">
-                                <div className="flex items-center gap-3">
-                                  <div className={`p-2.5 rounded-none border shrink-0 ${
-                                    isEnabled
-                                      ? 'bg-[color:var(--t-50)] border-[color:var(--t-200)] text-[color:var(--t-600)]'
-                                      : 'bg-slate-100 border-slate-200 text-slate-400'
-                                  }`}>
-                                    {renderIcon(pkgIcon)}
-                                  </div>
-                                  <div>
-                                    <h4 className="text-sm font-black text-slate-800 leading-tight flex items-center gap-1.5 flex-wrap">
-                                      {pkgName}
-                                      <span className="bg-slate-100 border border-slate-200 text-slate-600 font-mono text-2xs px-1.5 py-0.5 rounded-none font-bold">
-                                        {pkgVersion.startsWith('v') || pkgVersion.startsWith('Code:') ? pkgVersion : `v${pkgVersion}`}
-                                      </span>
-                                      {price !== undefined && price !== null && (
-                                        <span className="bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-2xs px-1.5 py-0.5 rounded-none font-bold">
-                                          MYR {Number(price).toLocaleString()}
-                                        </span>
-                                      )}
-                                    </h4>
-                                    <span className="text-xs text-slate-600 font-bold block mt-1 tracking-wide">
-                                      by {pkgAuthor} · <span className="text-[color:var(--t-600)]">{pkgCategory}</span>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-[color:var(--t-200)] text-slate-600 font-semibold [&>th]:normal-case [&>th]:tracking-normal">
+                        <th scope="col" className="px-4 py-2.5">{tx('Package')}</th>
+                        <th scope="col" className="px-4 py-2.5">{tx('Hospital')}</th>
+                        <th scope="col" className="px-4 py-2.5">{tx('Category')}</th>
+                        <th scope="col" className="px-4 py-2.5 text-right">{tx('Price')}</th>
+                        <th scope="col" className="px-4 py-2.5">{tx('Status')}</th>
+                        <th scope="col" className="px-4 py-2.5">{tx('For patients')}</th>
+                        <th scope="col" className="px-4 py-2.5"><span className="sr-only">{tx('Actions')}</span></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[color:var(--t-100)]">
+                      {shown.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="px-4 py-10 text-center">
+                            <Search className="h-6 w-6 text-slate-400 mx-auto mb-2" aria-hidden="true" />
+                            <p className="text-sm font-bold text-slate-800">
+                              {adminPackages.length === 0 ? tx('No packages yet.') : tx('No packages match these filters.')}
+                            </p>
+                            {adminPackages.length > 0 && (
+                              <button type="button" onClick={() => { setPackageSearch(''); setPackageCategoryFilter('All'); setStatusFilter('any'); }} className="mt-2 text-xs font-bold text-[color:var(--t-700)] underline cursor-pointer">
+                                {tx('Show all packages')}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ) : (
+                        shown.map((pkg) => {
+                          const isEnabled = getPkgEnabled(pkg);
+                          const pkgName = getPkgName(pkg);
+                          const price = priceOf(pkg);
+                          const open = openId === pkg.id;
+                          return (
+                            <React.Fragment key={pkg.id}>
+                              <tr className={`transition-colors ${open ? 'bg-[color:var(--t-50)]' : 'hover:bg-slate-50'} ${isEnabled ? '' : 'text-slate-600'}`}>
+                                <td className="px-4 py-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => setOpenId(open ? null : pkg.id)}
+                                    aria-expanded={open}
+                                    aria-controls={`pkg-detail-${pkg.id}`}
+                                    className="group flex items-start gap-2 text-left cursor-pointer"
+                                  >
+                                    <ChevronDown className={`h-4 w-4 mt-0.5 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+                                    <span className="min-w-0">
+                                      <span className="block text-sm font-bold text-slate-900 group-hover:text-[color:var(--t-700)]">{pkgName}</span>
+                                      <span className="block text-xs font-mono text-slate-600">{codeOf(pkg)}</span>
                                     </span>
-                                  </div>
-                                </div>
-
-                                <span className={`text-2xs font-black px-2.5 py-1 rounded-none border uppercase tracking-wider shrink-0 ${
-                                  isEnabled
-                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                                    : 'bg-amber-50 border-amber-200 text-amber-800'
-                                }`}>
-                                  {isEnabled ? tx('Published') : tx('Draft')}
-                                </span>
-                              </div>
-
-                              <p className="text-xs text-slate-600 leading-relaxed font-semibold">
-                                {pkgDesc}
-                              </p>
-                            </div>
-
-                            <div className="flex items-center justify-between border-t border-slate-100 pt-4 mt-1">
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handleTogglePackage(pkg.id)}
-                                  role="switch"
-                                  aria-checked={isEnabled}
-                                  aria-label={`${isEnabled ? tx('Unpublish') : tx('Publish')} ${pkgName}`}
-                                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-none border border-slate-300 transition-colors duration-150 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-600)] ${
-                                    isEnabled ? 'bg-[color:var(--t-600)] border-[color:var(--t-600)]' : 'bg-slate-200'
-                                  }`}
-                                >
-                                  <span
-                                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-none bg-white shadow-none transition duration-150 ease-in-out ${
-                                      isEnabled ? 'translate-x-5' : 'translate-x-0'
-                                    }`}
-                                  />
-                                </button>
-                                <span className="text-xs font-extrabold text-slate-600 uppercase tracking-wide">
-                                  {isEnabled ? tx('Listed for patients') : tx('Hidden from patients')}
-                                </span>
-                              </div>
-
-                              {pkg.isRemovable ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setModal({
-                                    title: tx('Remove Package'),
-                                    description: `Delete "${pkgName}"? Patients will no longer see it, and this cannot be undone.`,
-                                    tone: 'danger',
-                                    confirmLabel: tx('Delete Package'),
-                                    onConfirm: () => handleUninstallPackage(pkg.id),
-                                  })}
-                                  className="h-8 px-2.5 text-slate-600 hover:text-red-700 hover:bg-red-50 rounded-none border border-transparent hover:border-red-200 transition-all cursor-pointer flex items-center gap-1 text-xs font-bold"
-                                  title={tx('Delete this package')}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                  <span>{tx('Remove')}</span>
-                                </button>
-                              ) : (
-                                <span className="tag-pill font-black text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-none uppercase tracking-wider">
-                                  {tx('Core Module')}
-                                </span>
+                                  </button>
+                                </td>
+                                <td className="px-4 py-3 text-slate-800">{getPkgAuthor(pkg)}</td>
+                                <td className="px-4 py-3 text-slate-800 whitespace-nowrap">{getPkgCategory(pkg)}</td>
+                                <td className="px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap text-slate-900">{price ?? <span className="font-normal text-slate-500">{tx('No price')}</span>}</td>
+                                <td className="px-4 py-3">
+                                  <span className={`inline-flex px-2.5 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap ${isEnabled ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-900 border-amber-200'}`}>
+                                    {isEnabled ? tx('Published') : tx('Draft')}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3">
+                                  <label className="inline-flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleTogglePackage(pkg.id)}
+                                      role="switch"
+                                      aria-checked={isEnabled}
+                                      aria-label={`${isEnabled ? tx('Unpublish') : tx('Publish')} ${pkgName}`}
+                                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-600)] ${
+                                        isEnabled ? 'bg-[color:var(--t-600)] border-[color:var(--t-600)]' : 'bg-slate-200 border-slate-300'
+                                      }`}
+                                    >
+                                      <span className={`pointer-events-none absolute top-0.5 left-0.5 h-[18px] w-[18px] rounded-full bg-white shadow-xs transition-transform duration-150 ${isEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                                    </button>
+                                    <span className="text-xs font-semibold text-slate-700">{isEnabled ? tx('Listed') : tx('Hidden')}</span>
+                                  </label>
+                                </td>
+                                <td className="px-4 py-3 text-right">
+                                  {pkg.isRemovable ? (
+                                    <details className="relative inline-block text-left">
+                                      <summary aria-label={tx('More actions for {name}', { name: pkgName })} className="list-none [&::-webkit-details-marker]:hidden h-9 w-9 inline-flex items-center justify-center border border-[color:var(--t-200)] bg-white hover:border-[color:var(--t-400)] cursor-pointer">
+                                        <MoreHorizontal className="h-4 w-4 text-slate-600" aria-hidden="true" />
+                                      </summary>
+                                      <div className="absolute right-0 mt-1 z-20 w-48 bg-white border border-[color:var(--t-200)] shadow-lg py-1">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            (e.currentTarget as HTMLElement).closest('details')?.removeAttribute('open');
+                                            setModal({
+                                              title: tx('Remove {name}?', { name: pkgName }),
+                                              description: tx('Patients will no longer see this package, and this cannot be undone. To hide it for now, switch it to Hidden instead.'),
+                                              tone: 'danger',
+                                              confirmLabel: tx('Remove package'),
+                                              onConfirm: () => handleUninstallPackage(pkg.id),
+                                            });
+                                          }}
+                                          className="w-full text-left px-3 py-2 hover:bg-red-50 cursor-pointer text-xs font-semibold text-red-800 inline-flex items-center gap-1.5"
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                          {tx('Remove package')}
+                                        </button>
+                                      </div>
+                                    </details>
+                                  ) : (
+                                    <span className="text-xs text-slate-500 whitespace-nowrap">{tx('Core module')}</span>
+                                  )}
+                                </td>
+                              </tr>
+                              {open && (
+                                <tr id={`pkg-detail-${pkg.id}`} className="bg-[color:var(--t-50)]">
+                                  <td colSpan={7} className="px-4 pb-4 pt-0">
+                                    <p className="pl-6 text-xs text-slate-700 leading-relaxed max-w-3xl">{getPkgDesc(pkg) || tx('No description given.')}</p>
+                                  </td>
+                                </tr>
                               )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                  </div>
-                )}
-              </div>
+                            </React.Fragment>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+              <p className="text-xs text-slate-600">{tx('Open a package to read its description. Remove is under ⋯, so a package is never deleted from the list in one click.')}</p>
             </div>
           )}
           <AdminActionModal config={modal} onClose={() => setModal(null)} />
