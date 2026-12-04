@@ -11,6 +11,7 @@ import DashboardHeader, { BannerBadge, FilterSelect } from '../../shared/ui/Dash
 import { MY_STATES } from '../../identity';
 import PractitionerHeroBanner from '../../components/PractitionerHeroBanner';
 import WorkspaceHeader from '../../shared/ui/WorkspaceHeader';
+import AdminJobBoard from './AdminJobBoard';
 import { JobFormFields, JobFilters, JobBadges, JobDetailExtras, EligibilityInfo, LocumBoard, blankExtras, blankFilter, extrasPayload, matchesFilter, type JobExtras, type JobFilter } from './JobMarketMy';
 
 interface JobMarketProps {
@@ -59,6 +60,7 @@ export default function JobMarket({
   embedded = false,
 }: JobMarketProps) {
   const tx = useTr();
+  const isAdmin = role === 'admin' && embedded;
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [selectedCity, setSelectedCity] = useState<string>('all');
@@ -476,7 +478,7 @@ export default function JobMarket({
           );
         })()}
         {/* Unified 4-Cell Summary Telemetry Strip (matches WorkspaceOverviewHero telemetry style) */}
-        <section
+        {!isAdmin && <section
           aria-label={tx('Marketplace summary')}
           className="bg-white border border-slate-200/90 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-slate-200/80"
         >
@@ -502,7 +504,7 @@ export default function JobMarket({
               </div>
             );
           })}
-        </section>
+        </section>}
 
       {/* JOB POSTING FORM */}
       {showForm && (
@@ -642,7 +644,14 @@ export default function JobMarket({
       {activeTab === 'locums' && <LocumBoard role={role} jobs={jobs} />}
       {applyMsg && <p role="alert" className="text-xs font-bold text-red-900 bg-red-50 border border-red-300 p-3">{applyMsg}</p>}
 
-      {(activeTab === 'open' || activeTab === 'applied') && (() => {
+      {isAdmin && activeTab === 'open' && <AdminJobBoard jobs={jobs} onView={setSelectedModalJob} />}
+      {isAdmin && activeTab === 'applied' && (
+        <p className="bg-white border border-[color:var(--t-200)] px-5 py-4 text-sm text-slate-600">
+          {tx('Admins do not apply for shifts. Applications made by practitioners are shown to the hiring facility.')}
+        </p>
+      )}
+
+      {!isAdmin && (activeTab === 'open' || activeTab === 'applied') && (() => {
         const distinctCities = Array.from(new Set(jobs.map(j => j.city).filter(Boolean))).sort();
         const hasActiveFilters =
           searchTerm.trim() !== '' ||
@@ -972,12 +981,12 @@ export default function JobMarket({
       })()}
 
       {/* Trust note */}
-      <section className="bg-[color:var(--e-50)] border border-[color:var(--e-200)] px-5 py-4 flex flex-wrap items-center gap-3.5">
+      {!isAdmin && <section className="bg-[color:var(--e-50)] border border-[color:var(--e-200)] px-5 py-4 flex flex-wrap items-center gap-3.5">
         <ShieldCheck className="h-5 w-5 text-[color:var(--e-600)] shrink-0" />
         <p className="flex-1 min-w-[260px] text-xs leading-relaxed text-[color:var(--e-800)]">
           <strong className="font-bold">{tx('Credential-verified only.')}</strong> {tx('Every applicant is checked against MMC and LJM registries before a hospital sees the application.')}
         </p>
-      </section>
+      </section>}
 
       {/* ========================================== */}
       {/* SHIFT DETAIL MODAL POPUP (LIGHTBOX)        */}
@@ -1093,7 +1102,7 @@ export default function JobMarket({
               >
                 {tx('Close Details')}
               </button>
-              <div className="flex-1 flex flex-col gap-1">
+              {!isAdmin && <div className="flex-1 flex flex-col gap-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -1127,7 +1136,7 @@ export default function JobMarket({
                     {selectedModalJob.applyBlockedReason}
                   </span>
                 )}
-              </div>
+              </div>}
             </div>
           </div>
         </div>
