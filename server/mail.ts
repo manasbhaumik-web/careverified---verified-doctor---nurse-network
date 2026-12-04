@@ -137,8 +137,10 @@ export function emailAdmins(template: TemplateName, vars: Record<string, any>) {
   for (const a of db.prepare("SELECT id FROM users WHERE role = 'admin' AND status = 'active'").all() as any[]) email({ userId: a.id, template, vars });
 }
 
+const outboxDays = () => (Number(process.env.EMAIL_OUTBOX_DAYS) > 0 ? Number(process.env.EMAIL_OUTBOX_DAYS) : 90);
+
 export function purgeOutbox() {
-  const days = Number(process.env.EMAIL_OUTBOX_DAYS) > 0 ? Number(process.env.EMAIL_OUTBOX_DAYS) : 90;
+  const days = outboxDays();
   db.prepare("DELETE FROM email_outbox WHERE created_at < ?").run(new Date(Date.now() - days * 86_400_000).toISOString());
 }
 setInterval(() => { try { purgeOutbox(); } catch { /* next time */ } }, 6 * 60 * 60_000).unref();
@@ -168,7 +170,7 @@ export function registerMail(app: Application) {
           ...(!appBase() ? ["APP_URL is not set, so emails cannot contain links and password reset is disabled."] : []),
           ...(mailMode() === "smtp" && !process.env.MAIL_FROM ? ["MAIL_FROM is not set: use an address on a domain you have set up SPF and DKIM for."] : []),
         ],
-        counts, recent,
+        counts, recent, keepDays: outboxDays(),
       },
     });
   });
