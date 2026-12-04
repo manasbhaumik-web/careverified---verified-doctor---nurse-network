@@ -103,7 +103,7 @@ export function BrandLogo({
           </span>
         </span>
         <span className="hidden sm:block w-px h-8 bg-white/40" aria-hidden="true" />
-        <span className="hidden sm:inline-flex items-center gap-2 h-8 text-white text-[13px] leading-none [font-family:'Plus_Jakarta_Sans',ui-sans-serif,system-ui,sans-serif] font-extrabold uppercase tracking-[0.12em] whitespace-nowrap rounded-none">
+        <span className="hidden sm:inline-flex items-center gap-2 h-8 text-white text-sm leading-none [font-family:'Plus_Jakarta_Sans',ui-sans-serif,system-ui,sans-serif] font-extrabold uppercase tracking-[0.12em] whitespace-nowrap rounded-none">
           <ShieldCheck className="h-4 w-4 text-emerald-300 shrink-0" aria-hidden="true" />
           {subtitle}
         </span>

@@ -535,7 +535,7 @@ function FacilityPanel({ f, say, onClose }: { f: any; say: (d: any, ok?: string)
   const accs: any[] = f.allAccreditations ?? [];
   const staff: any[] = f.staff ?? [];
   const sec = 'border-t border-[color:var(--t-100)] pt-4';
-  const secHead = 'flex items-center justify-between gap-2 text-[13px] font-bold text-slate-900';
+  const secHead = 'flex items-center justify-between gap-2 text-sm font-bold text-slate-900';
   const okPill = `${qPill} bg-[color:var(--t-50)] text-[color:var(--t-800)]`;
   return (
     <aside aria-labelledby="fac-pick-h" className={`${qPanel} space-y-4 text-xs`}>

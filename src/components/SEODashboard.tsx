@@ -332,7 +332,7 @@ export default function SEODashboard({ professionals, embedded = false }: SEODas
                     <tbody className="divide-y divide-[color:var(--t-100)]">
                       {patterns.map(([name, path, use]) => (
                         <tr key={path}>
-                          <td className="px-4 py-3 text-[13px] font-bold text-slate-900 whitespace-nowrap">{name}</td>
+                          <td className="px-4 py-3 text-sm font-bold text-slate-900 whitespace-nowrap">{name}</td>
                           <td className="px-4 py-3 font-mono text-[color:var(--t-800)] whitespace-nowrap">{path}</td>
                           <td className="px-4 py-3 text-slate-800">{use}</td>
                         </tr>

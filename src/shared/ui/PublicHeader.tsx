@@ -174,7 +174,7 @@ export default function PublicHeader({
                 e.preventDefault();
                 go('/');
               }}
-              className="shrink-0 inline-flex items-center justify-center gap-1 w-[84px] sm:w-auto sm:pr-4 sm:mr-1 lg:mr-2 border-r border-white/20 text-[13px] sm:text-sm font-semibold hover:bg-white/10 cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+              className="shrink-0 inline-flex items-center justify-center gap-1 w-[84px] sm:w-auto sm:pr-4 sm:mr-1 lg:mr-2 border-r border-white/20 text-sm font-semibold hover:bg-white/10 cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               <span className="lg:hidden">Home</span>
@@ -198,7 +198,7 @@ export default function PublicHeader({
                         go(link.href);
                       }}
                       aria-current={isActive ? 'page' : undefined}
-                      className={`relative shrink-0 inline-flex items-center px-[11px] sm:px-3 text-[13px] sm:text-sm whitespace-nowrap cursor-pointer transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${
+                      className={`relative shrink-0 inline-flex items-center px-[11px] sm:px-3 text-sm whitespace-nowrap cursor-pointer transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${
                         isActive
                           ? 'font-extrabold text-white after:absolute after:inset-x-[11px] sm:after:inset-x-3 after:bottom-0 after:h-[3px] after:bg-white'
                           : 'font-semibold text-white/[.82]'

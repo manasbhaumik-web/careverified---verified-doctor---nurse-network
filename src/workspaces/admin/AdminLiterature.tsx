@@ -442,7 +442,7 @@ export default function AdminLiterature({
                   <div className="bg-white px-3 py-2.5"><dt className="font-semibold text-slate-600">{tx('Condition')}</dt><dd className="font-bold text-slate-900 mt-0.5 capitalize">{s.topic}</dd></div>
                   <div className="bg-white px-3 py-2.5"><dt className="font-semibold text-slate-600">{s.reviewedAt ? tx('Reviewed') : tx('Fetched')}</dt><dd className="font-bold text-slate-900 mt-0.5">{when(s.reviewedAt ?? s.createdAt)}</dd></div>
                 </dl>
-                <p className="text-[13px] text-slate-800 leading-relaxed whitespace-pre-line max-h-[360px] overflow-auto">{s.summary}</p>
+                <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line max-h-[360px] overflow-auto">{s.summary}</p>
                 <a href={s.url} target="_blank" rel="noopener noreferrer" className="font-bold text-[color:var(--t-700)] inline-flex items-center gap-1 hover:underline">{tx('Open on MedlinePlus')} <ExternalLink className="h-3 w-3" aria-hidden="true" /></a>
                 <div className="space-y-2 pt-4 border-t border-[color:var(--t-100)]">
                   {s.status !== 'approved' && <button type="button" onClick={() => sheetAct(s.id, 'approve')} className="w-full min-h-[40px] bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold cursor-pointer">{tx('Publish to the condition guide')}</button>}
