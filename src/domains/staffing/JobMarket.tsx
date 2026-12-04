@@ -1,4 +1,3 @@
-import { CustomSelect } from '../../shared/ui/CustomSelect';
 import React, { useState, useEffect } from 'react';
 import { 
   Briefcase, MapPin, Search, PlusCircle, 
@@ -12,7 +11,8 @@ import { MY_STATES } from '../../identity';
 import PractitionerHeroBanner from '../../components/PractitionerHeroBanner';
 import WorkspaceHeader from '../../shared/ui/WorkspaceHeader';
 import AdminJobBoard from './AdminJobBoard';
-import { JobFormFields, JobFilters, JobBadges, JobDetailExtras, EligibilityInfo, LocumBoard, blankExtras, blankFilter, extrasPayload, matchesFilter, type JobExtras, type JobFilter } from './JobMarketMy';
+import VacancyForm from './VacancyForm';
+import { JobFilters, JobBadges, JobDetailExtras, EligibilityInfo, LocumBoard, blankFilter, matchesFilter, type JobFilter } from './JobMarketMy';
 
 interface JobMarketProps {
   jobs: JobPost[];
@@ -68,22 +68,8 @@ export default function JobMarket({
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [selectedModalJob, setSelectedModalJob] = useState<JobPost | null>(null);
 
-  // Job form inputs
-  const [hospitalName, setHospitalName] = useState('');
-  const [title, setTitle] = useState('');
-  const [type, setType] = useState<'Full-time' | 'Part-time' | 'Contract' | 'Shift-based' | 'Locum'>('Full-time');
-  const [extras, setExtras] = useState<JobExtras>(blankExtras);
   const [filter, setFilter] = useState<JobFilter>(blankFilter);
-  const [formError, setFormError] = useState('');
   const [applyMsg, setApplyMsg] = useState('');
-  const [location, setLocation] = useState('');
-  const [city, setCity] = useState('Kuala Lumpur');
-  const [specialtyRequired, setSpecialtyRequired] = useState('ICU & Critical Care');
-  const [description, setDescription] = useState('');
-  const [salaryRange, setSalaryRange] = useState('');
-  const [requirementText, setRequirementText] = useState('');
-  const [formLoading, setFormLoading] = useState(false);
-  const [formSuccess, setFormSuccess] = useState(false);
 
   // Application tracker
   const [appliedJobs, setAppliedJobs] = useState<string[]>([]);
@@ -117,53 +103,6 @@ export default function JobMarket({
 
     return matchesSearch && matchesType && matchesCity && matchesFilter(job, filter);
   });
-
-  const handleCreateJob = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!hospitalName || !title || !description) return;
-
-    setFormLoading(true);
-    setFormError('');
-    try {
-      const response = await fetch('/api/jobs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          hospitalName,
-          title,
-          type,
-          location,
-          city,
-          specialtyRequired,
-          description,
-          ...extrasPayload(extras),
-          requirements: requirementText.split('\n').filter(r => r.trim() !== '')
-        })
-      });
-
-      const data = await response.json();
-      if (data.status !== 'success') setFormError(data.message || tx('Could not publish the listing.'));
-      if (data.status === 'success') {
-        onNewJobCreated(data.data);
-        setFormSuccess(true);
-        setTimeout(() => {
-          setShowForm(false);
-          setFormSuccess(false);
-          // Reset form fields
-          setHospitalName('');
-          setTitle('');
-          setDescription('');
-          setSalaryRange('');
-          setExtras(blankExtras);
-          setRequirementText('');
-        }, 1500);
-      }
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setFormLoading(false);
-    }
-  };
 
   const handleApply = async (jobId: string) => {
     try {
@@ -507,151 +446,20 @@ export default function JobMarket({
         </section>}
 
       {/* JOB POSTING FORM */}
-      {showForm && (
-        <form onSubmit={handleCreateJob} className="bg-white border border-[color:var(--t-200)] p-6 shadow-xs space-y-6 animate-slide-down">
-          <h3 className="text-base font-bold text-[color:var(--ink)] border-b border-[color:var(--t-200)] pb-3">{tx('Publish Shift Openings & Vacancies')}</h3>
-          
-          {formSuccess ? (
-            <div className="bg-emerald-50 border-2 border-emerald-100 p-4 rounded-none text-xs text-emerald-800 font-extrabold flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              {tx('Listing posted successfully! Redirecting...')}
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="form-label">{tx('Clinic / Hospital Name')}</label>
-                  <input
-                    type="text"
-                    placeholder={tx('Kuala Lumpur Specialist Hospital')}
-                    value={hospitalName}
-                    onChange={(e) => setHospitalName(e.target.value)}
-                    className="form-input text-xs font-semibold"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="form-label">{tx('Job Title')}</label>
-                  <input
-                    type="text"
-                    placeholder={tx('ICU Nurse Night Duty Focus')}
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="form-input text-xs font-semibold"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="form-label">{tx('Contract Type')}</label>
-                  <CustomSelect
-                    value={type}
-                    onChange={(e) => setType(e.target.value as any)}
-                    className="form-select text-xs font-extrabold"
-                  >
-                    <option value="Full-time">{tx('Full-time Vacancy')}</option>
-                    <option value="Part-time">{tx('Part-time Role')}</option>
-                    <option value="Contract">{tx('Contractual Term')}</option>
-                    <option value="Shift-based">{tx('Shift-based Marketplace')}</option>
-                    <option value="Locum">{tx('Locum cover (dated shifts)')}</option>
-                  </CustomSelect>
-                </div>
-
-                <div>
-                  <label className="form-label">{tx('Location Details')}</label>
-                  <input
-                    type="text"
-                    placeholder={tx('ICU Department, Ground Floor')}
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    className="form-input text-xs font-semibold"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="form-label">{tx('City / Town')}</label>
-                  <input type="text" placeholder={tx('Petaling Jaya')} value={city} onChange={(e) => setCity(e.target.value)} className="form-input text-xs font-semibold" required />
-                </div>
-
-                <div>
-                  <label className="form-label">{tx('Specialty Required')}</label>
-                  <CustomSelect
-                    value={specialtyRequired}
-                    onChange={(e) => setSpecialtyRequired(e.target.value)}
-                    className="form-select text-xs font-extrabold"
-                  >
-                    <option value="ICU & Critical Care">{tx('ICU & Critical Care')}</option>
-                    <option value="Geriatric & Eldercare">{tx('Geriatric & Eldercare')}</option>
-                    <option value="Pediatric & Neonatal Care">{tx('Pediatric & Neonatal Care')}</option>
-                    <option value="Cardiologist">{tx('Cardiologist')}</option>
-                    <option value="Dermatologist">{tx('Dermatologist')}</option>
-                  </CustomSelect>
-                </div>
-              </div>
-
-              <JobFormFields value={extras} onChange={setExtras} jobType={type} />
-
-              <div>
-                <label className="form-label">{tx('Detailed Description of Clinical Roles')}</label>
-                <textarea
-                  rows={3}
-                  placeholder={tx('Outline shift schedules, clinical assignments, equipment operation needed, and team scope...')}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full text-xs border border-[color:var(--t-200)] p-3 outline-none focus:ring-2 focus:ring-[color:var(--t-600)]/20 focus:border-[color:var(--t-600)] font-semibold transition-all"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="form-label">{tx('Specific Requirements / Licensing (One per line)')}</label>
-                <textarea
-                  rows={2}
-                  placeholder={tx('e.g. Registered with state nursing council with active license')}
-                  value={requirementText}
-                  onChange={(e) => setRequirementText(e.target.value)}
-                  className="w-full text-xs border border-[color:var(--t-200)] p-3 outline-none focus:ring-2 focus:ring-[color:var(--t-600)]/20 focus:border-[color:var(--t-600)] font-semibold transition-all"
-                  required
-                />
-              </div>
-
-              {formError && <p role="alert" className="text-xs font-bold text-red-900 bg-red-50 border border-red-300 p-3">{formError}</p>}
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="border border-slate-300 text-slate-700 text-xs font-bold px-5 h-12 hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={formLoading}
-                  className="bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] disabled:bg-slate-300 text-white text-xs font-bold px-8 h-12 transition-colors shadow-xs flex items-center gap-2 cursor-pointer"
-                >
-                  {formLoading && <Loader className="h-4 w-4 animate-spin" />}
-                  {tx('Publish Job Vacancy')}
-                </button>
-              </div>
-            </>
-          )}
-        </form>
-      )}
+      {showForm && <VacancyForm onCreated={onNewJobCreated} onClose={() => setShowForm(false)} />}
 
       {activeTab === 'eligibility' && <EligibilityInfo />}
       {activeTab === 'locums' && <LocumBoard role={role} jobs={jobs} />}
       {applyMsg && <p role="alert" className="text-xs font-bold text-red-900 bg-red-50 border border-red-300 p-3">{applyMsg}</p>}
 
-      {isAdmin && activeTab === 'open' && <AdminJobBoard jobs={jobs} onView={setSelectedModalJob} />}
+      {isAdmin && activeTab === 'open' && !showForm && <AdminJobBoard jobs={jobs} onView={setSelectedModalJob} />}
       {isAdmin && activeTab === 'applied' && (
         <p className="bg-white border border-[color:var(--t-200)] px-5 py-4 text-sm text-slate-600">
           {tx('Admins do not apply for shifts. Applications made by practitioners are shown to the hiring facility.')}
         </p>
       )}
 
-      {!isAdmin && (activeTab === 'open' || activeTab === 'applied') && (() => {
+      {!isAdmin && !showForm && (activeTab === 'open' || activeTab === 'applied') && (() => {
         const distinctCities = Array.from(new Set(jobs.map(j => j.city).filter(Boolean))).sort();
         const hasActiveFilters =
           searchTerm.trim() !== '' ||
