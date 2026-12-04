@@ -1,14 +1,49 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import AdminPayouts from './AdminPayouts';
 import AdminEmail from './AdminEmail';
 import AdminFeeSchedule from './AdminFeeSchedule';
-import { Siren, CheckCircle2, CreditCard, MoreHorizontal } from 'lucide-react';
+import { Siren, CheckCircle2, CreditCard, MoreHorizontal, Mail, Search, Download } from 'lucide-react';
 import { formatMoney, useTr } from '../../locale';
 import AdminActionModal, { type AdminActionModalConfig } from './AdminActionModal';
 
 const post = (url: string, body?: unknown) =>
   fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }).then(r => r.json());
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/**
+ * Turns the 7×24 on-call grid into plain-language gaps, e.g. "Mon–Fri, 00:00–08:00 and 20:00–24:00 · Nobody".
+ * Days with the same hours are grouped when they are next to each other.
+ */
+export function rosterGaps(grid: number[][]): { days: string; hours: string; who: 'nobody' | 'one' }[] {
+  const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
+  const out: { days: string; hours: string; who: 'nobody' | 'one' }[] = [];
+  for (const who of ['nobody', 'one'] as const) {
+    const want = who === 'nobody' ? 0 : 1;
+    const ranges = grid.map((row) => {
+      const r: [number, number][] = [];
+      row.forEach((n, h) => {
+        if (n !== want) return;
+        const last = r[r.length - 1];
+        if (last && last[1] === h) last[1] = h + 1; else r.push([h, h + 1]);
+      });
+      return r;
+    });
+    let d = 0;
+    while (d < ranges.length) {
+      const key = JSON.stringify(ranges[d]);
+      let e = d;
+      while (e + 1 < ranges.length && JSON.stringify(ranges[e + 1]) === key) e++;
+      if (ranges[d].length) {
+        const hours = ranges[d].length === 1 && ranges[d][0][0] === 0 && ranges[d][0][1] === 24
+          ? 'all day'
+          : ranges[d].map(([a, b]) => `${hh(a)}–${hh(b)}`).join(' and ');
+        out.push({ days: d === e ? DAYS[d] : `${DAYS[d]}–${DAYS[e]}`, hours, who });
+      }
+      d = e + 1;
+    }
+  }
+  return out;
+}
 
 interface AdminTelemetry {
   shifts: {
@@ -74,6 +109,22 @@ export default function AdminOps({
   const [telemetry, setTelemetry] = useState<AdminTelemetry | null>(null);
   const [owed, setOwed] = useState<{ totalSen: number; readySen: number } | null>(null);
   const [moneyPeriod, setMoneyPeriod] = useState<'30d' | 'all'>('all');
+  const [paySearch, setPaySearch] = useState('');
+  const [payStatus, setPayStatus] = useState<'all' | 'paid' | 'refunded'>('all');
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // The ⋯ menus are <details>: close them on a click elsewhere or on Escape.
+  useEffect(() => {
+    const closeAll = (except?: EventTarget | null) =>
+      rootRef.current?.querySelectorAll('details[open]').forEach((d) => {
+        if (d.querySelector(':scope > summary[aria-label]') && (!except || !d.contains(except as Node))) d.removeAttribute('open');
+      });
+    const onDown = (e: PointerEvent) => closeAll(e.target);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeAll(); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, []);
 
   const load = async () => {
     const [c, e, p, tel] = await Promise.all([
@@ -116,7 +167,7 @@ export default function AdminOps({
   const openSos = emergencies.filter(e => e.status === 'open');
 
   return (
-    <div className="space-y-6 text-slate-800">
+    <div ref={rootRef} className="space-y-6 text-slate-800">
       {!hideHeaderTabs && (
         <div role="tablist" className="flex flex-wrap gap-1 border-b border-slate-200">
           {OPS_SUBS.map(t => (
@@ -151,22 +202,41 @@ export default function AdminOps({
         const handled = emergencies.filter((e) => e.status !== 'open');
         const cells: number[] = coverage ? coverage.grid.flat() : [];
         const single = cells.filter((n) => n === 1).length;
-        const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+        const gapList = coverage ? rosterGaps(coverage.grid) : [];
         const NOBODY = '!border-[1.5px] !border-solid !border-red-400 bg-[repeating-linear-gradient(45deg,#FEE2E2_0_3px,#FFFFFF_3px_6px)]';
         return (
           <div className="space-y-5">
+            <section aria-label={tx('Right now')} className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)]">
+              {([
+                [tx('Open emergency alerts'), openSos.length, openSos.length ? tx('Oldest open for {t}', { t: ago(openSos.reduce((a, e) => (Date.parse(e.ts) < Date.parse(a.ts) ? e : a)).ts) }) : tx('None open'), openSos.length ? 'text-red-800' : 'text-emerald-800'],
+                [tx('Doctors online now'), coverage ? coverage.onlineNow : '—', coverage ? tx('{n} in a consultation', { n: coverage.active }) : '', ''],
+                [tx('Patients waiting'), coverage ? coverage.queued : '—', tx('Instant consultation queue'), coverage && coverage.queued > 0 ? 'text-amber-800' : ''],
+                [tx('Hours a week with nobody on call'), coverage ? gaps : '—', coverage ? (single > 0 ? tx('{n} more have only one doctor', { n: single }) : tx('No hours with only one doctor')) : '', gaps > 0 ? 'text-amber-800' : ''],
+              ] as [string, React.ReactNode, string, string][]).map(([label, value, note, tone]) => (
+                <div key={label} className="bg-white px-4 py-3">
+                  <p className="text-xs font-semibold text-slate-600">{label}</p>
+                  <p className={`text-2xl font-bold tracking-tight tabular-nums ${tone || 'text-slate-900'}`}>{value}</p>
+                  <p className="text-xs text-slate-600">{note}</p>
+                </div>
+              ))}
+            </section>
+
             {/* Open alerts come first, with how long they have waited */}
             {openSos.length > 0 ? (
               <section aria-labelledby="sos-h" className="space-y-2">
                 <h3 id="sos-h" className="sr-only">{tx('Open emergency alerts')}</h3>
                 {openSos.map((e) => (
-                  <div key={e.id} role="alert" className="flex flex-wrap items-center gap-3 p-4 bg-red-50 border border-red-300 text-red-900">
-                    <Siren className="h-6 w-6 shrink-0 text-red-700" aria-hidden="true" />
-                    <div className="flex-1 min-w-[240px] space-y-0.5">
-                      <p className="text-sm font-bold">{tx('Emergency alert open for {t}', { t: ago(e.ts) })}</p>
+                  <div key={e.id} role="alert" className="flex flex-wrap items-stretch bg-white border border-red-300">
+                    <span aria-hidden="true" className="w-1.5 bg-red-700 shrink-0" />
+                    <div className="flex-1 min-w-[240px] px-4 py-3 space-y-1">
+                      <p className="flex items-center gap-2 text-sm font-bold text-red-800">
+                        <Siren className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        {tx('SOS from {name} · open for {t}', { name: e.userName || tx('a patient'), t: ago(e.ts) })}
+                      </p>
                       <p className="text-sm text-slate-900">
-                        {tx('{name} raised an SOS on {when}.', { name: e.userName || tx('A patient'), when: at(e.ts) })}{' '}
-                        {e.userEmail && <span className="text-slate-700">{e.userEmail}</span>}
+                        {tx('Raised {when}', { when: at(e.ts) })}
+                        {e.userEmail && <> · <span className="text-slate-700">{e.userEmail}</span></>}
+                        {' · '}{tx('nobody has marked it handled')}
                       </p>
                       {(e.note || e.lat != null) && (
                         <p className="text-xs text-slate-700">
@@ -180,20 +250,31 @@ export default function AdminOps({
                         </p>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setModal({
-                        title: tx('Mark this alert handled?'),
-                        description: tx('Only do this once someone has reached {name} or emergency services have taken over.', { name: e.userName || tx('the patient') }),
-                        tone: 'warning',
-                        confirmLabel: tx('Mark handled'),
-                        onConfirm: async () => { await handle(e.id); },
-                      })}
-                      className="h-10 px-4 inline-flex items-center gap-1.5 bg-white border border-red-300 text-red-900 text-sm font-bold hover:bg-red-100 cursor-pointer"
-                    >
-                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                      {tx('Mark handled')}
-                    </button>
+                    <div className="flex items-center gap-2 px-4 py-3">
+                      {e.userEmail && (
+                        <a
+                          href={`mailto:${e.userEmail}`}
+                          className="h-10 px-4 inline-flex items-center gap-1.5 bg-white border border-slate-300 text-slate-900 text-sm font-semibold hover:bg-slate-50"
+                        >
+                          <Mail className="h-4 w-4" aria-hidden="true" />
+                          {tx('Email patient')}
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setModal({
+                          title: tx('Mark this alert handled?'),
+                          description: tx('Only do this once someone has reached {name} or emergency services have taken over.', { name: e.userName || tx('the patient') }),
+                          tone: 'warning',
+                          confirmLabel: tx('Mark handled'),
+                          onConfirm: async () => { await handle(e.id); },
+                        })}
+                        className="h-10 px-4 inline-flex items-center gap-1.5 bg-red-700 border border-red-800 text-white text-sm font-bold hover:bg-red-800 cursor-pointer"
+                      >
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        {tx('Mark handled')}
+                      </button>
+                    </div>
                   </div>
                 ))}
               </section>
@@ -204,31 +285,22 @@ export default function AdminOps({
               </p>
             )}
 
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px] items-start">
+            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px] items-start">
               <section aria-labelledby="cover-h" className="bg-white border border-[color:var(--t-200)] min-w-0">
                 <div className="px-4 py-3 border-b border-[color:var(--t-200)] flex flex-wrap items-center justify-between gap-2">
                   <h3 id="cover-h" className="text-base font-bold text-slate-900">{tx('Who is on call this week')}</h3>
-                  {coverage && (
-                    <p className="text-xs text-slate-700">
-                      {tx('Online now')} <b className="text-slate-900">{coverage.onlineNow}</b> · {tx('waiting')} <b className="text-slate-900">{coverage.queued}</b> · {tx('in a consultation')} <b className="text-slate-900">{coverage.active}</b>
-                    </p>
-                  )}
+                  <p className="text-xs text-slate-600">{tx('Doctors on call for each hour of the week')}</p>
                 </div>
                 {!coverage ? (
                   <p role="status" className="p-4 text-xs text-slate-600">{tx('Loading the roster…')}</p>
                 ) : (
                   <div className="p-4 space-y-3">
-                    <p className="text-sm text-slate-900">
-                      {gaps > 0
-                        ? <><b>{tx('{n} {hours} a week have nobody on call.', { n: gaps, hours: plural(gaps, tx('hour'), tx('hours')) })}</b> {single > 0 && tx('{n} more have only one doctor.', { n: single })}</>
-                        : <b>{tx('Every hour of the week has someone on call.')}</b>}
-                    </p>
                     <div className="overflow-x-auto">
-                      <table className="w-full min-w-[560px] border-separate border-spacing-[3px] text-xs">
+                      <table className="w-full min-w-[560px] table-fixed border-separate border-spacing-[3px] text-xs">
                         <caption className="sr-only">{tx('Doctors on call for each hour of the week')}</caption>
                         <thead>
                           <tr>
-                            <th scope="col"><span className="sr-only">{tx('Day')}</span></th>
+                            <th scope="col" className="w-10"><span className="sr-only">{tx('Day')}</span></th>
                             {Array.from({ length: 24 }, (_, h) => (
                               <th key={h} scope="col" className="font-semibold text-slate-600 normal-case tracking-normal">{h % 3 === 0 ? `${String(h).padStart(2, '0')}` : <span className="sr-only">{h}</span>}</th>
                             ))}
@@ -259,6 +331,33 @@ export default function AdminOps({
                     </div>
                   </div>
                 )}
+              </section>
+
+              <div className="space-y-5">
+              <section aria-labelledby="gaps-h" className="bg-white border border-[color:var(--t-200)]">
+                <div className="px-4 py-3 border-b border-[color:var(--t-200)]">
+                  <h3 id="gaps-h" className="text-base font-bold text-slate-900">{tx('Gaps to fill')}</h3>
+                </div>
+                {!coverage ? (
+                  <p role="status" className="p-4 text-xs text-slate-600">{tx('Loading the roster…')}</p>
+                ) : gapList.length === 0 ? (
+                  <p className="p-4 text-sm text-emerald-900 flex items-center gap-2"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />{tx('Every hour has two or more doctors on call.')}</p>
+                ) : (
+                  <ul className="divide-y divide-[color:var(--t-100)]">
+                    {gapList.slice(0, 8).map((g, i) => (
+                      <li key={i} className="px-4 py-2.5 flex items-center justify-between gap-3">
+                        <span className="text-sm text-slate-900">
+                          <b className="font-semibold">{g.days}</b>
+                          <span className="text-slate-700">, {g.hours === 'all day' ? tx('all day') : g.hours}</span>
+                        </span>
+                        <span className={`shrink-0 inline-flex px-2.5 py-0.5 rounded-full border text-xs font-semibold ${g.who === 'nobody' ? 'bg-red-50 text-red-800 border-red-200' : 'bg-amber-50 text-amber-900 border-amber-200'}`}>
+                          {g.who === 'nobody' ? tx('Nobody') : tx('One doctor')}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="px-4 py-2.5 border-t border-[color:var(--t-200)] text-xs text-slate-600">{tx('Doctors set their own on-call hours in their workspace.')}</p>
               </section>
 
               <section aria-labelledby="shifts-h" className="bg-white border border-[color:var(--t-200)]">
@@ -292,6 +391,7 @@ export default function AdminOps({
                   </button>
                 </div>
               </section>
+              </div>
             </div>
 
             {handled.length > 0 && (
@@ -320,35 +420,51 @@ export default function AdminOps({
         const paid = inPeriod.filter((r) => r.status === 'paid');
         const refunded = inPeriod.filter((r) => r.status === 'refunded');
         const sum = (rows: any[], f: (r: any) => number) => rows.reduce((acc, r) => acc + (Number(f(r)) || 0), 0);
+        const money = (s: number) => formatMoney(s, { fromMinor: true });
         const takenSen = sum(paid, (r) => r.amount_sen);
         const feeSen = sum(paid, (r) => (r.platform_fee_sen || 0) + (r.patient_fee_sen || 0));
         const taxSen = sum(paid, (r) => (r.tax_sen || 0) + (r.patient_fee_tax_sen || 0));
+        const shareSen = Math.max(0, takenSen - feeSen);
         const lastPaid = all.find((r) => r.status === 'paid');
         const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-        const periodChip = (id: '30d' | 'all', label: string) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={moneyPeriod === id}
-            onClick={() => setMoneyPeriod(id)}
-            className={`min-h-[36px] px-3.5 rounded-full border text-xs cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
-              moneyPeriod === id ? 'bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold' : 'bg-white border-[color:var(--t-200)] text-slate-800 font-semibold hover:border-[color:var(--t-400)]'
-            }`}
-          >
-            {label}
-          </button>
-        );
-        const card = 'bg-white border border-[color:var(--t-200)] px-4 py-3 space-y-0.5';
+        // Over all time, the practitioners' share is exactly what is owed (nothing paid out yet), so it can be split.
+        const split = moneyPeriod === 'all' && owed != null && Math.abs(owed.totalSen - shareSen) < 1;
+        const segments = [
+          { label: tx('Platform fees'), sen: feeSen, cls: 'bg-[color:var(--t-50)] text-[color:var(--t-700)]' },
+          ...(split
+            ? [
+                { label: tx('Ready to pay out'), sen: owed!.readySen, cls: 'bg-emerald-50 text-emerald-800' },
+                { label: tx('Owed, not yet payable'), sen: owed!.totalSen - owed!.readySen, cls: 'bg-slate-50 text-slate-900' },
+              ]
+            : [{ label: tx('Practitioners’ share'), sen: shareSen, cls: 'bg-slate-50 text-slate-900' }]),
+        ].filter((s) => s.sen > 0);
+
+        const ql = paySearch.trim().toLowerCase();
+        const searched = inPeriod.filter((r) => !ql || [r.patientName, r.description].some((v) => String(v || '').toLowerCase().includes(ql)));
+        const statusCount = (f: 'all' | 'paid' | 'refunded') => searched.filter((r) => f === 'all' || r.status === f).length;
+        const rows = searched.filter((r) => payStatus === 'all' || r.status === payStatus);
+        const appt = (d: string) => {
+          const m = /^Appointment with (.+?) on (.+)$/.exec(String(d || ''));
+          return m ? { who: m[1], when: m[2] } : null;
+        };
+        const initials = (n: string) => String(n || '?').split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join('') || '?';
+        const exportCsv = () => {
+          const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+          const head = ['When', 'Patient', 'For', 'Amount (MYR)', 'Platform fee (MYR)', 'Status', 'Test payment'];
+          const lines = rows.map((r) => [r.created_at, r.patientName, r.description, (r.amount_sen / 100).toFixed(2), (((r.platform_fee_sen || 0) + (r.patient_fee_sen || 0)) / 100).toFixed(2), r.status, r.provider === 'sandbox' ? 'yes' : 'no'].map(esc).join(','));
+          const blob = new Blob([[head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `payments_${new Date().toISOString().slice(0, 10)}.csv`;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          URL.revokeObjectURL(a.href);
+        };
+        const chip = (on: boolean) =>
+          `min-h-[36px] px-3.5 rounded-full border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
+            on ? 'bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold' : 'bg-white border-[color:var(--t-200)] text-slate-800 font-semibold hover:border-[color:var(--t-400)]'
+          }`;
         return (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-end gap-3">
-              <span className="text-xs font-semibold text-slate-600">{tx('Show')}</span>
-              <div role="group" aria-label={tx('Period')} className="flex gap-2">
-                {periodChip('30d', tx('Last 30 days'))}
-                {periodChip('all', tx('All time'))}
-              </div>
-            </div>
-
             {payments?.mode === 'sandbox' && (
               <div role="status" className="flex items-start gap-3 p-3.5 bg-sky-50 border border-sky-200 text-sky-950">
                 <CreditCard className="h-5 w-5 shrink-0 mt-0.5 text-sky-800" aria-hidden="true" />
@@ -360,47 +476,86 @@ export default function AdminOps({
             )}
             {msg && <p role="status" className="text-xs font-bold p-2 border bg-slate-50 border-slate-200">{msg}</p>}
 
-            <section aria-label={tx('Money at a glance')} className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)]">
-              <div className={card}>
-                <p className="text-xs font-semibold text-slate-600">{tx('Taken from patients')}</p>
-                <p className="text-2xl font-bold text-slate-900 tabular-nums">{payments ? formatMoney(takenSen, { fromMinor: true }) : '—'}</p>
-                <p className="text-xs text-slate-600">
-                  {paid.length
-                    ? tx('{n} payments · last on {date}', { n: paid.length, date: day(paid[0].created_at) })
-                    : lastPaid ? tx('None in this period · last on {date}', { date: day(lastPaid.created_at) }) : tx('No payments yet')}
-                </p>
+            <section aria-labelledby="money-h" className="bg-white border border-[color:var(--t-200)]">
+              <div className="px-4 py-3 border-b border-[color:var(--t-200)] flex flex-wrap items-center justify-between gap-3">
+                <h3 id="money-h" className="text-base font-bold text-slate-900">
+                  {payments && takenSen > 0 ? tx('Where the {amount} went', { amount: money(takenSen) }) : tx('Money taken')}
+                </h3>
+                <div role="group" aria-label={tx('Period')} className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-slate-600">{tx('Show')}</span>
+                  {([['30d', tx('Last 30 days')], ['all', tx('All time')]] as const).map(([id, label]) => (
+                    <button key={id} type="button" aria-pressed={moneyPeriod === id} onClick={() => setMoneyPeriod(id)} className={chip(moneyPeriod === id)}>{label}</button>
+                  ))}
+                </div>
               </div>
-              <div className={card}>
-                <p className="text-xs font-semibold text-slate-600">{tx('Platform fees')}</p>
-                <p className="text-2xl font-bold text-slate-900 tabular-nums">{payments ? formatMoney(feeSen, { fromMinor: true }) : '—'}</p>
-                <p className="text-xs text-slate-600">{tx('Service tax collected: {amount}', { amount: formatMoney(taxSen, { fromMinor: true }) })}</p>
-              </div>
-              <div className={card}>
-                <p className="text-xs font-semibold text-slate-600">{tx('Owed to practitioners now')}</p>
-                <p className="text-2xl font-bold text-slate-900 tabular-nums">{owed ? formatMoney(owed.totalSen, { fromMinor: true }) : '—'}</p>
-                <p className="text-xs text-slate-600">{owed ? tx('{amount} ready to pay', { amount: formatMoney(owed.readySen, { fromMinor: true }) }) : tx('Loading…')}</p>
-              </div>
-              <div className={card}>
-                <p className="text-xs font-semibold text-slate-600">{tx('Refunded')}</p>
-                <p className="text-2xl font-bold text-slate-900 tabular-nums">{payments ? formatMoney(sum(refunded, (r) => r.amount_sen), { fromMinor: true }) : '—'}</p>
-                <p className="text-xs text-slate-600">{refunded.length ? tx('{n} refunds', { n: refunded.length }) : tx('No refunds')}</p>
+              <div className="p-4 space-y-3">
+                {!payments ? (
+                  <p role="status" className="text-xs text-slate-600">{tx('Loading payments…')}</p>
+                ) : takenSen === 0 ? (
+                  <p className="text-sm text-slate-700">{tx('Nothing was taken from patients in this period.')}</p>
+                ) : (
+                  <div className="flex flex-col sm:flex-row gap-0.5 border border-[color:var(--t-200)]">
+                    {segments.map((s) => (
+                      <div key={s.label} className={`px-4 py-2.5 min-w-0 sm:min-w-[150px] ${s.cls}`} style={{ flexGrow: s.sen, flexBasis: 0 }}>
+                        <p className="text-xs font-semibold">{s.label}</p>
+                        <p className="text-lg font-bold tabular-nums">{money(s.sen)}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {payments && (
+                  <p className="text-xs text-slate-600">
+                    {paid.length
+                      ? tx('{n} payments, last on {date}', { n: paid.length, date: day(paid[0].created_at) })
+                      : lastPaid ? tx('No payments in this period · last on {date}', { date: day(lastPaid.created_at) }) : tx('No payments yet')}
+                    {' · '}{tx('Refunded {amount}', { amount: money(sum(refunded, (r) => r.amount_sen)) })}
+                    {' · '}{tx('Service tax collected {amount}', { amount: money(taxSen) })}
+                    {owed && !split && <> · {tx('Owed to practitioners now {amount} ({ready} ready to pay)', { amount: money(owed.totalSen), ready: money(owed.readySen) })}</>}
+                  </p>
+                )}
               </div>
             </section>
 
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px] items-start">
               <section aria-labelledby="payments-h" className="bg-white border border-[color:var(--t-200)] min-w-0">
-                <div className="px-4 py-3 border-b border-[color:var(--t-200)] flex items-center justify-between gap-2">
-                  <h3 id="payments-h" className="text-base font-bold text-slate-900">{tx('Payments')}</h3>
-                  <span className="text-xs text-slate-600">{tx('{n} in this period', { n: inPeriod.length })}</span>
+                <div className="p-3 sm:p-4 border-b border-[color:var(--t-200)] space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h3 id="payments-h" className="text-base font-bold text-slate-900">
+                      {tx('Payments')} <span className="font-semibold text-slate-600">· {tx('{n} in this period', { n: inPeriod.length })}</span>
+                    </h3>
+                    <div className="flex gap-2">
+                      <div className="relative sm:w-64">
+                        <label htmlFor="pay-search" className="sr-only">{tx('Search payments')}</label>
+                        <Search className="h-4 w-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                        <input id="pay-search" type="search" value={paySearch} onChange={(e) => setPaySearch(e.target.value)} placeholder={tx('Search patient or practitioner')}
+                          className="w-full h-10 pl-9 pr-3 bg-white border border-[color:var(--t-200)] text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-[color:var(--t-600)]" />
+                      </div>
+                      <button type="button" onClick={exportCsv} disabled={rows.length === 0}
+                        className="h-10 px-3 inline-flex items-center gap-1.5 bg-white border border-[color:var(--t-200)] hover:border-[color:var(--t-400)] text-xs font-semibold text-slate-800 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                        title={tx('Download the payments in this list as a CSV file')}>
+                        <Download className="h-4 w-4 text-slate-500" aria-hidden="true" />{tx('Export CSV')}
+                      </button>
+                    </div>
+                  </div>
+                  <div role="group" aria-label={tx('Filter payments')} className="flex flex-wrap gap-2">
+                    {([['all', tx('All')], ['paid', tx('Paid')], ['refunded', tx('Refunded')]] as const).map(([id, label]) => (
+                      <button key={id} type="button" aria-pressed={payStatus === id} onClick={() => setPayStatus(id)} className={chip(payStatus === id)}>
+                        {label}<span className="tabular-nums opacity-80">{statusCount(id)}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 {!payments ? (
                   <p role="status" className="p-4 text-xs text-slate-600">{tx('Loading payments…')}</p>
-                ) : inPeriod.length === 0 ? (
+                ) : rows.length === 0 ? (
                   <div className="p-8 text-center space-y-1">
-                    <p className="text-sm font-bold text-slate-800">{tx('No payments in this period')}</p>
-                    {lastPaid && <p className="text-xs text-slate-600">{tx('The last payment was on {date}.', { date: day(lastPaid.created_at) })}</p>}
-                    {moneyPeriod !== 'all' && (
+                    <p className="text-sm font-bold text-slate-800">{inPeriod.length ? tx('No payments match these filters') : tx('No payments in this period')}</p>
+                    {!inPeriod.length && lastPaid && <p className="text-xs text-slate-600">{tx('The last payment was on {date}.', { date: day(lastPaid.created_at) })}</p>}
+                    {moneyPeriod !== 'all' && !inPeriod.length && (
                       <button type="button" onClick={() => setMoneyPeriod('all')} className="text-xs font-bold text-[color:var(--t-700)] underline cursor-pointer">{tx('Show all time')}</button>
+                    )}
+                    {inPeriod.length > 0 && (
+                      <button type="button" onClick={() => { setPaySearch(''); setPayStatus('all'); }} className="text-xs font-bold text-[color:var(--t-700)] underline cursor-pointer">{tx('Show all payments')}</button>
                     )}
                   </div>
                 ) : (
@@ -410,25 +565,33 @@ export default function AdminOps({
                         <tr className="text-left text-xs font-semibold text-slate-600 bg-slate-50 [&>th]:normal-case [&>th]:tracking-normal">
                           <th scope="col" className="px-4 py-2">{tx('When')}</th>
                           <th scope="col" className="px-4 py-2">{tx('Patient')}</th>
-                          <th scope="col" className="px-4 py-2">{tx('For')}</th>
+                          <th scope="col" className="px-4 py-2">{tx('Appointment with')}</th>
                           <th scope="col" className="px-4 py-2 text-right">{tx('Amount')}</th>
                           <th scope="col" className="px-4 py-2">{tx('Status')}</th>
                           <th scope="col" className="px-2 py-2"><span className="sr-only">{tx('Actions')}</span></th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[color:var(--t-100)]">
-                        {inPeriod.slice(0, 50).map((r: any) => {
+                        {rows.slice(0, 50).map((r: any) => {
                           const test = r.provider === 'sandbox';
                           const tone = r.status === 'paid'
                             ? (test ? 'bg-sky-50 text-sky-900 border-sky-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200')
                             : r.status === 'refunded' ? 'bg-slate-100 text-slate-700 border-slate-300' : 'bg-amber-50 text-amber-900 border-amber-200';
                           const label = r.status === 'paid' ? (test ? tx('Paid (test)') : tx('Paid')) : r.status === 'refunded' ? tx('Refunded') : String(r.status || '').replace(/^\w/, (c: string) => c.toUpperCase());
+                          const a = appt(r.description);
                           return (
-                            <tr key={r.id}>
+                            <tr key={r.id} className="hover:bg-slate-50">
                               <td className="px-4 py-2.5 whitespace-nowrap text-xs text-slate-700">{new Date(r.created_at).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</td>
-                              <td className="px-4 py-2.5 font-semibold text-slate-900">{r.patientName || tx('Unknown patient')}</td>
-                              <td className="px-4 py-2.5 text-xs text-slate-700 min-w-[220px]">{r.description}</td>
-                              <td className="px-4 py-2.5 text-right font-bold tabular-nums whitespace-nowrap">{formatMoney(r.amount_sen, { fromMinor: true })}</td>
+                              <td className="px-4 py-2.5">
+                                <span className="flex items-center gap-2.5">
+                                  <span aria-hidden="true" className="h-8 w-8 rounded-full bg-[color:var(--t-100)] text-[color:var(--t-700)] text-xs font-bold flex items-center justify-center shrink-0">{initials(r.patientName)}</span>
+                                  <span className="font-semibold text-slate-900">{r.patientName || tx('Unknown patient')}</span>
+                                </span>
+                              </td>
+                              <td className="px-4 py-2.5 text-xs min-w-[200px]">
+                                {a ? <><span className="block text-sm text-slate-900">{a.who}</span><span className="block text-slate-600">{a.when}</span></> : <span className="text-slate-700">{r.description}</span>}
+                              </td>
+                              <td className="px-4 py-2.5 text-right font-bold tabular-nums whitespace-nowrap">{money(r.amount_sen)}</td>
                               <td className="px-4 py-2.5"><span className={`inline-flex px-2.5 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap ${tone}`}>{label}</span></td>
                               <td className="px-2 py-2.5 text-right">
                                 {r.status === 'paid' && (
@@ -458,6 +621,10 @@ export default function AdminOps({
                     </table>
                   </div>
                 )}
+                <p className="px-4 py-2.5 border-t border-[color:var(--t-200)] text-xs text-slate-600">
+                  {rows.length > 50 ? tx('Showing the latest 50 of {n}. ', { n: rows.length }) : ''}
+                  {tx('Refund is under ⋯ on each payment, so it is never one click from the list.')}
+                </p>
               </section>
 
               <AdminPayouts compact />
