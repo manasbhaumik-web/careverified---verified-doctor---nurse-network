@@ -66,7 +66,7 @@ export default function AISymptomMatcher({ onSelectSpecialty, onApplyTriage, onC
   };
 
   return (
-    <div className="bg-white border border-[color:var(--t-200)] p-6 shadow-xs" id="ai-symptom-matcher">
+    <div className="ws-panel shadow-xs" id="ai-symptom-matcher">
       <div className="flex items-center gap-3 mb-5">
         <div className="p-2.5 bg-[color:var(--t-600)] text-white">
           <Activity className="h-5 w-5" />

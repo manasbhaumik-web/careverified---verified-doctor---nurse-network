@@ -173,7 +173,7 @@ export function EligibilityInfo() {
   const [info, setInfo] = useState<any>(null);
   useEffect(() => { jget('/api/jobs/info').then(d => d.status === 'success' && setInfo(d.data)).catch(() => {}); }, []);
   return (
-    <div className="bg-white border border-[color:var(--t-200)] p-6 space-y-5 shadow-2xs">
+    <div className="ws-panel space-y-5 shadow-2xs">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[color:var(--t-100)] pb-4">
         <div>
           <h3 className="text-base font-black text-[color:var(--ink)] uppercase tracking-wide">{tx('Malaysian Clinical Staffing & Registration Eligibility')}</h3>

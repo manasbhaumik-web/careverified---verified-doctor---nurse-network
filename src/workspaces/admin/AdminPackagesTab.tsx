@@ -112,10 +112,10 @@ export const AdminPackagesTab: React.FC<AdminPackagesTabProps> = ({
   };
 
   const chip = (on: boolean) =>
-    `min-h-[36px] px-3 rounded-full border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
+    `ws-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
       on
-        ? 'bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold'
-        : 'bg-white border-[color:var(--t-200)] text-slate-800 font-semibold hover:border-[color:var(--t-400)]'
+        ? 'ws-chip-on'
+        : 'ws-chip-off'
     }`;
 
   return (

@@ -51,6 +51,9 @@ export default function SponsoredAdSlot({ tab, variant, onNavigateTab, maxCards 
     if (variant === 'ribbon') {
       const shown = ads[activeIndex % ads.length];
       if (shown) trackAdEvent('impression', shown.id, tab);
+      // The second card is only on screen at lg and up
+      const second = ads.length > 1 ? ads[(activeIndex + 1) % ads.length] : null;
+      if (second && window.matchMedia('(min-width: 1024px)').matches) trackAdEvent('impression', second.id, tab);
     } else {
       ads.forEach(ad => trackAdEvent('impression', ad.id, tab));
     }
@@ -86,76 +89,85 @@ export default function SponsoredAdSlot({ tab, variant, onNavigateTab, maxCards 
   return (
     <>
       {variant === 'ribbon' ? (() => {
-        const ad = ads[activeIndex % ads.length];
+        // Two offers side by side on wide screens (the second is hidden below lg); "next" steps the pair along by one.
+        const shown = ads.length > 1 ? [ads[activeIndex % ads.length], ads[(activeIndex + 1) % ads.length]] : [ads[0]];
         return (
-          <aside
-            aria-label={tx('Sponsored healthcare partner offer')}
-            className="mt-5 bg-white border border-slate-200/90 rounded-none shadow-xs overflow-hidden"
-          >
-            <div className="flex flex-col sm:flex-row items-stretch">
-              {/* Flush Left Editorial Photo Thumbnail */}
-              <div className="relative sm:w-48 md:w-56 h-32 sm:h-auto shrink-0 bg-slate-100 overflow-hidden border-b sm:border-b-0 sm:border-r border-slate-200">
-                <img
-                  src={ad.imageUrl}
-                  alt={ad.imageAlt}
-                  className="w-full h-full object-cover object-[center_20%]"
-                />
-                <span className="absolute top-2 left-2 px-2 py-0.5 bg-slate-900/80 text-white text-xs font-bold">
-                  {tx('Sponsored')}
-                </span>
-                <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-emerald-700/95 text-white text-xs font-bold">
-                  {ad.badgeText}
-                </span>
-              </div>
-
-              {/* Right Content + Actions */}
-              <div className="flex-1 min-w-0 px-4 py-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-bold text-[color:var(--t-700)] truncate">{ad.partnerName}</span>
-                    <span className="text-slate-300">·</span>
-                    <span className="font-medium text-slate-500">{ad.complianceTag}</span>
+          <div className={`mt-5 grid gap-4 ${shown.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+            {shown.map((ad, i) => (
+              <aside
+                key={ad.id}
+                aria-label={tx('Sponsored healthcare partner offer')}
+                className={`bg-white border border-slate-200/90 rounded-none shadow-xs overflow-hidden min-w-0 ${i === 1 ? 'hidden lg:block' : ''}`}
+              >
+                <div className="h-full flex flex-col sm:flex-row items-stretch">
+                  {/* Flush Left Editorial Photo Thumbnail */}
+                  <div className="relative sm:w-40 xl:w-44 h-32 sm:h-auto shrink-0 bg-slate-100 overflow-hidden border-b sm:border-b-0 sm:border-r border-slate-200">
+                    <img
+                      src={ad.imageUrl}
+                      alt={ad.imageAlt}
+                      className="w-full h-full object-cover object-[center_20%]"
+                    />
+                    <span className="absolute top-2 left-2 px-2 py-0.5 bg-slate-900/80 text-white text-xs font-bold">
+                      {tx('Sponsored')}
+                    </span>
+                    <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-emerald-700/95 text-white text-xs font-bold">
+                      {ad.badgeText}
+                    </span>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <p className="text-sm font-bold text-slate-900">{ad.title}</p>
-                    <span className="text-sm font-bold text-[color:var(--t-800)]">{ad.priceCallout}</span>
-                  </div>
-                  <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">{ad.description}</p>
-                </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleAction(ad)}
-                    className="btn btn-sm btn-primary inline-flex items-center gap-1.5"
-                  >
-                    <span>{ad.ctaLabel}</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                  {ads.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveIndex(i => (i + 1) % ads.length)}
-                      aria-label={tx('Next partner offer')}
-                      title={tx('Next partner offer')}
-                      className="h-9 w-9 border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 flex items-center justify-center cursor-pointer"
-                    >
-                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleDismiss(ad.id)}
-                    aria-label={tx('Hide sponsored offer')}
-                    title={tx('Hide for this session')}
-                    className="h-9 w-9 border border-transparent hover:border-slate-200 bg-transparent hover:bg-slate-50 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  {/* Right Content, with the actions underneath so it fits half the width */}
+                  <div className="flex-1 min-w-0 px-4 py-3.5 flex flex-col justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 text-xs min-w-0">
+                        <span className="font-bold text-[color:var(--t-700)] truncate">{ad.partnerName}</span>
+                        <span className="text-slate-300 shrink-0">·</span>
+                        <span className="font-medium text-slate-500 truncate">{ad.complianceTag}</span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                        <p className="text-sm font-bold text-slate-900">{ad.title}</p>
+                        <span className="text-sm font-bold text-[color:var(--t-800)]">{ad.priceCallout}</span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">{ad.description}</p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleAction(ad)}
+                        className="btn btn-sm btn-primary inline-flex items-center gap-1.5"
+                      >
+                        <span>{ad.ctaLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <span className="flex-1" />
+                      {ads.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveIndex(n => (n + 1) % ads.length)}
+                          aria-label={tx('Next partner offer')}
+                          title={tx('Next partner offer')}
+                          className={`h-9 w-9 border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 items-center justify-center cursor-pointer ${
+                            i === 0 && shown.length > 1 ? 'flex lg:hidden' : 'flex'
+                          }`}
+                        >
+                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDismiss(ad.id)}
+                        aria-label={tx('Hide sponsored offer')}
+                        title={tx('Hide for this session')}
+                        className="h-9 w-9 border border-transparent hover:border-slate-200 bg-transparent hover:bg-slate-50 text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          </aside>
+              </aside>
+            ))}
+          </div>
         );
       })() : (
         <section aria-label={tx('Verified healthcare partner offers')} className="space-y-3 pt-1">

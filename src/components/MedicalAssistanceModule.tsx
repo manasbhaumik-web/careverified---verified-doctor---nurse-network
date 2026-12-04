@@ -493,7 +493,7 @@ export default function MedicalAssistanceModule({
         {/* ========================================================================= */}
         {activeTab === 'enquiry' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-8 bg-white border border-[color:var(--t-200)] p-6 space-y-5">
+            <div className="lg:col-span-8 ws-panel space-y-5">
               <div>
                 <h2 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
                   <FileText className="h-5 w-5 text-[color:var(--t-600)]" aria-hidden="true" />
@@ -1224,7 +1224,7 @@ export default function MedicalAssistanceModule({
         {/* TAB 4: TRACK GUEST INQUIRY */}
         {/* ========================================================================= */}
         {activeTab === 'track' && (
-          <div className="max-w-xl mx-auto bg-white border border-[color:var(--t-200)] p-6 space-y-4">
+          <div className="max-w-xl mx-auto ws-panel space-y-4">
             <div>
               <h3 className="font-black text-sm uppercase tracking-wider text-slate-900 flex items-center gap-2">
                 <Search className="h-4 w-4 text-[color:var(--t-600)]" />

@@ -69,7 +69,7 @@ export default function AdminEmail() {
 
   const chip = (on: boolean) =>
     `min-h-[36px] px-3.5 rounded-full border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
-      on ? 'bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold' : 'bg-white border-[color:var(--t-200)] text-slate-800 font-semibold hover:border-[color:var(--t-400)]'
+      on ? 'ws-chip-on' : 'ws-chip-off'
     }`;
   const testBtn = (
     <button type="button" onClick={test} disabled={busy}
@@ -84,7 +84,7 @@ export default function AdminEmail() {
   return (
     <div className="space-y-4">
       {/* Email at a glance */}
-      <section aria-label={tx('Email at a glance')} className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)]">
+      <section aria-label={tx('Email at a glance')} className="ws-strip">
         {([
           [tx('Sending mode'), modeCell[0], modeCell[1], modeCell[2]],
           [tx('Sent, last 7 days'), sent, sent ? (logged ? tx('{n} more logged only', { n: logged }) : tx('Delivered to the mail server')) : (logged ? tx('{n} logged only', { n: logged }) : tx('Nothing yet')), ''],
@@ -126,7 +126,7 @@ export default function AdminEmail() {
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`text-xs font-bold p-2 border ${msg.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-red-50 border-red-200 text-red-900'}`}>{msg.text}</p>}
 
       {/* Outbox */}
-      <section aria-labelledby="email-h" className="bg-white border border-[color:var(--t-200)] min-w-0">
+      <section aria-labelledby="email-h" className="ws-list-card">
         <div className="p-3 sm:p-4 border-b border-[color:var(--t-200)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 id="email-h" className="sr-only">{tx('Emails')}</h3>
           <div role="group" aria-label={tx('Filter emails')} className="flex flex-wrap gap-2">

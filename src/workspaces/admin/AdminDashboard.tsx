@@ -1321,7 +1321,7 @@ export default function AdminDashboard({
             const value = 'text-2xl font-bold text-slate-900 tabular-nums';
             const sub = 'text-xs text-slate-600';
             return (
-              <section aria-label={tx('Queue at a glance')} className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)] shadow-xs">
+              <section aria-label={tx('Queue at a glance')} className="ws-strip shadow-xs">
                 <div className={cell}>
                   <div className={label}>{tx('Waiting for review')}</div>
                   <div className={value}>{pendingRequests.length}</div>
@@ -1350,7 +1350,7 @@ export default function AdminDashboard({
             );
           })()}
 
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px] items-start">
+          <div className="ws-two-col">
       <section aria-label={tx('Applicants')} className="bg-white border border-[color:var(--t-200)] shadow-xs min-w-0">
         {/* Search and filters */}
         <div className="p-3 sm:p-4 border-b border-[color:var(--t-200)] space-y-3">
@@ -1386,10 +1386,10 @@ export default function AdminDashboard({
               { id: 'caregiver', label: tx('Caregivers'), n: count('caregiver') },
             ];
             const chip = (on: boolean) =>
-              `min-h-[36px] px-3 rounded-full border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
+              `ws-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
                 on
-                  ? 'bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold'
-                  : 'bg-white border-[color:var(--t-200)] text-slate-800 font-semibold hover:border-[color:var(--t-400)]'
+                  ? 'ws-chip-on'
+                  : 'ws-chip-off'
               }`;
             return (
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tx('Filter applicants')}>

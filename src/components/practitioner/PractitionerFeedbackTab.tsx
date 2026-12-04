@@ -39,7 +39,7 @@ export default function PractitionerFeedbackTab({
     <div id="panel-reviews" role="tabpanel" aria-labelledby="tab-reviews" tabIndex={0} className="space-y-4 animate-fade-in">
       {/* Reviews Metric Overview Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)]">
-        <div className="bg-white px-4 py-3 space-y-0.5">
+        <div className="ws-stat">
           <span className="text-xs font-semibold text-[color:var(--ink-2)] block">{tx('Overall Clinical Rating')}</span>
           <div className="flex items-center gap-2">
             <span className="text-xl font-bold leading-tight tracking-tight text-[color:var(--ink)] tabular-nums">{avgOverall ?? "—"}</span>
@@ -52,7 +52,7 @@ export default function PractitionerFeedbackTab({
           </p>
         </div>
 
-        <div className="bg-white px-4 py-3 space-y-0.5">
+        <div className="ws-stat">
           <span className="text-xs font-semibold text-[color:var(--ink-2)] block">{tx('Bedside Manners')}</span>
           <span className="text-xl font-bold leading-tight tracking-tight text-[color:var(--ink)] tabular-nums">{hasReviews ? `${avgComm} / 5.0` : '—'}</span>
           <div className="h-1 bg-slate-100 rounded-none overflow-hidden mt-1">
@@ -60,7 +60,7 @@ export default function PractitionerFeedbackTab({
           </div>
         </div>
 
-        <div className="bg-white px-4 py-3 space-y-0.5">
+        <div className="ws-stat">
           <span className="text-xs font-semibold text-[color:var(--ink-2)] block">{tx('Clinic Punctuality')}</span>
           <span className="text-xl font-bold leading-tight tracking-tight text-[color:var(--ink)] tabular-nums">{hasReviews ? `${avgPunct} / 5.0` : '—'}</span>
           <div className="h-1 bg-slate-100 rounded-none overflow-hidden mt-1">
@@ -68,7 +68,7 @@ export default function PractitionerFeedbackTab({
           </div>
         </div>
 
-        <div className="bg-white px-4 py-3 space-y-0.5">
+        <div className="ws-stat">
           <span className="text-xs font-semibold text-[color:var(--ink-2)] block">{tx('Care Satisfaction')}</span>
           <span className="text-xl font-bold leading-tight tracking-tight text-[color:var(--ink)] tabular-nums">{hasReviews ? `${avgSatis} / 5.0` : '—'}</span>
           <div className="h-1 bg-slate-100 rounded-none overflow-hidden mt-1">

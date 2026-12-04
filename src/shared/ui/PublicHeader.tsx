@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowRight,
   Building2,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   Globe,
   Heart,
   PackagePlus,
@@ -115,6 +116,30 @@ export default function PublicHeader({
     };
   }, []);
 
+  // Quick-links row: show fades only where links are cut off, and bring the current page's link into view
+  const linksRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+  const updateEdges = useCallback(() => {
+    const el = linksRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 2;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setEdges(e => (e.left === left && e.right === right ? e : { left, right }));
+  }, []);
+  useEffect(() => {
+    const el = linksRef.current;
+    if (!el) return;
+    const active = el.querySelector<HTMLElement>('[aria-current="page"]');
+    // Keep it clear of the 44–72px fade on the right edge too
+    if (active && (active.offsetLeft < el.scrollLeft || active.offsetLeft + active.offsetWidth > el.scrollLeft + el.clientWidth - 72)) {
+      el.scrollLeft = Math.max(0, active.offsetLeft - 28);
+    }
+    updateEdges();
+    const ro = new ResizeObserver(updateEdges);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [path, updateEdges]);
+
   const go = (href: string) => {
     setOpenMenu(null);
     navigate(href);
@@ -130,49 +155,76 @@ export default function PublicHeader({
     { href: '/for-pharmacies', label: 'Pharmacies' },
   ] as const;
 
+  const isActiveLink = (href: string) =>
+    path === href ||
+    (href === '/for-practitioners' && (path === '/for-doctors' || path === '/for-nurses')) ||
+    (href === '/for-clinics' && path === '/for-hospitals') ||
+    (href === '/verify' && path === '/verify-practitioners') ||
+    (href === '/packages' && ['/doctors', '/nurses', '/clinics', '/hospitals', '/pharmacies-directory'].includes(path));
+
   return (
     <>
       {path !== '/' && (
-        <div className="bg-[color:var(--t-900)] text-white/90">
-          <nav
-            aria-label="Quick essential links"
-            className="page-w mx-auto px-4 sm:px-6 lg:px-12 flex flex-wrap items-center gap-x-5 gap-y-1 py-1 text-sm font-semibold"
-          >
+        <div className="bg-[color:var(--t-900)] text-white">
+          {/* One 48px row at every width: on narrow screens the links scroll sideways instead of wrapping */}
+          <nav aria-label="Quick essential links" className="page-w mx-auto pl-0 sm:pl-6 lg:px-12 h-12 flex items-stretch justify-center">
             <a
               href="/"
               onClick={e => {
                 e.preventDefault();
                 go('/');
               }}
-              className="min-h-[44px] inline-flex items-center gap-1 hover:text-white hover:underline cursor-pointer whitespace-nowrap"
+              className="shrink-0 inline-flex items-center justify-center gap-1 w-[84px] sm:w-auto sm:pr-4 sm:mr-1 lg:mr-2 border-r border-white/20 text-[13px] sm:text-sm font-semibold hover:bg-white/10 cursor-pointer whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
             >
-              <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Back to Home</span>
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              <span className="lg:hidden">Home</span>
+              <span className="hidden lg:inline">Back to Home</span>
             </a>
-            {ESSENTIAL_LINKS.map(link => {
-              const isActive =
-                path === link.href ||
-                (link.href === '/for-practitioners' && (path === '/for-doctors' || path === '/for-nurses')) ||
-                (link.href === '/for-clinics' && path === '/for-hospitals') ||
-                (link.href === '/verify' && path === '/verify-practitioners') ||
-                (link.href === '/packages' && ['/doctors', '/nurses', '/clinics', '/hospitals', '/pharmacies-directory'].includes(path));
-              return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={e => {
-                    e.preventDefault();
-                    go(link.href);
-                  }}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`min-h-[44px] inline-flex items-center hover:text-white hover:underline cursor-pointer whitespace-nowrap ${
-                    isActive ? 'font-extrabold text-white' : ''
-                  }`}
-                >
-                  {link.label}
-                </a>
-              );
-            })}
+            {/* Sized to its links, so the row sits centred when everything fits and scrolls when it doesn't */}
+            <div className="relative flex-initial min-w-0">
+              <div
+                ref={linksRef}
+                onScroll={updateEdges}
+                className="h-full flex items-stretch gap-0.5 lg:gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {ESSENTIAL_LINKS.map(link => {
+                  const isActive = isActiveLink(link.href);
+                  return (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      onClick={e => {
+                        e.preventDefault();
+                        go(link.href);
+                      }}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`relative shrink-0 inline-flex items-center px-[11px] sm:px-3 text-[13px] sm:text-sm whitespace-nowrap cursor-pointer transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${
+                        isActive
+                          ? 'font-extrabold text-white after:absolute after:inset-x-[11px] sm:after:inset-x-3 after:bottom-0 after:h-[3px] after:bg-white'
+                          : 'font-semibold text-white/[.82]'
+                      }`}
+                    >
+                      {link.label}
+                    </a>
+                  );
+                })}
+              </div>
+              {edges.left && (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-[linear-gradient(270deg,transparent,var(--t-900))]" />
+              )}
+              {edges.right && (
+                <span className="absolute inset-y-0 right-0 w-11 sm:w-[72px] flex items-center justify-end sm:pr-2 bg-[linear-gradient(90deg,transparent,var(--t-900)_70%)] pointer-events-none">
+                  <button
+                    type="button"
+                    onClick={() => linksRef.current?.scrollBy({ left: linksRef.current.clientWidth * 0.6, behavior: 'smooth' })}
+                    aria-label="Scroll to more links"
+                    className="hidden sm:inline-flex pointer-events-auto h-8 w-8 items-center justify-center bg-white/[.12] hover:bg-white/20 text-white cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </span>
+              )}
+            </div>
           </nav>
         </div>
       )}

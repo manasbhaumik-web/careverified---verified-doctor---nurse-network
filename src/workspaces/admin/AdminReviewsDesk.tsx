@@ -192,7 +192,7 @@ export default function AdminReviewsDesk({ say, initialTab = 'reported' }: { say
   return (
     <div className="space-y-4">
       {/* Reviews at a glance */}
-      <section aria-label={tx('Reviews at a glance')} className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)]">
+      <section aria-label={tx('Reviews at a glance')} className="ws-strip">
         {([
           [tx('Reported by practitioners'), reviews ? reported.length : '—', tx('Waiting for a decision'), reported.length ? 'text-amber-800' : ''],
           [tx('All reviews'), reviews ? published : '—', hidden ? tx('Published to profiles · {n} removed', { n: hidden }) : tx('Published to profiles'), ''],
@@ -238,7 +238,7 @@ export default function AdminReviewsDesk({ say, initialTab = 'reported' }: { say
         </div>
 
         {/* Right: peer review */}
-        <section aria-labelledby="peer-h" className="bg-white border border-[color:var(--t-200)] min-w-0">
+        <section aria-labelledby="peer-h" className="ws-list-card">
           <div className="px-4 py-3 border-b border-[color:var(--t-200)] flex items-center justify-between gap-2">
             <h3 id="peer-h" className="text-base font-bold text-slate-900">{tx('Peer review & audits')}</h3>
             {!peerDenied && (peer?.length ?? 0) > 0 && startBtn}
