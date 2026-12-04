@@ -571,9 +571,9 @@ export function registerTourism(app: Application, ctx: { findProfessional: (id: 
     };
   };
 
-  app.get("/api/admin/tourism/facilities", requireAdminGroup("growth"), (_req, res) => {
+  app.get("/api/admin/tourism/facilities", requireAdminGroup("growth", "facilities"), (_req, res) => {
     const list = rows("SELECT * FROM tourism_facilities ORDER BY created_at DESC").map(f => ({
-      ...publicFacility(f), active: !!f.active, acceptsInternational: !!f.accepts_international, licenceNo: f.licence_no, licenceReference: f.licence_reference,
+      ...publicFacility(f), active: !!f.active, acceptsInternational: !!f.accepts_international, licenceNo: f.licence_no, licenceReference: f.licence_reference, licenceCheckedAt: f.licence_checked_at ?? null, approvalStatus: f.approval_status ?? null,
       allAccreditations: parse<Accreditation[]>(f.accreditations, []),
       staff: rows("SELECT u.id, u.name, u.email FROM tourism_facility_staff s JOIN users u ON u.id = s.user_id WHERE s.facility_id = ?", f.id),
       hiddenReason: !f.active ? "inactive" : !licenceOk(f) ? "licence expired" : null,
@@ -601,7 +601,7 @@ export function registerTourism(app: Application, ctx: { findProfessional: (id: 
     res.json({ status: "success" });
   });
 
-  app.post("/api/admin/tourism/facilities/:id/active", requireAdminGroup("growth"), (req, res) => {
+  app.post("/api/admin/tourism/facilities/:id/active", requireAdminGroup("growth", "facilities"), (req, res) => {
     const r = db.prepare("UPDATE tourism_facilities SET active = ? WHERE id = ?").run(req.body.active === false ? 0 : 1, req.params.id);
     if (!r.changes) return fail(res, 404, "Facility not found.");
     audit(req, "tourism.facility.active", { target: ["facility", req.params.id], details: { active: req.body.active !== false } });
@@ -609,7 +609,7 @@ export function registerTourism(app: Application, ctx: { findProfessional: (id: 
   });
 
   // Facility licence (MOH private healthcare facility licence): recorded with how it was checked
-  app.post("/api/admin/tourism/facilities/:id/licence", requireAdminGroup("growth"), (req, res) => {
+  app.post("/api/admin/tourism/facilities/:id/licence", requireAdminGroup("growth", "facilities"), (req, res) => {
     const number = str(req.body.licenceNo, 60), expiry = str(req.body.licenceExpiry, 10), ref = str(req.body.reference, 200);
     if (!number || !isDate(expiry) || expiry <= today() || !ref || req.body.confirmed !== true) return fail(res, 400, "Enter the licence number, a future expiry date, how you checked it, and confirm the check.");
     const r = db.prepare("UPDATE tourism_facilities SET licence_no=?, licence_expiry=?, licence_checked_at=?, licence_reference=? WHERE id=?").run(number, expiry, iso(), ref, req.params.id);

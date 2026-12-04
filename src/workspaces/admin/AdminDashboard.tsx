@@ -1986,7 +1986,19 @@ export default function AdminDashboard({
       {activeTab === 'facilities' && (
         <div id="panel-facilities" role="tabpanel" tabIndex={0}>
           <AdminFacilityApprovals />
-          <FacilityWorkspace activeGroup="staffing" embedded={true} />
+          <details className="group bg-white border border-[color:var(--t-200)]">
+            <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer px-4 py-3 flex items-center justify-between gap-2">
+              <span>
+                <span className="block text-sm font-bold text-slate-900">{tx('Facility workspace preview')}</span>
+                <span className="block text-xs text-slate-600">{tx('The dashboard a facility sees (vacancies, referrals, packages, billing), shown here for the demo hospital.')}</span>
+              </span>
+              <span className="text-xs font-semibold text-[color:var(--t-700)] group-open:hidden">{tx('Show')}</span>
+              <span className="text-xs font-semibold text-[color:var(--t-700)] hidden group-open:inline">{tx('Hide')}</span>
+            </summary>
+            <div className="border-t border-[color:var(--t-200)] p-3">
+              <FacilityWorkspace activeGroup="staffing" embedded={true} />
+            </div>
+          </details>
         </div>
       )}
 

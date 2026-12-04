@@ -70,6 +70,7 @@ export function profileView(f: any) {
     accreditationClaims: parse<any[]>(f.accreditation_claims, []),
     photos: parse<string[]>(f.photos, []).map(id => ({ id, url: photoUrl(f.id, id) })),
     licenceNo: f.licence_no ?? null, licenceChecked: !!f.licence_checked_at,
+    licenceExpiry: f.licence_expiry ?? null, licenceReference: f.licence_reference ?? null, registeredAt: f.registered_at ?? null,
   };
 }
 
