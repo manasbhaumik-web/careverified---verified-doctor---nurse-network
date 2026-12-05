@@ -4,6 +4,7 @@ import PrivacyAdmin from './PrivacyAdmin';
 import { X, ShieldCheck, Download, FileText } from 'lucide-react';
 import { formatDate } from '../locale';
 import { LEGAL_EVENT, type LegalTab } from '../legal';
+import { fetchMe } from '../sessionMe';
 
 const jget = (url: string) => fetch(url).then(r => r.json());
 const jpost = (url: string, body?: unknown) =>
@@ -40,7 +41,7 @@ export default function PrivacyCentre() {
 
   // Who is signed in; if the notice changed since they accepted it, ask them to review it once.
   const refreshUser = useCallback(async () => {
-    const me = await jget('/api/auth/me').catch(() => null);
+    const me = await fetchMe().catch(() => null);
     const u = me?.status === 'success' ? me.data.user : null;
     setCurrentUser(u);
     if (u && u.id !== lastPromptedFor) {

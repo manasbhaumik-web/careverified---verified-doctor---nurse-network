@@ -31,7 +31,7 @@ const STATUS: Record<string, [string, string]> = {
 const pill = (cls: string, text: string) => <span className={`inline-flex px-2.5 py-0.5 rounded-full border text-xs font-semibold whitespace-nowrap ${cls}`}>{text}</span>;
 const chipCls = (on: boolean) =>
   `min-h-[36px] px-3.5 rounded-full border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
-    on ? 'bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold' : 'bg-white border-[color:var(--t-200)] text-slate-800 font-semibold hover:border-[color:var(--t-400)]'
+    on ? 'ws-chip-on' : 'ws-chip-off'
   }`;
 const btnSecondary = 'h-9 px-3 inline-flex items-center gap-1.5 bg-white border border-[color:var(--t-200)] hover:border-[color:var(--t-400)] text-xs font-semibold text-slate-800 cursor-pointer whitespace-nowrap';
 const btnPrimary = 'h-9 px-3.5 inline-flex items-center gap-1.5 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold cursor-pointer whitespace-nowrap';
@@ -84,7 +84,7 @@ export default function AdminIncidents({ say }: { say: (t: string) => void }) {
   return (
     <div className="space-y-4">
       {/* Incidents at a glance */}
-      <section aria-label={tx('Incidents at a glance')} className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)]">
+      <section aria-label={tx('Incidents at a glance')} className="ws-strip">
         {([
           [tx('Open incidents'), list ? count('open') : '—', oldestNew ? tx('Oldest reported {d}', { d: day(oldestNew.createdAt) }) : tx('Reported, not yet reviewed'), count('open') ? 'text-amber-800' : ''],
           [tx('Under investigation'), list ? count('investigating') : '—', tx('Being looked into'), ''],
@@ -99,7 +99,7 @@ export default function AdminIncidents({ say }: { say: (t: string) => void }) {
         ))}
       </section>
 
-      <section aria-labelledby="inc-h" className="bg-white border border-[color:var(--t-200)] min-w-0">
+      <section aria-labelledby="inc-h" className="ws-list-card">
         <h3 id="inc-h" className="sr-only">{tx('Incidents')}</h3>
         <div className="p-3 sm:p-4 border-b border-[color:var(--t-200)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div role="group" aria-label={tx('Filter incidents')} className="flex flex-wrap gap-2">

@@ -34,8 +34,10 @@ import {
   FileCheck
 } from 'lucide-react';
 import { useTr } from '../locale';
+import { useDialogA11y } from '../shared/ui/useDialogA11y';
 import DashboardHeader from '../shared/ui/DashboardHeader';
 import { MyCases } from './MedicalTourism';
+import { fetchMe } from '../sessionMe';
 
 interface QuotationItem {
   label: string;
@@ -162,6 +164,7 @@ export default function MedicalAssistanceModule({
   const [guest, setGuest] = useState<{ code: string; email: string } | null>(null);
   const [step, setStep] = useState(1);
   const [showAcceptConfirm, setShowAcceptConfirm] = useState(false);
+  const acceptDialogRef = useDialogA11y(showAcceptConfirm, () => setShowAcceptConfirm(false));
   const [actionError, setActionError] = useState('');
 
   // Cases List State
@@ -221,7 +224,7 @@ export default function MedicalAssistanceModule({
 
   // Signed-in patients do not retype their details
   useEffect(() => {
-    fetch('/api/auth/me').then(r => r.json()).then(d => {
+    fetchMe().then(d => {
       const u = d?.data?.user;
       if (d?.status !== 'success' || !u) return;
       setMeLoaded(true);
@@ -492,7 +495,7 @@ export default function MedicalAssistanceModule({
         {/* ========================================================================= */}
         {activeTab === 'enquiry' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-8 bg-white border border-[color:var(--t-200)] p-6 space-y-5">
+            <div className="lg:col-span-8 ws-panel space-y-5">
               <div>
                 <h2 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
                   <FileText className="h-5 w-5 text-[color:var(--t-600)]" aria-hidden="true" />
@@ -1223,7 +1226,7 @@ export default function MedicalAssistanceModule({
         {/* TAB 4: TRACK GUEST INQUIRY */}
         {/* ========================================================================= */}
         {activeTab === 'track' && (
-          <div className="max-w-xl mx-auto bg-white border border-[color:var(--t-200)] p-6 space-y-4">
+          <div className="max-w-xl mx-auto ws-panel space-y-4">
             <div>
               <h3 className="font-black text-sm uppercase tracking-wider text-slate-900 flex items-center gap-2">
                 <Search className="h-4 w-4 text-[color:var(--t-600)]" />
@@ -1429,7 +1432,7 @@ export default function MedicalAssistanceModule({
       {/* MODAL: CONFIRM ACCEPTING A QUOTE */}
       {/* ========================================================================= */}
       {showAcceptConfirm && selectedCase?.latestQuote && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="accept-title">
+        <div ref={acceptDialogRef} className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="accept-title">
           <div className="bg-white border border-slate-300 max-w-md w-full p-6 space-y-4 shadow-xl">
             <h3 id="accept-title" className="font-extrabold text-lg text-slate-900">{tx('Accept this quote?')}</h3>
             <dl className="text-xs grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">

@@ -26,7 +26,7 @@ test('accepting a quote asks first, says nothing is charged, and errors are show
 test('guests send their email with every follow-up request, and the form is prefilled for signed-in patients', () => {
   assert.match(page, /guestBody\(\)/);
   assert.match(page, /withEmail\(/);
-  assert.match(page, /\/api\/auth\/me/);
+  assert.match(page, /\/api\/auth\/me|fetchMe\(\)/, 'reads the signed-in session (directly or through the shared fetchMe)');
   assert.match(dash, /currentUser \? \[\] : \[\{ id: 'track'/, 'signed-in patients do not see "Track a request"');
 });
 

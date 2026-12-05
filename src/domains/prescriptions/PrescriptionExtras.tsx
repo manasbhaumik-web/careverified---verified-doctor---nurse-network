@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Truck, Snowflake, ShieldCheck } from 'lucide-react';
 import { MY_STATES, toE164 } from '../../identity';
 import { useTr } from '../../locale';
+import { fetchMe } from '../../sessionMe';
 
 const jget = (url: string) => fetch(url).then(r => r.json());
 const jsend = (method: string, url: string, body?: unknown) =>
@@ -45,7 +46,7 @@ export default function PrescriptionExtras({ rx, pharmacies, onChange }: Props) 
   // Pre-fill the delivery form from the patient's profile
   useEffect(() => {
     if (!askDelivery) return;
-    jget('/api/auth/me').then(d => {
+    fetchMe().then(d => {
       const pt = d?.data?.patient; if (!pt) return;
       setDForm(f => ({ ...f, line1: f.line1 || pt.address?.line1 || '', line2: f.line2 || pt.address?.line2 || '', postcode: f.postcode || pt.address?.postcode || '', city: f.city || pt.address?.city || '', state: f.state || pt.address?.state || '', phone: f.phone || pt.phone || '' }));
     }).catch(() => {});

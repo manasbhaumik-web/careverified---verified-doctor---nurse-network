@@ -206,7 +206,7 @@ export default function AdminOps({
         const NOBODY = '!border-[1.5px] !border-solid !border-red-400 bg-[repeating-linear-gradient(45deg,#FEE2E2_0_3px,#FFFFFF_3px_6px)]';
         return (
           <div className="space-y-5">
-            <section aria-label={tx('Right now')} className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)]">
+            <section aria-label={tx('Right now')} className="ws-strip">
               {([
                 [tx('Open emergency alerts'), openSos.length, openSos.length ? tx('Oldest open for {t}', { t: ago(openSos.reduce((a, e) => (Date.parse(e.ts) < Date.parse(a.ts) ? e : a)).ts) }) : tx('None open'), openSos.length ? 'text-red-800' : 'text-emerald-800'],
                 [tx('Doctors online now'), coverage ? coverage.onlineNow : '—', coverage ? tx('{n} in a consultation', { n: coverage.active }) : '', ''],
@@ -286,7 +286,7 @@ export default function AdminOps({
             )}
 
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px] items-start">
-              <section aria-labelledby="cover-h" className="bg-white border border-[color:var(--t-200)] min-w-0">
+              <section aria-labelledby="cover-h" className="ws-list-card">
                 <div className="px-4 py-3 border-b border-[color:var(--t-200)] flex flex-wrap items-center justify-between gap-2">
                   <h3 id="cover-h" className="text-base font-bold text-slate-900">{tx('Who is on call this week')}</h3>
                   <p className="text-xs text-slate-600">{tx('Doctors on call for each hour of the week')}</p>
@@ -461,7 +461,7 @@ export default function AdminOps({
         };
         const chip = (on: boolean) =>
           `min-h-[36px] px-3.5 rounded-full border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
-            on ? 'bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold' : 'bg-white border-[color:var(--t-200)] text-slate-800 font-semibold hover:border-[color:var(--t-400)]'
+            on ? 'ws-chip-on' : 'ws-chip-off'
           }`;
         return (
           <div className="space-y-5">
@@ -517,7 +517,7 @@ export default function AdminOps({
             </section>
 
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px] items-start">
-              <section aria-labelledby="payments-h" className="bg-white border border-[color:var(--t-200)] min-w-0">
+              <section aria-labelledby="payments-h" className="ws-list-card">
                 <div className="p-3 sm:p-4 border-b border-[color:var(--t-200)] space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <h3 id="payments-h" className="text-base font-bold text-slate-900">

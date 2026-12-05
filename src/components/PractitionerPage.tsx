@@ -1098,7 +1098,7 @@ export default function PractitionerPage({ initialRole = 'all' }: PractitionerPa
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Left Column: Interactive Earnings Simulator */}
               <div className="lg:col-span-7 space-y-5">
-                <div className="bg-white border border-[color:var(--t-200)] p-6 shadow-sm">
+                <div className="ws-panel shadow-sm">
                   <div className="flex items-center justify-between pb-3 border-b border-[color:var(--t-200)]">
                     <span className="text-xs font-bold uppercase tracking-wider text-[color:var(--t-700)]">
                       Net Payout Rate

@@ -60,7 +60,7 @@ export default function PractitionerEarnings({ embedded = false }: { embedded?: 
         {!s && <p className="text-xs bg-amber-50 border border-amber-200 text-amber-900 p-3 font-semibold">{tx('Finish your practitioner registration to see earnings.')}</p>}
 
         {s && (
-          <section aria-label={tx('Balances')} className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)]">
+          <section aria-label={tx('Balances')} className="ws-strip">
           {[
             ['Waiting', s.waiting, tx('Visit not completed yet, or still inside the {n}-day hold', { n: t.holdDays })],
             ['Ready for the next payout', s.available, s.belowMinimum ? tx('Under the {min} minimum, so it rolls over', { min: formatMoney(t.minimumPayout) }) : tx('Included in the next run')],

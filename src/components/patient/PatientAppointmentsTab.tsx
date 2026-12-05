@@ -420,7 +420,7 @@ export default function PatientAppointmentsTab({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-xs font-mono font-bold text-slate-500">
+                      <span className="text-xs font-mono font-bold text-slate-600">
                         {b.date} · {b.timeSlot}
                       </span>
                       <span
@@ -441,12 +441,12 @@ export default function PatientAppointmentsTab({
                     <div className="font-display font-black text-sm text-[color:var(--ink)] truncate">
                       {b.professionalName}
                     </div>
-                    <p className="text-xs text-slate-500 font-medium truncate mt-0.5">
+                    <p className="text-xs text-slate-600 font-medium truncate mt-0.5">
                       {prof?.specialization ? tx(prof.specialization) : tx('General Practice')}
                       {b.symptoms ? ` · “${b.symptoms}”` : ''}
                     </p>
 
-                    <div className="flex items-center justify-between mt-2 text-xs font-medium text-slate-500">
+                    <div className="flex items-center justify-between mt-2 text-xs font-medium text-slate-600">
                       <span>{tx(String(b.mode))}</span>
                       <span className="font-mono font-black text-[color:var(--ink)] tabular-nums">
                         {formatMoney(b.fee)}
@@ -489,7 +489,7 @@ export default function PatientAppointmentsTab({
                       </div>
                       <p className="text-xs font-semibold text-[color:var(--t-700)] mt-0.5">
                         {selectedProf?.specialization ? tx(selectedProf.specialization) : tx('General Practice & Primary Care')}
-                        {selectedProf?.city ? <span className="text-slate-500 font-medium"> · {selectedProf.city}</span> : null}
+                        {selectedProf?.city ? <span className="text-slate-600 font-medium"> · {selectedProf.city}</span> : null}
                       </p>
                     </div>
                   </div>
@@ -540,7 +540,7 @@ export default function PatientAppointmentsTab({
                                 >
                                   {done ? '✓' : s.n}
                                 </span>
-                                <span className={`text-xs truncate ${done || active ? 'font-semibold text-[color:var(--ink)]' : 'font-medium text-slate-500'}`}>
+                                <span className={`text-xs truncate ${done || active ? 'font-semibold text-[color:var(--ink)]' : 'font-medium text-slate-600'}`}>
                                   {s.label}
                                 </span>
                               </div>
@@ -571,7 +571,7 @@ export default function PatientAppointmentsTab({
                       )}
                       <span className="truncate">{tx(String(selectedBooking.mode))}</span>
                     </span>
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-slate-600">
                       {isVideo ? tx('Video Call') : isHomeVisit ? tx('Home Visit') : tx('In-Clinic')}
                     </span>
                   </div>
@@ -593,7 +593,7 @@ export default function PatientAppointmentsTab({
                     <span className="text-xs font-bold text-slate-700 mt-1 block truncate" title={selectedBooking.id}>
                       {selectedBooking.professionalName}
                     </span>
-                    <span className="text-xs text-slate-500">{tx('Council-verified')}</span>
+                    <span className="text-xs text-slate-600">{tx('Council-verified')}</span>
                   </div>
                 </div>
 

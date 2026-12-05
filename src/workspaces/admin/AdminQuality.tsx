@@ -118,8 +118,8 @@ function Credentials({ say }: { say: (t: string) => void }) {
   const fmtPts = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
   const chip = (on: boolean) =>
-    `min-h-[36px] px-3 rounded-full border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
-      on ? 'bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold' : 'bg-white border-[color:var(--t-200)] text-slate-800 font-semibold hover:border-[color:var(--t-400)]'
+    `ws-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
+      on ? 'ws-chip-on' : 'ws-chip-off'
     }`;
   const evidence = (id?: string | null) => id
     ? <a className="inline-flex items-center gap-1 font-semibold text-[color:var(--t-700)] underline" href={`/api/documents/${id}/download`}><FileText className="h-3.5 w-3.5" aria-hidden="true" />{tx('Evidence')}</a>
@@ -150,7 +150,7 @@ function Credentials({ say }: { say: (t: string) => void }) {
     <div className="space-y-4">
       <AdminActionModal config={modal} onClose={() => setModal(null)} />
 
-      <section aria-label={tx('CPD at a glance')} className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)]">
+      <section aria-label={tx('CPD at a glance')} className="ws-strip">
         {[
           [tx('CPD entries to verify'), data.pendingCpd.length, data.pendingCpd.length ? tx('Waiting for a decision') : tx('Nothing waiting'), data.pendingCpd.length ? 'text-amber-800' : ''],
           [tx('Specialty certificates to verify'), data.pendingCerts.length, data.pendingCerts.length ? tx('Waiting for a decision') : tx('Nothing waiting'), data.pendingCerts.length ? 'text-amber-800' : ''],

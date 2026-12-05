@@ -1,6 +1,6 @@
 import { CustomSelect } from '../shared/ui/CustomSelect';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Briefcase, Building2, Download, FolderOpen, Plane } from 'lucide-react';
+import { Briefcase, Building2, Download, FolderOpen, Plane, Search as QSearchIcon } from 'lucide-react';
 import DashboardHeader, { BannerBadge } from '../shared/ui/DashboardHeader';
 import PractitionerHeroBanner from './PractitionerHeroBanner';
 import WorkspaceHeader from '../shared/ui/WorkspaceHeader';
@@ -16,6 +16,47 @@ const ITIN: [string, string][] = [['arrival', 'Arrival'], ['consultation', 'Cons
 const input = 'form-input text-xs h-11 min-h-[44px]';
 const select = 'form-select text-xs h-11 min-h-[44px]';
 const btn = 'bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold px-3 py-2 cursor-pointer';
+
+// ───────── Same summary strip, chips, list and side panel as the Credential Queue ─────────
+const qStrip = 'ws-strip';
+const qTwoCol = 'ws-two-col';
+const qCard = 'ws-list-card';
+const qPanel = 'ws-panel';
+const qHead = 'ws-thead';
+function QStat({ label, value, note, alert = false }: { label: string; value: React.ReactNode; note: React.ReactNode; alert?: boolean }) {
+  return (
+    <div className={`px-4 py-3 space-y-0.5 ${alert ? 'bg-red-50' : 'bg-white'}`}>
+      <p className={`text-xs font-semibold ${alert ? 'text-red-800' : 'text-slate-600'}`}>{label}</p>
+      <p className={`text-2xl font-bold tabular-nums ${alert ? 'text-red-800' : 'text-slate-900'}`}>{value}</p>
+      <p className={`text-xs ${alert ? 'text-red-800' : 'text-slate-600'}`}>{note}</p>
+    </div>
+  );
+}
+function QChip({ on, onClick, label, count }: { on: boolean; onClick: () => void; label: string; count?: number; key?: React.Key }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`ws-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
+        on ? 'ws-chip-on' : 'ws-chip-off'
+      }`}
+    >
+      {label}
+      {count !== undefined && <span className={`ws-chip-count ${on ? 'bg-white/25 text-white' : 'bg-[color:var(--t-50)] text-[color:var(--t-800)]'}`}>{count}</span>}
+    </button>
+  );
+}
+function QSearch({ id, value, onChange, placeholder }: { id: string; value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <div className="relative">
+      <label htmlFor={id} className="sr-only">{placeholder}</label>
+      <QSearchIcon className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+      <input id={id} type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
+        className="ws-search-input" />
+    </div>
+  );
+}
 
 interface TourismDeskProps {
   isAdmin: boolean;
@@ -65,7 +106,7 @@ export default function TourismDesk({
         )}
         {tab === 'cases' && (me && me.facilities.length === 0
           ? <p className="text-xs bg-white border border-dashed border-slate-300 p-6 text-center text-slate-600">{tx('You are not assigned to a facility yet. An admin adds you from Global Patient Services > Facilities.')}</p>
-          : open ? <StaffCase id={open} onBack={() => setOpen(null)} /> : <CaseQueue onOpen={setOpen} />)}
+          : open ? <StaffCase id={open} onBack={() => setOpen(null)} /> : <CaseQueue onOpen={setOpen} isAdmin={isAdmin} />)}
         {tab === 'facilities' && isAdmin && <FacilityAdmin />}
       </div>
     );
@@ -108,26 +149,112 @@ export default function TourismDesk({
         )}
         {tab === 'cases' && (me && me.facilities.length === 0
           ? <p className="text-xs bg-white border border-dashed border-slate-300 p-6 text-center text-slate-600">{tx('You are not assigned to a facility yet. An admin adds you from Global Patient Services > Facilities.')}</p>
-          : open ? <StaffCase id={open} onBack={() => setOpen(null)} /> : <CaseQueue onOpen={setOpen} />)}
+          : open ? <StaffCase id={open} onBack={() => setOpen(null)} /> : <CaseQueue onOpen={setOpen} isAdmin={isAdmin} />)}
         {tab === 'facilities' && isAdmin && <FacilityAdmin />}
       </div>
     </div>
   );
 }
 
-function CaseQueue({ onOpen }: { onOpen: (id: string) => void }) {
+function CaseQueue({ onOpen, isAdmin = false }: { onOpen: (id: string) => void; isAdmin?: boolean }) {
   const tx = useTr();
   const [list, setList] = useState<any[] | null>(null);
   const [status, setStatus] = useState('');
-  useEffect(() => { jget(`/api/tourism/desk/cases${status ? `?status=${status}` : ''}`).then(d => setList(d.status === 'success' ? d.data : [])).catch(() => setList([])); }, [status]);
+  const [query, setQuery] = useState('');
+  const [picked, setPicked] = useState<string | null>(null);
+  const [facilities, setFacilities] = useState<any[] | null>(null);
+  useEffect(() => { jget('/api/tourism/desk/cases').then(d => setList(d.status === 'success' ? d.data : [])).catch(() => setList([])); }, []);
+  useEffect(() => { if (isAdmin) jget('/api/admin/tourism/facilities').then(d => d.status === 'success' && setFacilities(d.data)).catch(() => {}); }, [isAdmin]);
+  const all = list ?? [];
+  const count = (k: string) => all.filter(c => c.status === k).length;
+  const open = all.filter(c => c.status !== 'completed' && c.status !== 'closed').length;
+  const q = query.trim().toLowerCase();
+  const shown = all
+    .filter(c => !status || c.status === status)
+    .filter(c => !q || `${c.patient} ${c.country ?? ''} ${c.facility} ${c.summary ?? ''}`.toLowerCase().includes(q));
+  const current = all.find(c => c.id === picked) || null;
+  const listed = facilities ? facilities.filter(f => f.active && !f.hiddenReason).length : 0;
   return (
-    <div className="space-y-3">
-      <CustomSelect className={select} value={status} onChange={e => setStatus(e.target.value)} aria-label={tx('Status filter')}><option value="">{tx('All open and closed')}</option>{Object.entries(STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</CustomSelect>
-      {list && list.length === 0 && <p className="text-xs text-slate-500">{tx('No cases.')}</p>}
-      <ul className="space-y-2">{list?.map(c => (
-        <li key={c.id}><button onClick={() => onOpen(c.id)} className="w-full text-left bg-white border border-slate-200 hover:border-[color:var(--t-600)] p-3 cursor-pointer text-xs">
-          <b>{c.patient}</b> ({c.country ?? '—'}) · {c.facility} · <span className="text-[color:var(--t-700)] font-bold">{STATUS_LABEL[c.status] ?? c.status}</span>
-          <br />{c.summary}<br /><span className="text-slate-400">Updated {formatDate(c.updatedAt)}{c.preferredFrom ? ` · wants to arrive ${c.preferredFrom}` : ''}</span></button></li>))}</ul>
+    <div className="space-y-5">
+      <section aria-label={tx('Cases at a glance')} className={qStrip}>
+        <QStat label={tx('Open cases')} value={list ? open : '—'} note={tx('Enquiry to in treatment')} />
+        <QStat label={tx('Quoted')} value={list ? count('quoted') : '—'} note={tx('Waiting for the patient')} />
+        <QStat label={tx('Accepted')} value={list ? count('accepted') : '—'} note={tx('Ready to plan travel')} />
+        {isAdmin
+          ? <QStat label={tx('Facilities on the desk')} value={facilities ? facilities.length : '—'} note={facilities ? `${listed} ${tx('listed')} · ${facilities.length - listed} ${tx('hidden')}` : tx('Loading…')} />
+          : <QStat label={tx('In treatment')} value={list ? count('in_treatment') : '—'} note={tx('Being treated now')} />}
+      </section>
+
+      <div className={qTwoCol}>
+        <section aria-labelledby="cases-h" className={qCard}>
+          <h3 id="cases-h" className="sr-only">{tx('Cross-border cases')}</h3>
+          <div className="p-4 space-y-3">
+            <QSearch id="case-search" value={query} onChange={setQuery} placeholder={tx('Search by country, facility or what the patient needs')} />
+            <div role="group" aria-label={tx('Status filter')} className="flex flex-wrap gap-2">
+              <QChip on={status === ''} onClick={() => setStatus('')} label={tx('All')} count={all.length} />
+              {Object.entries(STATUS_LABEL).map(([k, l]) => <QChip key={k} on={status === k} onClick={() => setStatus(k)} label={tx(l)} count={count(k)} />)}
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className={qHead}>
+                  <th scope="col" className="px-4 py-2">{tx('Patient and need')}</th>
+                  <th scope="col" className="px-4 py-2">{tx('Facility')}</th>
+                  <th scope="col" className="px-4 py-2">{tx('Status')}</th>
+                  <th scope="col" className="px-4 py-2">{tx('Updated')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[color:var(--t-100)]">
+                {list && shown.length === 0 && (
+                  <tr><td colSpan={4} className="px-4 py-10 text-center">
+                    <p className="text-sm font-bold text-slate-800">{all.length === 0 ? tx('No cases.') : tx('No cases here')}</p>
+                    <p className="text-xs text-slate-600 mt-1">{all.length === 0 ? tx('International patient enquiries appear here as they arrive.') : tx('Try another status or search.')}</p>
+                  </td></tr>
+                )}
+                {shown.map(c => {
+                  const on = picked === c.id;
+                  return (
+                    <tr key={c.id} onClick={() => setPicked(c.id)} className={`cursor-pointer transition-colors ${on ? 'ws-row-on' : 'hover:bg-slate-50'}`}>
+                      <td className="px-4 py-3 max-w-[340px]">
+                        <button type="button" onClick={() => setPicked(c.id)} className="text-left cursor-pointer w-full">
+                          <span className="block text-sm font-bold text-slate-900">{c.patient} ({c.country ?? '—'})</span>
+                          <span className="block text-xs text-slate-600 truncate">{c.summary}</span>
+                        </button>
+                      </td>
+                      <td className="px-4 py-3 text-slate-800">{c.facility}</td>
+                      <td className="px-4 py-3"><span className="inline-flex px-2.5 py-1 rounded-full bg-[color:var(--t-50)] text-[color:var(--t-800)] font-semibold">{tx(STATUS_LABEL[c.status] ?? c.status)}</span></td>
+                      <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{formatDate(c.updatedAt)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="px-4 py-2.5 text-xs text-slate-600 border-t border-[color:var(--t-200)]">{tx('Showing')} {shown.length} {tx('of')} {all.length} · {tx('most recently updated first')}</p>
+        </section>
+
+        {!current ? (
+          <div className={`${qPanel} text-center flex flex-col items-center gap-1.5`}>
+            <Plane className="h-7 w-7 text-[color:var(--t-700)]" aria-hidden="true" />
+            <p className="text-sm font-bold text-slate-900 mt-1">{tx('Choose a case to work on')}</p>
+            <p className="text-xs text-slate-600 max-w-[36ch]">{tx("The patient's request, the facility, the arrival date and the next step appear here.")}</p>
+          </div>
+        ) : (
+          <aside aria-labelledby="case-pick-h" className={`${qPanel} space-y-3 text-xs`}>
+            <div>
+              <h3 id="case-pick-h" className="text-sm font-bold text-slate-900">{current.patient} ({current.country ?? '—'})</h3>
+              <p className="text-slate-600">{current.facility} · {tx(STATUS_LABEL[current.status] ?? current.status)}</p>
+            </div>
+            <p className="text-sm text-slate-800 leading-relaxed">{current.summary}</p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+              <dt className="font-semibold text-slate-600">{tx('Updated')}</dt><dd className="text-slate-900">{formatDate(current.updatedAt)}</dd>
+              <dt className="font-semibold text-slate-600">{tx('Wants to arrive')}</dt><dd className="text-slate-900">{current.preferredFrom ?? tx('Not given')}</dd>
+            </dl>
+            <button type="button" onClick={() => onOpen(current.id)} className={`${btn} w-full min-h-[40px]`}>{tx('Open the case')}</button>
+          </aside>
+        )}
+      </div>
     </div>
   );
 }
@@ -246,64 +373,236 @@ function Discharge({ c, onDone }: { c: any; onDone: (d: any, ok?: string) => any
 }
 
 // ───────── admin: facilities ─────────
+const KIND_LABEL: Record<string, string> = { hospital: 'Hospital', specialist_centre: 'Specialist centre', clinic: 'Clinic', dental: 'Dental' };
+const isListed = (f: any) => !!f.active && !f.hiddenReason;
+const asList = (v: any): string[] => (Array.isArray(v) ? v : typeof v === 'string' && v ? v.split(',').map((x: string) => x.trim()) : []);
+const placeOf = (f: any) => (f.state && f.state !== f.city ? [f.city, f.state] : [f.city]).filter(Boolean).join(', ') || '—';
+const qLabel ='block text-xs font-semibold text-slate-700 mt-3';
+const qInput = 'block w-full mt-1.5 h-10 px-2.5 bg-white border border-slate-300 rounded-none text-xs font-medium text-slate-900 focus:outline-none focus:border-[color:var(--t-600)]';
+const qGhost = 'w-full min-h-[40px] bg-white border border-[color:var(--t-200)] hover:border-[color:var(--t-400)] text-[color:var(--t-700)] text-xs font-bold cursor-pointer';
+const qPill = 'inline-flex px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap';
+
 function FacilityAdmin() {
   const tx = useTr();
-  const [list, setList] = useState<any[]>([]);
+  const [list, setList] = useState<any[] | null>(null);
   const [msg, setMsg] = useState('');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | 'listed' | 'hidden' | 'unchecked' | 'accredited'>('all');
+  const [picked, setPicked] = useState<string | null>(null);
   const [nf, setNf] = useState({ name: '', kind: 'hospital', city: '', state: '', languages: '', specialties: '' });
-  const load = useCallback(() => { jget('/api/admin/tourism/facilities').then(d => d.status === 'success' && setList(d.data)).catch(() => {}); }, []);
+  const load = useCallback(() => { jget('/api/admin/tourism/facilities').then(d => setList(d.status === 'success' ? d.data : [])).catch(() => setList([])); }, []);
   useEffect(() => { load(); }, [load]);
-  const say = (d: any, ok = 'Saved.') => { setMsg(d.status === 'success' ? ok : d.message); if (d.status === 'success') load(); };
+  const say = (d: any, ok = 'Saved.') => { setMsg(d.status === 'success' ? tx(ok) : d.message); if (d.status === 'success') load(); };
   const csv = (s: string) => s.split(',').map(x => x.trim()).filter(Boolean);
+
+  const all = (list ?? []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const accredited = (f: any) => (f.allAccreditations ?? []).length > 0;
+  const tests: Record<typeof filter, (f: any) => boolean> = {
+    all: () => true,
+    listed: isListed,
+    hidden: f => !isListed(f),
+    unchecked: f => !f.licenceChecked,
+    accredited,
+  };
+  const n = (k: typeof filter) => all.filter(tests[k]).length;
+  const q = query.trim().toLowerCase();
+  const shown = all
+    .filter(tests[filter])
+    .filter(f => !q || `${f.name} ${f.city ?? ''} ${f.state ?? ''} ${asList(f.specialties).join(' ')}`.toLowerCase().includes(q));
+  const current = all.find(f => f.id === picked) || null;
+  const hospitals = all.filter(f => f.kind === 'hospital').length;
+  const unchecked = all.filter(f => !f.licenceChecked);
+  const withStaff = all.filter(f => (f.staff ?? []).length > 0).length;
+  const accBodies = Array.from(new Set(all.flatMap(f => (f.allAccreditations ?? []).map((a: any) => a.body))));
+
   return (
-    <div className="space-y-4 text-xs">
-      {msg && <p className="font-bold text-sky-900 bg-sky-50 border border-sky-200 p-2" role="status">{msg}</p>}
-      <form onSubmit={async e => { e.preventDefault(); say(await jsend('POST', '/api/admin/tourism/facilities', { ...nf, languages: csv(nf.languages), specialties: csv(nf.specialties), acceptsInternational: true, services: {} }), 'Facility added. Now record its licence and accreditation, and assign staff.'); setNf({ name: '', kind: 'hospital', city: '', state: '', languages: '', specialties: '' }); }} className="bg-white border border-slate-200 p-4 grid grid-cols-2 gap-2">
-        <h3 className="col-span-2 font-black uppercase tracking-wide">{tx('Add a facility')}</h3>
-        <input className={input} required placeholder={tx('Name')} value={nf.name} onChange={e => setNf({ ...nf, name: e.target.value })} />
-        <CustomSelect className={select} value={nf.kind} onChange={e => setNf({ ...nf, kind: e.target.value })}><option value="hospital">{tx('Hospital')}</option><option value="specialist_centre">{tx('Specialist centre')}</option><option value="clinic">{tx('Clinic')}</option><option value="dental">{tx('Dental')}</option></CustomSelect>
-        <input className={input} placeholder={tx('City')} value={nf.city} onChange={e => setNf({ ...nf, city: e.target.value })} />
-        <input className={input} placeholder={tx('State')} value={nf.state} onChange={e => setNf({ ...nf, state: e.target.value })} />
-        <input className={input} placeholder={tx('Languages (comma-separated)')} value={nf.languages} onChange={e => setNf({ ...nf, languages: e.target.value })} />
-        <input className={input} placeholder={tx('Specialties (comma-separated)')} value={nf.specialties} onChange={e => setNf({ ...nf, specialties: e.target.value })} />
-        <button className={`${btn} col-span-2`}>{tx('Add facility')}</button>
-      </form>
-      {list.map(f => <FacilityRow key={f.id} f={f} say={say} />)}
+    <div className="space-y-5">
+      {msg && <p className="text-xs font-bold text-[color:var(--t-800)] bg-[color:var(--t-50)] border border-[color:var(--t-200)] px-3 py-2" role="status">{msg}</p>}
+      <section aria-label={tx('Facilities at a glance')} className={qStrip}>
+        <QStat label={tx('Facilities on the desk')} value={list ? all.length : '—'} note={list ? `${hospitals} ${tx('hospitals')} · ${all.length - hospitals} ${tx('other facilities')}` : tx('Loading…')} />
+        <QStat label={tx('Listed to patients')} value={list ? n('listed') : '—'} note={`${n('hidden')} ${tx('hidden from the desk')}`} />
+        <QStat alert={unchecked.length > 0} label={tx('Licence not checked')} value={list ? unchecked.length : '—'} note={unchecked.length === 0 ? tx('Every licence checked') : unchecked.length === 1 ? unchecked[0].name : tx('Check before listing')} />
+        <QStat label={tx('Accredited')} value={list ? n('accredited') : '—'} note={`${accBodies.length ? accBodies.join(', ') + ' · ' : ''}${withStaff} ${tx('with staff linked')}`} />
+      </section>
+
+      <div className={qTwoCol}>
+        <section aria-labelledby="fac-h" className={qCard}>
+          <h3 id="fac-h" className="sr-only">{tx('Facilities')}</h3>
+          <div className="p-4 space-y-3">
+            <QSearch id="fac-search" value={query} onChange={setQuery} placeholder={tx('Search by facility, city or specialty')} />
+            <div role="group" aria-label={tx('Facility filter')} className="flex flex-wrap gap-2">
+              <QChip on={filter === 'all'} onClick={() => setFilter('all')} label={tx('All')} count={n('all')} />
+              <QChip on={filter === 'listed'} onClick={() => setFilter('listed')} label={tx('Listed')} count={n('listed')} />
+              <QChip on={filter === 'hidden'} onClick={() => setFilter('hidden')} label={tx('Hidden')} count={n('hidden')} />
+              <QChip on={filter === 'unchecked'} onClick={() => setFilter('unchecked')} label={tx('Licence not checked')} count={n('unchecked')} />
+              <QChip on={filter === 'accredited'} onClick={() => setFilter('accredited')} label={tx('Accredited')} count={n('accredited')} />
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className={qHead}>
+                  <th scope="col" className="px-4 py-2">{tx('Facility')}</th>
+                  <th scope="col" className="px-4 py-2">{tx('City')}</th>
+                  <th scope="col" className="px-4 py-2">{tx('Licence')}</th>
+                  <th scope="col" className="px-4 py-2">{tx('Accreditation')}</th>
+                  <th scope="col" className="px-4 py-2">{tx('Staff')}</th>
+                  <th scope="col" className="px-4 py-2">{tx('Status')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[color:var(--t-100)]">
+                {list && shown.length === 0 && (
+                  <tr><td colSpan={6} className="px-4 py-10 text-center">
+                    <p className="text-sm font-bold text-slate-800">{all.length === 0 ? tx('No facilities yet') : tx('No facilities here')}</p>
+                    <p className="text-xs text-slate-600 mt-1">{all.length === 0 ? tx('Add the first facility on the right.') : tx('Try another filter or search.')}</p>
+                  </td></tr>
+                )}
+                {shown.map(f => {
+                  const on = picked === f.id;
+                  const specs = asList(f.specialties);
+                  return (
+                    <tr key={f.id} onClick={() => setPicked(f.id)} className={`cursor-pointer transition-colors ${on ? 'ws-row-on' : 'hover:bg-slate-50'}`}>
+                      <td className="px-4 py-3 max-w-[300px]">
+                        <button type="button" onClick={() => setPicked(f.id)} aria-pressed={on} className="text-left cursor-pointer w-full">
+                          <span className="block text-sm font-bold text-slate-900">{f.name}</span>
+                          <span className="block text-xs text-slate-600 truncate">{tx(KIND_LABEL[f.kind] ?? f.kind)}{specs.length ? ` · ${specs.join(', ')}` : ''}</span>
+                        </button>
+                      </td>
+                      <td className="px-4 py-3 text-slate-800">{placeOf(f)}</td>
+                      <td className="px-4 py-3">{f.licenceChecked
+                        ? <span className={`${qPill} bg-[color:var(--t-50)] text-[color:var(--t-800)]`}>{tx('Checked')}</span>
+                        : <span className={`${qPill} bg-amber-100 text-amber-900`}>{tx('Not checked')}</span>}</td>
+                      <td className="px-4 py-3">{accredited(f) ? <span className="text-slate-900">{(f.allAccreditations ?? []).map((a: any) => a.body).join(', ')}</span> : <span className="text-slate-600">{tx('None')}</span>}</td>
+                      <td className="px-4 py-3 tabular-nums text-slate-800">{(f.staff ?? []).length}</td>
+                      <td className="px-4 py-3">{isListed(f)
+                        ? <span className={`${qPill} bg-[color:var(--t-50)] text-[color:var(--t-800)]`}>{tx('Listed')}</span>
+                        : <span className={`${qPill} bg-slate-100 text-slate-700`}>{tx('Hidden')}</span>}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="px-4 py-2.5 text-xs text-slate-600 border-t border-[color:var(--t-200)]">{tx('Showing')} {shown.length} {tx('of')} {all.length} · {tx('A to Z')}</p>
+        </section>
+
+        {current ? (
+          <FacilityPanel key={current.id} f={current} say={say} onClose={() => setPicked(null)} />
+        ) : (
+          <form
+            aria-labelledby="fac-add-h"
+            onSubmit={async e => { e.preventDefault(); say(await jsend('POST', '/api/admin/tourism/facilities', { ...nf, languages: csv(nf.languages), specialties: csv(nf.specialties), acceptsInternational: true, services: {} }), 'Facility added. Now record its licence and accreditation, and assign staff.'); setNf({ name: '', kind: 'hospital', city: '', state: '', languages: '', specialties: '' }); }}
+            className={qPanel}
+          >
+            <h3 id="fac-add-h" className="text-sm font-bold text-slate-900">{tx('Add a facility')}</h3>
+            <p className="text-xs text-slate-600 mt-1 leading-relaxed">{tx('Record its licence and accreditation next, then link staff so case coordinators can quote with it.')}</p>
+            <label htmlFor="nf-name" className={qLabel}>{tx('Facility name')}</label>
+            <input id="nf-name" className={qInput} required value={nf.name} onChange={e => setNf({ ...nf, name: e.target.value })} />
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label htmlFor="nf-kind" className={qLabel}>{tx('Type')}</label>
+                <select id="nf-kind" className={qInput} value={nf.kind} onChange={e => setNf({ ...nf, kind: e.target.value })}>
+                  {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="nf-city" className={qLabel}>{tx('City')}</label>
+                <input id="nf-city" className={qInput} value={nf.city} onChange={e => setNf({ ...nf, city: e.target.value })} />
+              </div>
+            </div>
+            <label htmlFor="nf-state" className={qLabel}>{tx('State')}</label>
+            <input id="nf-state" className={qInput} value={nf.state} onChange={e => setNf({ ...nf, state: e.target.value })} />
+            <label htmlFor="nf-lang" className={qLabel}>{tx('Languages spoken')}</label>
+            <input id="nf-lang" className={qInput} placeholder={tx('English, Malay')} value={nf.languages} onChange={e => setNf({ ...nf, languages: e.target.value })} />
+            <label htmlFor="nf-spec" className={qLabel}>{tx('Specialties')}</label>
+            <input id="nf-spec" className={qInput} placeholder={tx('Cardiology, Orthopaedics')} value={nf.specialties} onChange={e => setNf({ ...nf, specialties: e.target.value })} />
+            <button className={`${btn} w-full min-h-[40px] mt-4`}>{tx('Add facility')}</button>
+            <p className="text-xs text-slate-600 mt-3 leading-relaxed">{tx('Choose a facility in the list to check its licence, record accreditation, link staff or hide it.')}</p>
+          </form>
+        )}
+      </div>
     </div>
   );
 }
 
-function FacilityRow({ f, say }: { f: any; say: (d: any, ok?: string) => void; key?: React.Key }) {
+function FacilityPanel({ f, say, onClose }: { f: any; say: (d: any, ok?: string) => void; onClose: () => void; key?: React.Key }) {
   const tx = useTr();
   const [lic, setLic] = useState({ licenceNo: '', licenceExpiry: '', reference: '', confirmed: false });
   const [acc, setAcc] = useState({ body: 'JCI', number: '', validUntil: '', reference: '', confirmed: false });
   const [email, setEmail] = useState('');
+  const langs = asList(f.languages);
+  const specs = asList(f.specialties);
+  const accs: any[] = f.allAccreditations ?? [];
+  const staff: any[] = f.staff ?? [];
+  const sec = 'border-t border-[color:var(--t-100)] pt-4';
+  const secHead = 'flex items-center justify-between gap-2 text-sm font-bold text-slate-900';
+  const okPill = `${qPill} bg-[color:var(--t-50)] text-[color:var(--t-800)]`;
   return (
-    <details className="bg-white border border-slate-200 p-4" open={!!f.hiddenReason}>
-      <summary className="cursor-pointer font-bold">{f.name} · {f.city ?? ''} {f.hiddenReason ? <span className="text-rose-700"> · hidden: {f.hiddenReason}</span> : <span className="text-emerald-700"> {tx('· listed')}</span>}</summary>
-      <div className="space-y-3 mt-3">
-        <p>Licence: {f.licenceChecked ? `checked, expires ${f.licenceExpiry}` : <b className="text-amber-700">{tx('not checked')}</b>} · Accreditation: {f.allAccreditations.length ? f.allAccreditations.map((a: any) => `${a.body} ${a.number} to ${a.validUntil}`).join('; ') : 'none verified'}</p>
-        <p>Staff: {f.staff.map((s: any) => <span key={s.id} className="mr-2">{s.name} ({s.email}) <button className="text-rose-700 font-bold cursor-pointer" onClick={async () => say(await jsend('DELETE', `/api/admin/tourism/facilities/${f.id}/staff/${s.id}`), 'Removed.')}>×</button></span>)}{f.staff.length === 0 && 'none'}</p>
-        <form onSubmit={async e => { e.preventDefault(); say(await jsend('POST', `/api/admin/tourism/facilities/${f.id}/staff`, { email }), 'Staff added.'); setEmail(''); }} className="flex gap-2"><input className={input} placeholder={tx('Practitioner email to add as staff')} value={email} onChange={e => setEmail(e.target.value)} required /><button className={btn}>{tx('Add staff')}</button></form>
-        <form onSubmit={async e => { e.preventDefault(); say(await jsend('POST', `/api/admin/tourism/facilities/${f.id}/licence`, lic), 'Licence recorded.'); }} className="grid grid-cols-2 gap-2 border border-slate-100 p-2">
-          <p className="col-span-2 font-bold">{tx('Record the MOH facility licence check')}</p>
-          <input className={input} required placeholder={tx('Licence number')} value={lic.licenceNo} onChange={e => setLic({ ...lic, licenceNo: e.target.value })} />
-          <input className={input} required type="date" value={lic.licenceExpiry} onChange={e => setLic({ ...lic, licenceExpiry: e.target.value })} />
-          <input className={`${input} col-span-2`} required placeholder={tx('How you checked it (who confirmed, reference)')} value={lic.reference} onChange={e => setLic({ ...lic, reference: e.target.value })} />
-          <label className="col-span-2 flex items-center gap-2"><input type="checkbox" checked={lic.confirmed} onChange={e => setLic({ ...lic, confirmed: e.target.checked })} />{tx('I checked this with the regulator')}</label>
-          <button className={btn}>{tx('Record licence')}</button>
-        </form>
-        <form onSubmit={async e => { e.preventDefault(); say(await jsend('POST', `/api/admin/tourism/facilities/${f.id}/accreditations`, acc), 'Accreditation recorded.'); }} className="grid grid-cols-2 gap-2 border border-slate-100 p-2">
-          <p className="col-span-2 font-bold">{tx('Record a JCI or MSQH accreditation you verified')}</p>
-          <CustomSelect className={select} value={acc.body} onChange={e => setAcc({ ...acc, body: e.target.value })}><option value="JCI">{tx('JCI')}</option><option value="MSQH">{tx('MSQH')}</option><option value="other">{tx('Other')}</option></CustomSelect>
-          <input className={input} required placeholder={tx('Certificate number')} value={acc.number} onChange={e => setAcc({ ...acc, number: e.target.value })} />
-          <input className={input} required type="date" value={acc.validUntil} onChange={e => setAcc({ ...acc, validUntil: e.target.value })} />
-          <input className={input} required placeholder={tx('How you checked it')} value={acc.reference} onChange={e => setAcc({ ...acc, reference: e.target.value })} />
-          <label className="col-span-2 flex items-center gap-2"><input type="checkbox" checked={acc.confirmed} onChange={e => setAcc({ ...acc, confirmed: e.target.checked })} />{tx('I checked this with the accrediting body')}</label>
-          <button className={btn}>{tx('Record accreditation')}</button>
-        </form>
-        <button className="font-bold underline cursor-pointer" onClick={async () => say(await jsend('POST', `/api/admin/tourism/facilities/${f.id}/active`, { active: !f.active }), 'Updated.')}>{f.active ? 'Hide this facility' : 'List this facility'}</button>
+    <aside aria-labelledby="fac-pick-h" className={`${qPanel} space-y-4 text-xs`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 id="fac-pick-h" className="text-base font-bold text-slate-900">{f.name}</h3>
+          <p className="text-slate-600 mt-0.5">{tx(KIND_LABEL[f.kind] ?? f.kind)} · {placeOf(f)} · {isListed(f) ? tx('Listed to patients') : tx('Hidden')}</p>
+          {f.hiddenReason && <p className="text-red-800 font-semibold mt-1">{tx('Hidden:')} {f.hiddenReason}</p>}
+        </div>
+        <button type="button" onClick={onClose} aria-label={tx('Close')} className="h-9 w-9 shrink-0 inline-flex items-center justify-center bg-white border border-[color:var(--t-200)] text-[color:var(--t-700)] text-base font-bold cursor-pointer">×</button>
       </div>
-    </details>
+
+      <dl className="grid grid-cols-2 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)]">
+        <div className="bg-white px-3 py-2.5"><dt className="font-semibold text-slate-600">{tx('Languages')}</dt><dd className="font-bold text-slate-900 mt-0.5">{langs.join(', ') || '—'}</dd></div>
+        <div className="bg-white px-3 py-2.5"><dt className="font-semibold text-slate-600">{tx('Specialties')}</dt><dd className="font-bold text-slate-900 mt-0.5">{specs.join(', ') || '—'}</dd></div>
+      </dl>
+
+      <form className={sec} onSubmit={async e => { e.preventDefault(); say(await jsend('POST', `/api/admin/tourism/facilities/${f.id}/licence`, lic), 'Licence recorded.'); }}>
+        <h4 className={secHead}>{tx('Licence')}{f.licenceChecked ? <span className={okPill}>{tx('Checked')}</span> : <span className={`${qPill} bg-amber-100 text-amber-900`}>{tx('Not checked')}</span>}</h4>
+        <p className="text-slate-700 mt-1.5 leading-relaxed">{f.licenceChecked ? `${tx('Valid until')} ${formatDate(f.licenceExpiry)}. ${tx('Record it again when the facility renews.')}` : tx('Record the MOH facility licence check before listing this facility.')}</p>
+        <div className="grid grid-cols-2 gap-2.5">
+          <div><label htmlFor="lic-no" className={qLabel}>{tx('Licence number')}</label><input id="lic-no" className={qInput} required value={lic.licenceNo} onChange={e => setLic({ ...lic, licenceNo: e.target.value })} /></div>
+          <div><label htmlFor="lic-exp" className={qLabel}>{tx('Expires')}</label><input id="lic-exp" className={qInput} required type="date" value={lic.licenceExpiry} onChange={e => setLic({ ...lic, licenceExpiry: e.target.value })} /></div>
+        </div>
+        <label htmlFor="lic-ref" className={qLabel}>{tx('How you checked it')}</label>
+        <input id="lic-ref" className={qInput} required placeholder={tx('Who confirmed it, reference')} value={lic.reference} onChange={e => setLic({ ...lic, reference: e.target.value })} />
+        <label className="flex items-center gap-2 mt-3 font-semibold text-slate-700"><input type="checkbox" className="h-4 w-4 accent-[color:var(--t-600)]" checked={lic.confirmed} onChange={e => setLic({ ...lic, confirmed: e.target.checked })} />{tx('I checked this with the regulator')}</label>
+        <button className={`${btn} w-full min-h-[40px] mt-3`}>{tx('Record licence')}</button>
+      </form>
+
+      <form className={sec} onSubmit={async e => { e.preventDefault(); say(await jsend('POST', `/api/admin/tourism/facilities/${f.id}/accreditations`, acc), 'Accreditation recorded.'); }}>
+        <h4 className={secHead}>{tx('Accreditation')}{accs.length > 0 ? <span className={okPill}>{accs.map(a => a.body).join(', ')}</span> : <span className={`${qPill} bg-slate-100 text-slate-700`}>{tx('None')}</span>}</h4>
+        {accs.length > 0
+          ? <ul className="mt-1.5 space-y-0.5 text-slate-700">{accs.map((a, i) => <li key={i}>{a.body} {a.number} · {tx('valid until')} {formatDate(a.validUntil)}</li>)}</ul>
+          : <p className="text-slate-700 mt-1.5">{tx('No JCI or MSQH accreditation verified yet.')}</p>}
+        <div className="grid grid-cols-2 gap-2.5">
+          <div>
+            <label htmlFor="acc-body" className={qLabel}>{tx('Body')}</label>
+            <select id="acc-body" className={qInput} value={acc.body} onChange={e => setAcc({ ...acc, body: e.target.value })}><option value="JCI">JCI</option><option value="MSQH">MSQH</option><option value="other">{tx('Other')}</option></select>
+          </div>
+          <div><label htmlFor="acc-no" className={qLabel}>{tx('Certificate number')}</label><input id="acc-no" className={qInput} required value={acc.number} onChange={e => setAcc({ ...acc, number: e.target.value })} /></div>
+          <div><label htmlFor="acc-until" className={qLabel}>{tx('Valid until')}</label><input id="acc-until" className={qInput} required type="date" value={acc.validUntil} onChange={e => setAcc({ ...acc, validUntil: e.target.value })} /></div>
+          <div><label htmlFor="acc-ref" className={qLabel}>{tx('How you checked it')}</label><input id="acc-ref" className={qInput} required value={acc.reference} onChange={e => setAcc({ ...acc, reference: e.target.value })} /></div>
+        </div>
+        <label className="flex items-center gap-2 mt-3 font-semibold text-slate-700"><input type="checkbox" className="h-4 w-4 accent-[color:var(--t-600)]" checked={acc.confirmed} onChange={e => setAcc({ ...acc, confirmed: e.target.checked })} />{tx('I checked this with the accrediting body')}</label>
+        <button className={`${qGhost} mt-3`}>{tx('Record accreditation')}</button>
+      </form>
+
+      <div className={sec}>
+        <h4 className={secHead}>{tx('Staff')}<span className={okPill}>{staff.length}</span></h4>
+        {staff.length === 0 && <p className="text-slate-700 mt-1.5">{tx('No staff linked yet.')}</p>}
+        {staff.map(s => (
+          <div key={s.id} className="flex items-center justify-between gap-2 mt-2 px-2.5 py-2 border border-[color:var(--t-100)]">
+            <span className="min-w-0"><b className="text-slate-900">{s.name}</b> <span className="text-slate-600 break-all">{s.email}</span></span>
+            <button type="button" className="h-8 px-2.5 shrink-0 bg-white border border-slate-300 text-slate-700 font-semibold cursor-pointer hover:border-red-400 hover:text-red-800" onClick={async () => say(await jsend('DELETE', `/api/admin/tourism/facilities/${f.id}/staff/${s.id}`), 'Removed.')}>{tx('Remove')}</button>
+          </div>
+        ))}
+        <form onSubmit={async e => { e.preventDefault(); say(await jsend('POST', `/api/admin/tourism/facilities/${f.id}/staff`, { email }), 'Staff added.'); setEmail(''); }} className="grid grid-cols-[1fr_auto] gap-2 mt-2">
+          <label htmlFor="staff-email" className="sr-only">{tx('Practitioner email to add as staff')}</label>
+          <input id="staff-email" className={`${qInput} mt-0`} type="email" required placeholder={tx('Practitioner email')} value={email} onChange={e => setEmail(e.target.value)} />
+          <button className="h-10 px-3.5 bg-white border border-[color:var(--t-200)] hover:border-[color:var(--t-400)] text-[color:var(--t-700)] font-bold cursor-pointer">{tx('Link')}</button>
+        </form>
+      </div>
+
+      <div className={sec}>
+        <button type="button" className={qGhost} onClick={async () => say(await jsend('POST', `/api/admin/tourism/facilities/${f.id}/active`, { active: !f.active }), 'Updated.')}>{f.active ? tx('Hide from the desk') : tx('List this facility')}</button>
+      </div>
+    </aside>
   );
 }

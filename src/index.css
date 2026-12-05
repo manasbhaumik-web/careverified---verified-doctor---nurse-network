@@ -237,6 +237,8 @@ h1, h2, h3, .font-display {
 .pulse-dot,
 .notification-icon,
 .active-signal,
+.ws-chip,
+.ws-chip-count,
 .rounded-full:not(.rounded-none):not(.sharp),
 [class*="rounded-full"]:not(.rounded-none):not(.sharp) {
   border-radius: 9999px !important;
@@ -259,12 +261,12 @@ h1, h2, h3, .font-display {
 /* Completely eliminates capsular, pill, or elliptical clipping on all application images */
 img,
 img:not(.rounded-full):not([class*="rounded-full"]),
-button:not(.rounded-full):not([class*="rounded-full"]),
+button:not(.rounded-full):not([class*="rounded-full"]):not(.ws-chip),
 input:not(.rounded-full):not([class*="rounded-full"]),
 select,
 textarea,
 div:not(.animate-ping):not(.animate-pulse):not(.status-dot):not(.live-dot):not(.pulse-dot):not(.notification-icon):not(.active-signal):not(.rounded-full):not([class*="rounded-full"]),
-span:not(.count-badge):not(.animate-ping):not(.animate-pulse):not(.status-dot):not(.live-dot):not(.pulse-dot):not(.notification-icon):not(.active-signal):not(.rounded-full):not([class*="rounded-full"]),
+span:not(.count-badge):not(.ws-chip-count):not(.animate-ping):not(.animate-pulse):not(.status-dot):not(.live-dot):not(.pulse-dot):not(.notification-icon):not(.active-signal):not(.rounded-full):not([class*="rounded-full"]),
 header,
 nav,
 aside,
@@ -480,12 +482,7 @@ footer button.bg-slate-800:hover,
   text-decoration: none;
   border: 1px solid transparent;
 }
-.btn:focus-visible,
-button:focus-visible,
-a:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-500) 40%, transparent);
-}
+/* Keyboard focus ring: see the unlayered rule after this layer (WCAG 2.4.7 / 1.4.11) */
 .btn:disabled, .btn[aria-disabled="true"], button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -819,11 +816,12 @@ tbody td {
     justify-content: space-between;
   }
 }
+/* A section heading sits one step under the page title (20px), never above it */
 .section-header-title {
   font-family: var(--font-display, sans-serif);
-  font-weight: 900;
-  font-size: clamp(1.25rem, 1.12rem + 0.5vw, 1.5rem);
-  line-height: 1.25;
+  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1.3;
   color: var(--ink);
   display: flex;
   align-items: center;
@@ -834,7 +832,81 @@ tbody td {
   color: #475569;
   margin-top: 0.125rem;
 }
+
+/* ─────────────────────────────────────────────────────────────
+ * WORKSPACE PAGE KIT: the one style sheet for every workspace page
+ * (patient, practitioner, nurse, pharmacy, facility and the admin
+ * Board console), modelled on the Credential Queue layout.
+ *
+ *   .ws-strip      four-up summary strip, hairline dividers   > .ws-stat (+ .ws-stat-alert)
+ *   .ws-two-col    list on the left, 400px side panel on the right (xl and up)
+ *   .ws-list-card  white list card            .ws-panel   white side panel with padding
+ *   .ws-thead      table header row           .ws-row-on  selected table row
+ *   .ws-chip       filter chip (+ .ws-chip-on / .ws-chip-off)   > .ws-chip-count
+ *   .ws-search-input  the 40px search box (icon sits at left 14px)
+ *
+ * They live in the components layer, so any Tailwind utility on the
+ * same element still wins for a one-off tweak.
+ * ───────────────────────────────────────────────────────────── */
+.ws-strip {
+  @apply grid grid-cols-2 lg:grid-cols-4 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)];
+}
+.ws-stat {
+  @apply bg-white px-4 py-3 space-y-0.5;
+}
+.ws-stat-alert {
+  @apply bg-red-50;
+}
+.ws-two-col {
+  @apply grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px] items-start;
+}
+.ws-list-card {
+  @apply bg-white border border-[color:var(--t-200)] min-w-0;
+}
+.ws-panel {
+  @apply bg-white border border-[color:var(--t-200)] p-6;
+}
+.ws-thead {
+  @apply text-left text-xs font-semibold text-slate-600 bg-slate-50 border-y border-[color:var(--t-200)];
+}
+.ws-row-on {
+  @apply bg-[color:var(--t-50)] shadow-[inset_3px_0_0_var(--t-700)];
+}
+.ws-chip {
+  @apply min-h-[36px] px-3 rounded-full border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors;
+}
+.ws-chip-on {
+  @apply bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold;
+}
+.ws-chip-off {
+  @apply bg-white border-[color:var(--t-200)] text-slate-800 font-semibold hover:border-[color:var(--t-400)];
+}
+.ws-chip-count {
+  @apply font-mono font-bold px-1.5 py-0.5 rounded-full leading-none tabular-nums;
+}
+.ws-search-input {
+  @apply w-full h-10 pl-10 pr-3 bg-white border border-slate-300 rounded-none text-xs font-medium text-[color:var(--ink)] placeholder:text-slate-500 focus:outline-none focus:border-[color:var(--t-600)];
+}
 } /* end @layer components */
+
+/* Keyboard focus ring, outside the layer on purpose so a focus-visible:outline-none utility cannot hide it.
+   Solid --t-600 with a 2px gap: over 3:1 against white and the page background (WCAG 2.4.7 / 1.4.11).
+   Dark areas set their own white ring further down (.dh-brand), which wins by specificity. */
+.btn:focus-visible,
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible {
+  outline: 2px solid var(--t-600);
+  outline-offset: 2px;
+}
+
+/* Outside the layer on purpose: beats an uppercase/tracking utility on a <th>, as [&>th]:normal-case did. */
+.ws-thead > th {
+  text-transform: none;
+  letter-spacing: normal;
+}
 
 
 /* Printing an open Medical Library article: hide everything except the reader */
@@ -1224,7 +1296,7 @@ a, button, [role="button"], summary, label, select, input { touch-action: manipu
 /* TAG-SIZE: every tag, badge and chip is Plus Jakarta Sans at 10px. This is the one exception to the 12px minimum.
    A tag is: .app-badge, .tag-pill, .count-badge, or a small span (text-2xs) with its own padding and a background or border.
    Buttons and links are not tags. */
-.app-badge, .tag-pill, .count-badge,
+.app-badge, .tag-pill, .count-badge, .ws-chip-count,
 span.text-2xs[class*="px-"][class*="bg-"],
 span.text-2xs[class*="px-"][class*="border"] {
   font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;

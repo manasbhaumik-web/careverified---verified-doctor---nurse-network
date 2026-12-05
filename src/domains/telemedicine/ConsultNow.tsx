@@ -241,7 +241,7 @@ export default function ConsultNow({ myUserId, embedded = false, onNavigateToPre
           )}
 
           {!open && (
-            <form onSubmit={submit} className="bg-white border border-[color:var(--t-200)] p-6 space-y-6 shadow-xs">
+            <form onSubmit={submit} className="ws-panel space-y-6 shadow-xs">
               <div>
                 <span className="text-xs font-extrabold uppercase tracking-wider text-[color:var(--ink)] block mb-3">
                   {tx('1. How would you like to consult?')}

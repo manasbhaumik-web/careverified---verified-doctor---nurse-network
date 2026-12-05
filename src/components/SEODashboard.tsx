@@ -10,6 +10,24 @@ interface SEODashboardProps {
   embedded?: boolean;
 }
 
+// ───────── Same summary strip, list and side panel as the Credential Queue ─────────
+const sStrip = 'ws-strip';
+const sTwoCol = 'ws-two-col';
+const sCard = 'ws-list-card';
+const sPanel = 'ws-panel';
+const sHead = 'ws-thead';
+const TITLE_MAX = 60;
+const DESC_MAX = 155;
+function SStat({ label, value, note, alert = false }: { label: string; value: React.ReactNode; note: React.ReactNode; alert?: boolean }) {
+  return (
+    <div className={`px-4 py-3 space-y-0.5 ${alert ? 'bg-red-50' : 'bg-white'}`}>
+      <p className={`text-xs font-semibold ${alert ? 'text-red-800' : 'text-slate-600'}`}>{label}</p>
+      <p className={`text-2xl font-bold tabular-nums ${alert ? 'text-red-800' : 'text-slate-900'}`}>{value}</p>
+      <p className={`text-xs ${alert ? 'text-red-800' : 'text-slate-600'}`}>{note}</p>
+    </div>
+  );
+}
+
 export default function SEODashboard({ professionals, embedded = false }: SEODashboardProps) {
   const tx = useTr();
   const [activeTab, setActiveTab] = useState<'schema' | 'programmatic' | 'vitals' | 'sitemap'>('schema');
@@ -17,6 +35,10 @@ export default function SEODashboard({ professionals, embedded = false }: SEODas
   const [copied, setCopied] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [selectedSchemaProf, setSelectedSchemaProf] = useState<any | null>(null);
+  const [profQuery, setProfQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'doctor' | 'nurse' | 'other'>('all');
+  const [siteQuery, setSiteQuery] = useState('');
+  const [siteFilter, setSiteFilter] = useState<'all' | 'site' | 'landing' | 'profile'>('all');
 
   // Programmatic templates
   const [titleTemplate, setTitleTemplate] = useState('Best [Specialty] in [City] | MediCred');
@@ -95,7 +117,7 @@ export default function SEODashboard({ professionals, embedded = false }: SEODas
   };
 
   return (
-    <div className="w-full space-y-0" id="seo-dashboard-panel">
+    <div className={embedded ? 'w-full space-y-6' : 'w-full space-y-0'} id="seo-dashboard-panel">
       {/* Header section: WorkspaceHeader when embedded, otherwise full DashboardHeader */}
       {embedded ? (
         <WorkspaceHeader
@@ -134,116 +156,105 @@ export default function SEODashboard({ professionals, embedded = false }: SEODas
 
       <div className={embedded ? "space-y-6" : "page-w mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6"}>
         {/* TAB 1: SCHEMA GENERATOR */}
-        {activeTab === 'schema' && (
-          <div className="space-y-6">
-            <div className="bg-slate-50 p-6 rounded-none border border-[color:var(--t-200)] space-y-5">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                  <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">{tx('Dynamic Physician & Clinic Schema')}</h3>
-                  <p className="text-xs text-slate-500 font-semibold mt-1">{tx('Auto-inject Schema.org JSON-LD structured data on profile pages for Google Search rich snippets.')}</p>
-                </div>
+        {activeTab === 'schema' && (() => {
+          // Same summary strip, chips, list and side panel as the Credential Queue
+          const roleOf = (p: any) => (p.role === 'doctor' ? 'doctor' : p.role === 'nurse' ? 'nurse' : 'other');
+          const counts = { all: professionals.length, doctor: professionals.filter(p => roleOf(p) === 'doctor').length, nurse: professionals.filter(p => roleOf(p) === 'nurse').length, other: professionals.filter(p => roleOf(p) === 'other').length };
+          const q = profQuery.trim().toLowerCase();
+          const shown = professionals
+            .filter(p => roleFilter === 'all' || roleOf(p) === roleFilter)
+            .filter(p => !q || `${p.name} ${p.specialization ?? ''}`.toLowerCase().includes(q));
+          const chip = (id: typeof roleFilter, label: string, n: number) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={roleFilter === id}
+              onClick={() => setRoleFilter(id)}
+              className={`ws-chip ${
+                roleFilter === id ? 'ws-chip-on' : 'ws-chip-off'
+              }`}
+            >
+              {label}
+              <span className={`ws-chip-count ${roleFilter === id ? 'bg-white/25 text-white' : 'bg-[color:var(--t-50)] text-[color:var(--t-800)]'}`}>{n}</span>
+            </button>
+          );
+          const cell = 'ws-stat';
+          return (
+          <div className="space-y-5">
+            <section aria-label={tx('Schema at a glance')} className="ws-strip">
+              <div className={cell}><p className="text-xs font-semibold text-slate-600">{tx('Profiles with schema')}</p><p className="text-2xl font-bold text-slate-900 tabular-nums">{counts.all}</p><p className="text-xs text-slate-600">{tx('Every listed clinician')}</p></div>
+              <div className={cell}><p className="text-xs font-semibold text-slate-600">{tx('Physician schema')}</p><p className="text-2xl font-bold text-slate-900 tabular-nums">{counts.doctor}</p><p className="text-xs text-slate-600">{tx('Doctors')}</p></div>
+              <div className={cell}><p className="text-xs font-semibold text-slate-600">{tx('MedicalBusiness schema')}</p><p className="text-2xl font-bold text-slate-900 tabular-nums">{counts.nurse + counts.other}</p><p className="text-xs text-slate-600">{tx('Nurses, caregivers and others')}</p></div>
+              <div className={cell}><p className="text-xs font-semibold text-slate-600">{tx('Sitemap addresses')}</p><p className="text-2xl font-bold text-slate-900 tabular-nums">{counts.all + 4}</p><p className="text-xs text-slate-600">{tx('Profiles plus 4 site pages')}</p></div>
+            </section>
 
-                {/* View Mode Toggle */}
-                <div className="flex bg-slate-100 p-0.5 rounded-none border border-slate-300 items-center shrink-0">
+            <div className="ws-two-col">
+              <section aria-labelledby="schema-list-h" className="ws-list-card">
+                <h3 id="schema-list-h" className="sr-only">{tx('Dynamic Physician & Clinic Schema')}</h3>
+                <div className="p-4 space-y-3">
+                  <div className="relative">
+                    <label htmlFor="schema-search" className="sr-only">{tx('Search by name or specialty')}</label>
+                    <Search className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                    <input id="schema-search" type="text" value={profQuery} onChange={e => setProfQuery(e.target.value)} placeholder={tx('Search by name or specialty')}
+                      className="ws-search-input" />
+                  </div>
+                  <div role="group" aria-label={tx('Role')} className="flex flex-wrap gap-2">
+                    {chip('all', tx('Everyone'), counts.all)}
+                    {chip('doctor', tx('Doctors'), counts.doctor)}
+                    {chip('nurse', tx('Nurses'), counts.nurse)}
+                    {chip('other', tx('Others'), counts.other)}
+                  </div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="ws-thead">
+                        <th scope="col" className="px-4 py-2">{tx('Clinician')}</th>
+                        <th scope="col" className="px-4 py-2">{tx('Specialty')}</th>
+                        <th scope="col" className="px-4 py-2">{tx('Schema type')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[color:var(--t-100)]">
+                      {shown.length === 0 && (
+                        <tr><td colSpan={3} className="px-4 py-10 text-center"><p className="text-sm font-bold text-slate-800">{tx('No profiles match')}</p><p className="text-xs text-slate-600 mt-1">{tx('Try another search or role.')}</p></td></tr>
+                      )}
+                      {shown.map(p => {
+                        const on = p.id === selectedProf?.id;
+                        return (
+                          <tr key={p.id} onClick={() => setSelectedProfId(p.id)} className={`cursor-pointer transition-colors ${on ? 'ws-row-on' : 'hover:bg-slate-50'}`}>
+                            <td className="px-4 py-2.5">
+                              <button type="button" onClick={() => setSelectedProfId(p.id)} className="flex items-center gap-3 text-left cursor-pointer min-w-0">
+                                <img src={p.avatar} alt="" className="h-9 w-9 rounded-full object-cover shrink-0 border border-slate-300" referrerPolicy="no-referrer" />
+                                <span className="text-sm font-bold text-slate-900 truncate">{p.name}</span>
+                              </button>
+                            </td>
+                            <td className="px-4 py-2.5 text-slate-800">{p.specialization}</td>
+                            <td className="px-4 py-2.5 font-mono text-[color:var(--t-800)]">{p.role === 'doctor' ? 'Physician' : 'MedicalBusiness'}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="px-4 py-2.5 text-xs text-slate-600 border-t border-[color:var(--t-200)]">{tx('Showing')} {shown.length} {tx('of')} {professionals.length}</p>
+              </section>
+
+              <aside aria-labelledby="schema-code-h" className="ws-panel space-y-3 min-w-0">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 id="schema-code-h" className="text-sm font-bold text-slate-900 truncate">{selectedProf?.name ?? tx('No profile')}</h3>
+                    <p className="text-xs text-slate-600">{tx('JSON-LD added to this profile page')}</p>
+                  </div>
                   <button
-                    type="button"
-                    onClick={() => setViewMode('list')}
-                    className={`h-8 px-3 rounded-none transition-all flex items-center gap-1.5 text-xs font-black uppercase tracking-wider cursor-pointer ${
-                      viewMode === 'list'
-                        ? 'bg-[color:var(--t-600)] text-white shadow-none'
-                        : 'text-slate-600 hover:text-slate-900 bg-transparent'
-                    }`}
-                    title={tx('List View')}
+                    onClick={copyToClipboard}
+                    className="h-9 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] border border-[color:var(--t-700)] text-white rounded-none px-3 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
-                    <List className="h-3.5 w-3.5" />
-                    <span>{tx('List')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('grid')}
-                    className={`h-8 px-3 rounded-none transition-all flex items-center gap-1.5 text-xs font-black uppercase tracking-wider cursor-pointer ${
-                      viewMode === 'grid'
-                        ? 'bg-[color:var(--t-600)] text-white shadow-none'
-                        : 'text-slate-600 hover:text-slate-900 bg-transparent'
-                    }`}
-                    title={tx('Grid View')}
-                  >
-                    <LayoutGrid className="h-3.5 w-3.5" />
-                    <span>{tx('Grid')}</span>
+                    {copied ? <CheckCircle className="h-3.5 w-3.5 text-white" /> : <Copy className="h-3.5 w-3.5 text-white" />}
+                    {copied ? tx('Copied!') : tx('Copy code')}
                   </button>
                 </div>
-              </div>
-
-              {/* Profiles Selector Interface */}
-              <div>
-                <span className="block text-xs font-black text-slate-700 uppercase tracking-wide mb-2.5">{tx('Select Practitioner Profile to Generate Structured Schema:')}</span>
-                
-                <div className={viewMode === 'grid' ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3" : "space-y-2"}>
-                  {professionals.map((p) => {
-                    const isSelected = p.id === selectedProfId;
-                    return (
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        key={p.id}
-                        onClick={() => setSelectedProfId(p.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setSelectedProfId(p.id);
-                          }
-                        }}
-                        className={`w-full text-left p-3.5 rounded-none border cursor-pointer transition-all flex items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-600)] ${
-                          isSelected
-                            ? "bg-[color:var(--t-50)] border-[color:var(--t-600)]"
-                            : "bg-white border-slate-200 hover:border-slate-300"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <img
-                            src={p.avatar}
-                            alt={p.name}
-                            className="h-10 w-10 rounded-full object-cover shrink-0 border border-slate-300"
-                            referrerPolicy="no-referrer"
-                          />
-                          <div className="min-w-0">
-                            <h4 className="text-sm font-black text-slate-800 truncate">{p.name}</h4>
-                            <p className="text-xs text-slate-500 font-bold truncate">{p.specialization}</p>
-                          </div>
-                        </div>
-
-                        {/* Button triggers modal popup */}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedSchemaProf(p);
-                            setSelectedProfId(p.id);
-                          }}
-                          className="h-8 px-2.5 bg-slate-50 hover:bg-[color:var(--t-50)] text-slate-600 hover:text-[color:var(--t-600)] rounded-none border border-slate-200 hover:border-[color:var(--t-200)] transition-all cursor-pointer shrink-0 flex items-center gap-1 text-xs font-bold"
-                          title={tx('View JSON-LD Schema details')}
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          <span>{tx('View')}</span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="relative">
-              <pre className="bg-slate-100 text-slate-900 text-xs p-5 rounded-none overflow-x-auto max-h-96 font-mono border border-slate-300 leading-relaxed">
-                <code>{generateSchema()}</code>
-              </pre>
-              <button
-                onClick={copyToClipboard}
-                className="absolute top-4 right-4 h-10 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] active:bg-[color:var(--t-800)] border border-[color:var(--t-700)] text-white rounded-none px-4 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer shadow-none"
-              >
-                {copied ? <CheckCircle className="h-3.5 w-3.5 text-white" /> : <Copy className="h-3.5 w-3.5 text-white" />}
-                {copied ? tx('Copied!') : tx('Copy Code')}
-              </button>
+                <pre className="bg-slate-100 text-slate-900 text-xs p-4 rounded-none overflow-auto max-h-[480px] font-mono border border-slate-300 leading-relaxed"><code>{generateSchema()}</code></pre>
+              </aside>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
@@ -263,170 +274,249 @@ export default function SEODashboard({ professionals, embedded = false }: SEODas
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
 
-        {/* TAB 2: PROGRAMMATIC SEO */}
-        {activeTab === 'programmatic' && (
-          <div className="space-y-6">
-            <div className="bg-[color:var(--t-50)] border border-[color:var(--t-200)] p-5 rounded-none">
-              <h3 className="text-sm font-black text-[color:var(--ink)] mb-1 uppercase tracking-wider">{tx('Programmatic SEO Landing Page Architecture')}</h3>
-              <p className="text-xs text-[color:var(--t-600)] leading-relaxed font-semibold">
-                {tx('Rather than manually creating pages, our system programmatically generates high-converting localized landers.')}
-                This allows us to dominate high-intent keywords such as <strong>{tx('"Best Cardiologist in Kuala Lumpur"')}</strong> or <strong>{tx('"ICU Nurse in Petaling Jaya"')}</strong>.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Left Form: Template Customizer */}
-              <div className="space-y-4">
-                <h4 className="font-black text-slate-800 text-sm uppercase tracking-wider">{tx('Meta Tags Template Configurator')}</h4>
-                
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">{tx('Programmatic Meta Title Tag')}</label>
-                  <input
-                    type="text"
-                    value={titleTemplate}
-                    onChange={(e) => setTitleTemplate(e.target.value)}
-                    className="w-full h-12 text-xs border border-slate-300 rounded-none px-3.5 bg-white outline-none focus:border-[color:var(--t-600)] font-semibold text-slate-800"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">{tx('Programmatic Meta Description Tag')}</label>
-                  <textarea
-                    rows={3}
-                    value={descTemplate}
-                    onChange={(e) => setDescriptionTemplate(e.target.value)}
-                    className="w-full text-xs border border-slate-300 rounded-none p-3.5 bg-white outline-none focus:border-[color:var(--t-600)] font-semibold text-slate-800"
-                  />
-                </div>
-              </div>
-
-              {/* Right Live Preview */}
-              <div className="border border-slate-200 p-5 rounded-none bg-slate-50 space-y-4">
-                <h4 className="font-black text-slate-800 text-sm uppercase tracking-wider">{tx('Google SERP Live Simulator')}</h4>
-                
-                <div className="bg-white border border-slate-250 p-4 rounded-none space-y-2">
-                  <div className="text-xs text-slate-500 font-mono">https://medicred.pro/best-cardiologist-in-kuala-lumpur</div>
-                  <h5 className="text-base text-[color:var(--t-700)] hover:underline cursor-pointer font-black leading-snug">
-                    {titleTemplate.replace('[Specialty]', 'Cardiologist').replace('[City]', 'Kuala Lumpur')}
-                  </h5>
-                  <p className="text-xs text-slate-600 leading-relaxed font-semibold">
-                    {descTemplate.replace('[Specialty]', 'Cardiology').replace('[City]', 'Kuala Lumpur')}
-                  </p>
-                </div>
-
-                <div className="bg-white border border-slate-250 p-4 rounded-none space-y-2">
-                  <div className="text-xs text-slate-500 font-mono">https://medicred.pro/find-icu-nurse-petaling-jaya</div>
-                  <h5 className="text-base text-[color:var(--t-700)] hover:underline cursor-pointer font-black leading-snug">
-                    {titleTemplate.replace('[Specialty]', 'ICU Critical Care Nurse').replace('[City]', 'Petaling Jaya')}
-                  </h5>
-                  <p className="text-xs text-slate-600 leading-relaxed font-semibold">
-                    {descTemplate.replace('[Specialty]', 'ICU & Critical Care Nursing').replace('[City]', 'Petaling Jaya')}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="border-t border-slate-200 pt-5">
-              <h4 className="font-black text-slate-800 text-sm mb-3.5 uppercase tracking-wider">{tx('Programmatic URL Structure')}</h4>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-slate-50 p-4 rounded-none border border-slate-200 text-center">
-                  <div className="text-xs font-black text-slate-700 uppercase tracking-wider">{tx('Specialty Landing')}</div>
-                  <code className="text-xs text-[color:var(--t-600)] font-mono font-bold mt-1.5 block">/best-[specialty]-in-[city]</code>
-                </div>
-                <div className="bg-slate-50 p-4 rounded-none border border-slate-200 text-center">
-                  <div className="text-xs font-black text-slate-700 uppercase tracking-wider">{tx('Direct Doctor Link')}</div>
-                  <code className="text-xs text-[color:var(--t-600)] font-mono font-bold mt-1.5 block">/doctors/[doctor-name-slug]</code>
-                </div>
-                <div className="bg-slate-50 p-4 rounded-none border border-slate-200 text-center">
-                  <div className="text-xs font-black text-slate-700 uppercase tracking-wider">{tx('Sitemap Feed')}</div>
-                  <code className="text-xs text-[color:var(--t-600)] font-mono font-bold mt-1.5 block">/sitemap.xml</code>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 3: CORE WEB VITALS */}
-        {activeTab === 'vitals' && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-              <div>
-                <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">{tx('Core Web Vitals Scoring (Chrome UX Performance)')}</h3>
-                <p className="text-xs text-slate-500 font-semibold mt-0.5">{tx('Google ranks lightning fast pages higher. Our server-bundled SPA is pre-optimized.')}</p>
-              </div>
-              <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-none shrink-0">
-                <span className="w-2 h-2 rounded-none bg-emerald-500 animate-pulse"></span>
-                <span className="text-xs font-black text-emerald-800 uppercase tracking-wider">{tx('Passes Google Core Assessment')}</span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="border border-slate-250 hover:border-[color:var(--t-600)] p-5 rounded-none bg-white transition-all space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-black text-slate-700 uppercase tracking-wider">{tx('LCP')}</span>
-                  <span className="text-2xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-none">1.1s</span>
-                </div>
-                <h4 className="text-sm font-black text-slate-800">{tx('Largest Contentful Paint')}</h4>
-                <p className="text-xs text-slate-500 font-semibold leading-relaxed">{tx('Pre-rendered above-the-fold content loads instantly, ensuring maximum crawlability.')}</p>
-              </div>
-
-              <div className="border border-slate-250 hover:border-[color:var(--t-600)] p-5 rounded-none bg-white transition-all space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-black text-slate-700 uppercase tracking-wider">{tx('INP')}</span>
-                  <span className="text-2xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-none">24ms</span>
-                </div>
-                <h4 className="text-sm font-black text-slate-800">{tx('Interaction to Next Paint')}</h4>
-                <p className="text-xs text-slate-500 font-semibold leading-relaxed">{tx('Fast state mutations and lightweight event hooks prevent tap/click delays.')}</p>
-              </div>
-
-              <div className="border border-slate-250 hover:border-[color:var(--t-600)] p-5 rounded-none bg-white transition-all space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-black text-slate-700 uppercase tracking-wider">{tx('CLS')}</span>
-                  <span className="text-2xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-none">0.02</span>
-                </div>
-                <h4 className="text-sm font-black text-slate-800">{tx('Cumulative Layout Shift')}</h4>
-                <p className="text-xs text-slate-500 font-semibold leading-relaxed">{tx('Defined image dimensions and skeletal layouts prevent layout jumping during rendering.')}</p>
-              </div>
-            </div>
-
-            <div className="border border-slate-200 p-5 rounded-none bg-slate-50 space-y-2.5 text-xs">
-              <h4 className="font-black text-slate-800 uppercase tracking-wider">{tx('Optimizations Implemented:')}</h4>
-              <ul className="space-y-1 list-disc list-inside text-slate-600 font-semibold leading-relaxed">
-                <li>{tx('Server-Side bundled fast router reduces JS overhead')}</li>
-                <li>{tx('Font swap and fallback system prevents flash of unstyled text (FOUT)')}</li>
-                <li>{tx('Modern next-gen image placeholders optimized directly from CDN')}</li>
-              </ul>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: SITEMAP INSPECTOR */}
-        {activeTab === 'sitemap' && (
+        {/* TAB 2: PROGRAMMATIC SEO, laid out like the Credential Queue */}
+        {activeTab === 'programmatic' && (() => {
+          const fill = (t: string, spec: string, city: string) => t.replace('[Specialty]', spec).replace('[City]', city);
+          const examples = [
+            { url: 'medicred.pro › best-cardiologist-in-kuala-lumpur', title: fill(titleTemplate, 'Cardiologist', 'Kuala Lumpur'), desc: fill(descTemplate, 'Cardiology', 'Kuala Lumpur') },
+            { url: 'medicred.pro › find-icu-nurse-petaling-jaya', title: fill(titleTemplate, 'ICU Critical Care Nurse', 'Petaling Jaya'), desc: fill(descTemplate, 'ICU & Critical Care Nursing', 'Petaling Jaya') },
+          ];
+          const tLen = examples[0].title.length;
+          const dLen = examples[0].desc.length;
+          const cut = (text: string, max: number) => text.length <= max
+            ? <>{text}</>
+            : <>{text.slice(0, max)}<span className="text-red-800">{text.slice(max)}</span></>;
+          const patterns: [string, string, string][] = [
+            [tx('Specialty landing'), '/best-[specialty]-in-[city]', tx('High-intent searches like "Best Cardiologist in Kuala Lumpur"')],
+            [tx('Clinician profile'), '/doctors/[name-slug]', tx('One page per verified doctor, nurse or caregiver')],
+            [tx('Sitemap feed'), '/sitemap.xml', tx('Tells search engines about every page above')],
+          ];
+          const counter = (n: number, max: number) => <span className={`font-mono text-2xs ${n > max ? 'text-red-800 font-bold' : 'text-slate-600'}`}>{n} / {max}</span>;
+          return (
           <div className="space-y-5">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-50 p-5 rounded-none border border-slate-200">
-              <div>
-                <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">{tx('Live Dynamic XML Sitemap')}</h3>
-                <p className="text-xs text-slate-500 font-semibold mt-0.5">{tx('Auto-updates as soon as a new doctor or nurse is successfully verified by admin moderators.')}</p>
-              </div>
-              <a 
-                href="/sitemap.xml" 
-                target="_blank" 
-                className="h-10 text-xs font-bold uppercase tracking-wider bg-[color:var(--t-600)] text-white rounded-none px-4 hover:bg-[color:var(--dark)] flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
-              >
-                <Eye className="h-4 w-4" />
-                {tx('Open Sitemap XML')}
-              </a>
-            </div>
+            <section aria-label={tx('Landing pages at a glance')} className={sStrip}>
+              <SStat label={tx('Address patterns')} value={patterns.length} note={tx('Specialty, profile and sitemap')} />
+              <SStat alert={tLen > TITLE_MAX} label={tx('Title length')} value={tLen} note={tLen > TITLE_MAX ? `${tx('Over')} ~${TITLE_MAX} · ${tx('Google may cut the end')}` : `${tx('Characters')} · ${tx("fits Google's")} ~${TITLE_MAX}`} />
+              <SStat alert={dLen > DESC_MAX} label={tx('Description length')} value={dLen} note={dLen > DESC_MAX ? `${tx('Over')} ~${DESC_MAX} · ${tx('Google may cut the end')}` : `${tx('Characters')} · ${tx("fits Google's")} ~${DESC_MAX}`} />
+              <SStat label={tx('Example pages')} value={examples.length} note={tx('Previewed on the right')} />
+            </section>
 
-            <div className="relative">
-              <pre className="bg-slate-100 text-slate-900 text-xs p-5 rounded-none overflow-x-auto max-h-96 font-mono border border-slate-300 leading-relaxed">
-                <code>{generateSitemapText()}</code>
-              </pre>
+            <div className={sTwoCol}>
+              <section aria-labelledby="tpl-h" className={sCard}>
+                <div className="p-4">
+                  <h3 id="tpl-h" className="text-sm font-bold text-slate-900">{tx('Page templates')}</h3>
+                  <p className="text-xs text-slate-600 mt-0.5">{tx('Every specialty and city page uses these. The words in brackets are filled in for each page.')}</p>
+                  <label htmlFor="tpl-title" className="flex justify-between mt-3 text-xs font-semibold text-slate-700">{tx('Meta title')} {counter(tLen, TITLE_MAX)}</label>
+                  <input id="tpl-title" type="text" value={titleTemplate} onChange={e => setTitleTemplate(e.target.value)}
+                    className="w-full h-10 mt-1.5 text-xs border border-slate-300 rounded-none px-3 bg-white outline-none focus:border-[color:var(--t-600)] font-medium text-slate-900" />
+                  <label htmlFor="tpl-desc" className="flex justify-between mt-3 text-xs font-semibold text-slate-700">{tx('Meta description')} {counter(dLen, DESC_MAX)}</label>
+                  <textarea id="tpl-desc" rows={3} value={descTemplate} onChange={e => setDescriptionTemplate(e.target.value)}
+                    className="w-full mt-1.5 text-xs border border-slate-300 rounded-none p-3 bg-white outline-none focus:border-[color:var(--t-600)] font-medium text-slate-900 leading-relaxed" />
+                  <p className="flex flex-wrap items-center gap-1.5 mt-2 text-xs text-slate-600">{tx('Fills in:')}
+                    <code className="font-mono text-2xs px-2 py-0.5 rounded-full bg-[color:var(--t-50)] text-[color:var(--t-800)]">[Specialty]</code>
+                    <code className="font-mono text-2xs px-2 py-0.5 rounded-full bg-[color:var(--t-50)] text-[color:var(--t-800)]">[City]</code>
+                  </p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className={sHead}>
+                        <th scope="col" className="px-4 py-2">{tx('Pattern')}</th>
+                        <th scope="col" className="px-4 py-2">{tx('Address')}</th>
+                        <th scope="col" className="px-4 py-2">{tx('Used for')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[color:var(--t-100)]">
+                      {patterns.map(([name, path, use]) => (
+                        <tr key={path}>
+                          <td className="px-4 py-3 text-sm font-bold text-slate-900 whitespace-nowrap">{name}</td>
+                          <td className="px-4 py-3 font-mono text-[color:var(--t-800)] whitespace-nowrap">{path}</td>
+                          <td className="px-4 py-3 text-slate-800">{use}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="px-4 py-2.5 text-xs text-slate-600 border-t border-[color:var(--t-200)]">{patterns.length} {tx('address patterns')}</p>
+              </section>
+
+              <aside aria-labelledby="serp-h" className={`${sPanel} space-y-3`}>
+                <div>
+                  <h3 id="serp-h" className="text-sm font-bold text-slate-900">{tx('Google result preview')}</h3>
+                  <p className="text-xs text-slate-600">{tx('Updates as you edit the templates. Text Google would likely cut is shown in red.')}</p>
+                </div>
+                {examples.map(x => (
+                  <div key={x.url} className="border border-[color:var(--t-100)] p-3.5 space-y-1">
+                    <p className="font-mono text-2xs text-slate-600 truncate">{x.url}</p>
+                    <p className="text-base font-bold text-[color:var(--t-700)] leading-snug [overflow-wrap:anywhere]">{cut(x.title, TITLE_MAX)}</p>
+                    <p className="text-xs text-slate-700 leading-relaxed [overflow-wrap:anywhere]">{cut(x.desc, DESC_MAX)}</p>
+                  </div>
+                ))}
+              </aside>
             </div>
           </div>
-        )}
+          );
+        })()}
+
+        {/* TAB 3: CORE WEB VITALS, laid out like the Credential Queue */}
+        {activeTab === 'vitals' && (() => {
+          const metrics: [string, string, string, string][] = [
+            [tx('Largest Contentful Paint (LCP)'), '1.1s', '≤ 2.5s', tx('How soon the main content shows. Pre-rendered content above the fold loads at once.')],
+            [tx('Interaction to Next Paint (INP)'), '24ms', '≤ 200ms', tx('How fast the page reacts to a tap or click. Light event handlers avoid delays.')],
+            [tx('Cumulative Layout Shift (CLS)'), '0.02', '≤ 0.1', tx('How much the page jumps while loading. Fixed image sizes and placeholders keep it still.')],
+          ];
+          return (
+          <div className="space-y-5">
+            <section aria-label={tx('Web vitals at a glance')} className={sStrip}>
+              <SStat label={tx('Google assessment')} value={tx('Passed')} note={tx('All three metrics are good')} />
+              <SStat label={tx('Largest Contentful Paint')} value="1.1s" note={tx('Good is 2.5s or less')} />
+              <SStat label={tx('Interaction to Next Paint')} value="24ms" note={tx('Good is 200ms or less')} />
+              <SStat label={tx('Cumulative Layout Shift')} value="0.02" note={tx('Good is 0.1 or less')} />
+            </section>
+
+            <div className={sTwoCol}>
+              <section aria-labelledby="vitals-h" className={sCard}>
+                <div className="p-4">
+                  <h3 id="vitals-h" className="text-sm font-bold text-slate-900">{tx('Metrics')}</h3>
+                  <p className="text-xs text-slate-600 mt-0.5">{tx('Google ranks faster pages higher. Each metric is scored against Google\'s "good" line.')}</p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className={sHead}>
+                        <th scope="col" className="px-4 py-2">{tx('Metric')}</th>
+                        <th scope="col" className="px-4 py-2">{tx('Score')}</th>
+                        <th scope="col" className="px-4 py-2">{tx('Good is')}</th>
+                        <th scope="col" className="px-4 py-2">{tx('Status')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[color:var(--t-100)]">
+                      {metrics.map(([name, score, good, about]) => (
+                        <tr key={name}>
+                          <td className="px-4 py-3 max-w-[420px]">
+                            <span className="block text-sm font-bold text-slate-900">{name}</span>
+                            <span className="block text-xs text-slate-600 mt-0.5 leading-snug">{about}</span>
+                          </td>
+                          <td className="px-4 py-3 font-mono text-sm text-slate-900 whitespace-nowrap">{score}</td>
+                          <td className="px-4 py-3 font-mono text-slate-700 whitespace-nowrap">{good}</td>
+                          <td className="px-4 py-3"><span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-[color:var(--t-50)] text-[color:var(--t-800)]">{tx('Good')}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="px-4 py-2.5 text-xs text-slate-600 border-t border-[color:var(--t-200)]">{metrics.length} {tx('metrics')} · {tx('Chrome user experience data')}</p>
+              </section>
+
+              <aside aria-labelledby="fast-h" className={sPanel}>
+                <h3 id="fast-h" className="text-sm font-bold text-slate-900">{tx('What keeps the site fast')}</h3>
+                <p className="text-xs text-slate-600 mt-1">{tx('Work already in place behind these scores.')}</p>
+                <ul className="mt-3.5 space-y-2.5">
+                  {[tx('A server-bundled router cuts the JavaScript each page loads.'), tx('Font swap with fallbacks stops a flash of unstyled text.'), tx('Image placeholders are served from the CDN in modern formats.')].map(t => (
+                    <li key={t} className="grid grid-cols-[20px_1fr] gap-2 text-xs text-slate-700 leading-relaxed">
+                      <CheckCircle className="h-4 w-4 mt-0.5 text-[color:var(--t-700)]" aria-hidden="true" />{t}
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            </div>
+          </div>
+          );
+        })()}
+
+        {/* TAB 4: SITEMAP, laid out like the Credential Queue */}
+        {activeTab === 'sitemap' && (() => {
+          type Kind = 'site' | 'landing' | 'profile';
+          const entries: { loc: string; kind: Kind; freq: string; priority: string }[] = [
+            { loc: 'medicred.pro/', kind: 'site', freq: tx('Daily'), priority: '1.0' },
+            { loc: 'medicred.pro/jobs', kind: 'site', freq: tx('Daily'), priority: '0.9' },
+            { loc: 'medicred.pro/best-cardiologist-in-kuala-lumpur', kind: 'landing', freq: tx('Daily'), priority: '—' },
+            { loc: 'medicred.pro/best-pediatrician-in-petaling-jaya', kind: 'landing', freq: tx('Daily'), priority: '—' },
+            ...professionals.map(p => ({ loc: `medicred.pro/doctors/${p.seoSlug}`, kind: 'profile' as Kind, freq: tx('Weekly'), priority: '—' })),
+          ];
+          const kindLabel: Record<Kind, string> = { site: tx('Site page'), landing: tx('Landing'), profile: tx('Profile') };
+          const n = (k: Kind) => entries.filter(e => e.kind === k).length;
+          const roles = professionals.reduce<Record<string, number>>((a, p) => { a[p.role] = (a[p.role] ?? 0) + 1; return a; }, {});
+          const q = siteQuery.trim().toLowerCase();
+          const shown = entries.filter(e => (siteFilter === 'all' || e.kind === siteFilter) && (!q || e.loc.toLowerCase().includes(q)));
+          const chip = (id: typeof siteFilter, label: string, count: number) => (
+            <button key={id} type="button" aria-pressed={siteFilter === id} onClick={() => setSiteFilter(id)}
+              className={`ws-chip ${siteFilter === id ? 'ws-chip-on' : 'ws-chip-off'}`}>
+              {label}
+              <span className={`ws-chip-count ${siteFilter === id ? 'bg-white/25 text-white' : 'bg-[color:var(--t-50)] text-[color:var(--t-800)]'}`}>{count}</span>
+            </button>
+          );
+          return (
+          <div className="space-y-5">
+            <section aria-label={tx('Sitemap at a glance')} className={sStrip}>
+              <SStat label={tx('Addresses in the sitemap')} value={entries.length} note={tx('Updates when a clinician is verified')} />
+              <SStat label={tx('Clinician profiles')} value={n('profile')} note={[roles.doctor && `${roles.doctor} ${tx('doctors')}`, roles.nurse && `${roles.nurse} ${tx('nurses')}`, roles.caregiver && `${roles.caregiver} ${tx('caregivers')}`].filter(Boolean).join(' · ') || tx('None yet')} />
+              <SStat label={tx('Landing pages')} value={n('landing')} note={tx('Specialty and city pages')} />
+              <SStat label={tx('Site pages')} value={n('site')} note={tx('Home and jobs')} />
+            </section>
+
+            <div className={sTwoCol}>
+              <section aria-labelledby="sitemap-h" className={sCard}>
+                <h3 id="sitemap-h" className="sr-only">{tx('Sitemap addresses')}</h3>
+                <div className="p-4 space-y-3">
+                  <div className="relative">
+                    <label htmlFor="site-search" className="sr-only">{tx('Search addresses')}</label>
+                    <Search className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                    <input id="site-search" type="text" value={siteQuery} onChange={e => setSiteQuery(e.target.value)} placeholder={tx('Search addresses')}
+                      className="ws-search-input" />
+                  </div>
+                  <div role="group" aria-label={tx('Address type')} className="flex flex-wrap gap-2">
+                    {chip('all', tx('All'), entries.length)}
+                    {chip('site', tx('Site pages'), n('site'))}
+                    {chip('landing', tx('Landing pages'), n('landing'))}
+                    {chip('profile', tx('Profiles'), n('profile'))}
+                  </div>
+                </div>
+                <div className="overflow-x-auto max-h-[560px] overflow-y-auto">
+                  <table className="w-full text-xs">
+                    <thead className="sticky top-0">
+                      <tr className={sHead}>
+                        <th scope="col" className="px-4 py-2">{tx('Address')}</th>
+                        <th scope="col" className="px-4 py-2">{tx('Type')}</th>
+                        <th scope="col" className="px-4 py-2">{tx('Updates')}</th>
+                        <th scope="col" className="px-4 py-2">{tx('Priority')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[color:var(--t-100)]">
+                      {shown.length === 0 && (
+                        <tr><td colSpan={4} className="px-4 py-10 text-center"><p className="text-sm font-bold text-slate-800">{tx('No addresses match')}</p><p className="text-xs text-slate-600 mt-1">{tx('Try another search or type.')}</p></td></tr>
+                      )}
+                      {shown.map(e => (
+                        <tr key={e.loc}>
+                          <td className="px-4 py-2.5 font-mono text-[color:var(--t-800)] max-w-[420px] truncate">{e.loc}</td>
+                          <td className="px-4 py-2.5"><span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${e.kind === 'site' ? 'bg-[color:var(--t-50)] text-[color:var(--t-800)]' : 'bg-slate-100 text-slate-700'}`}>{kindLabel[e.kind]}</span></td>
+                          <td className="px-4 py-2.5 text-slate-800">{e.freq}</td>
+                          <td className="px-4 py-2.5 font-mono text-slate-700">{e.priority}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="px-4 py-2.5 text-xs text-slate-600 border-t border-[color:var(--t-200)]">{tx('Showing')} {shown.length} {tx('of')} {entries.length} · {tx('in sitemap order')}</p>
+              </section>
+
+              <aside aria-labelledby="xml-h" className={`${sPanel} space-y-3 min-w-0`}>
+                <div>
+                  <h3 id="xml-h" className="text-sm font-bold text-slate-900">{tx('Live XML sitemap')}</h3>
+                  <p className="text-xs text-slate-600 mt-0.5">{tx('What search engines read. It changes as soon as a moderator verifies a new doctor or nurse.')}</p>
+                </div>
+                <a href="/sitemap.xml" target="_blank" rel="noopener noreferrer" className="w-full min-h-[40px] bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5">
+                  <Eye className="h-4 w-4" aria-hidden="true" /> {tx('Open sitemap.xml')}
+                </a>
+                <pre className="bg-slate-100 text-slate-900 text-2xs p-3 rounded-none overflow-auto max-h-[420px] font-mono border border-slate-300 leading-relaxed"><code>{generateSitemapText()}</code></pre>
+              </aside>
+            </div>
+          </div>
+          );
+        })()}
       </div>
 
       {/* Schema Structure Lightbox Modal */}

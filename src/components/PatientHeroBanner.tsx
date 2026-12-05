@@ -235,7 +235,7 @@ export default function PatientHeroBanner<T extends string = string>({
           </div>
 
           {/* Right Compact Actions */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0 [&>button]:shadow-sm">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full [&>button]:shadow-sm">
             {onConsultNow && (
               <button
                 type="button"

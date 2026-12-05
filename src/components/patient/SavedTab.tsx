@@ -8,6 +8,7 @@ import { formatMoney, useTr } from '../../locale';
 import { requestConversationWith } from '../../domains/telemedicine/SecureMessenger';
 import { FilterSelect } from '../../shared/ui/DashboardHeader';
 import { UserAvatar } from '../../avatars';
+import { ViewToggle, useDirectoryView } from '../../shared/ui/ViewToggle';
 
 type Pro = DoctorProfile | NurseProfile;
 
@@ -47,6 +48,37 @@ function Standing({ p }: { p: Pro }) {
   );
 }
 
+/** One practitioner as a list row; on phones the actions wrap under the details. */
+function PersonRow({ p, actions, onOpen }: { p: Pro; actions: React.ReactNode; onOpen: () => void; key?: React.Key }) {
+  const tx = useTr();
+  return (
+    <li className="p-3 sm:px-5 sm:py-3.5 grid grid-cols-[44px_minmax(0,1fr)] lg:grid-cols-[48px_minmax(0,1.6fr)_minmax(0,1.6fr)_auto] gap-x-3 lg:gap-x-4 gap-y-2 items-center">
+      <span className="h-11 w-11 lg:h-12 lg:w-12 rounded-full overflow-hidden bg-[color:var(--t-100)] border-2 border-[color:var(--t-200)] self-start lg:self-center">
+        <UserAvatar src={p.avatar} role={p.role === UserRole.DOCTOR ? 'doctor' : 'nurse'} alt="" className="w-full h-full object-cover" />
+      </span>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <button type="button" onClick={onOpen} className="text-left text-sm font-bold text-slate-900 hover:text-[color:var(--t-700)] hover:underline cursor-pointer leading-snug">{p.name}</button>
+          <Standing p={p} />
+        </div>
+        <p className="text-xs font-semibold text-[color:var(--t-700)]">{tx(p.specialization)}</p>
+      </div>
+      <div className="col-span-2 lg:col-span-1 min-w-0 text-xs text-slate-700 space-y-0.5">
+        <p className="flex items-center gap-1.5 min-w-0"><MapPin className="h-3.5 w-3.5 text-[color:var(--t-600)] shrink-0" aria-hidden="true" /><span className="truncate">{p.practiceAddress || tx(p.city)}</span></p>
+        <p>
+          {tx('{n} yrs exp', { n: p.experienceYears })}
+          {p.rating > 0 ? <> · ★ {p.rating.toFixed(1)}</> : null}
+          {' · '}<span className="font-semibold text-slate-900">RM {p.fee}{p.role === UserRole.NURSE ? ' / hr' : ''}</span>
+          {p.licenseNumber ? <> · <span className="font-mono">{p.licenseNumber}</span></> : null}
+        </p>
+      </div>
+      <div className="col-span-2 lg:col-span-1 flex flex-wrap items-center justify-end gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-[color:var(--t-100)]">
+        {actions}
+      </div>
+    </li>
+  );
+}
+
 export default function SavedTab({
   careTeam = [],
   savedProfessionals,
@@ -64,6 +96,8 @@ export default function SavedTab({
   const [specialty, setSpecialty] = useState('all');
   const [city, setCity] = useState('all');
   const [sort, setSort] = useState<'rating' | 'experience' | 'fee_asc' | 'fee_desc'>('rating');
+  const [view, setView] = useDirectoryView('care_team_view');
+  const listBox = 'bg-white border border-[color:var(--t-200)] divide-y divide-[color:var(--t-100)]';
 
   // The server only lets you message practitioners you have booked or consulted: ask it, so a button never promises more
   const [messageable, setMessageable] = useState<Set<string> | null>(null);
@@ -193,6 +227,9 @@ export default function SavedTab({
               <option value="fee_asc">{tx('Fee: Low to High')}</option>
               <option value="fee_desc">{tx('Fee: High to Low')}</option>
             </FilterSelect>
+
+            {/* Grid / List view switch */}
+            <ViewToggle value={view} onChange={setView} className="ml-auto" />
           </div>
         </div>
 
@@ -251,6 +288,20 @@ export default function SavedTab({
               {tx('{n} Seen', { n: filteredCareTeam.length })}
             </span>
           </div>
+          {view === 'list' ? (
+            <ul aria-label={tx('Doctors & Nurses You Have Seen')} className={listBox}>
+              {filteredCareTeam.map(p => (
+                <PersonRow key={p.id} p={p} onOpen={() => onSelectProfessional(p.id)} actions={<>
+                  <button type="button" onClick={() => message(p.id)} className="btn btn-sm btn-secondary whitespace-nowrap">
+                    <MessageSquare className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" /><span>{tx('Message')}</span>
+                  </button>
+                  <button type="button" onClick={() => onSelectProfessional(p.id)} className="btn btn-sm btn-primary whitespace-nowrap">
+                    <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" /><span>{tx('Book Again')}</span>
+                  </button>
+                </>} />
+              ))}
+            </ul>
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredCareTeam.map(p => (
               <article key={p.id} className="app-card-interactive app-card-equal p-5">
@@ -306,6 +357,7 @@ export default function SavedTab({
               </article>
             ))}
           </div>
+          )}
         </section>
       )}
 
@@ -362,6 +414,34 @@ export default function SavedTab({
               </div>
             )}
           </div>
+        ) : view === 'list' ? (
+          <ul aria-label={tx('Saved for Later')} className={listBox}>
+            {filteredSaved.map(p => (
+              <PersonRow key={p.id} p={p} onOpen={() => onSelectProfessional(p.id)} actions={<>
+                {!!messageable && messageable.has(p.id) ? (
+                  <button type="button" onClick={() => message(p.id)} className="btn btn-sm btn-secondary whitespace-nowrap">
+                    <MessageSquare className="h-3.5 w-3.5 text-[color:var(--t-600)]" aria-hidden="true" /><span>{tx('Message')}</span>
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => onVerifyCredentials(p)} className="btn btn-sm btn-secondary whitespace-nowrap">
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /><span>{tx('Credentials')}</span>
+                  </button>
+                )}
+                <button type="button" onClick={() => onSelectProfessional(p.id)} className="btn btn-sm btn-primary whitespace-nowrap">
+                  <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" /><span>{tx('Book Visit')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => remove(p)}
+                  className="h-9 w-9 flex items-center justify-center hover:bg-rose-50 text-slate-500 hover:text-rose-700 border border-[color:var(--t-200)] hover:border-rose-200 transition-colors cursor-pointer bg-white"
+                  title={tx('Remove from saved')}
+                  aria-label={tx('Remove {name} from saved', { name: p.name })}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </>} />
+            ))}
+          </ul>
         ) : (
           <motion.div variants={containerVariants} initial="hidden" animate="show" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filteredSaved.map(p => {
@@ -464,6 +544,22 @@ export default function SavedTab({
             </span>
           </div>
 
+          {view === 'list' ? (
+            <ul aria-label={tx('Recommended Verified Practitioners')} className={listBox}>
+              {suggestedProviders.map(prof => (
+                <PersonRow key={prof.id} p={prof} onOpen={() => onSelectProfessional(prof.id)} actions={<>
+                  {onRestoreSaved && (
+                    <button type="button" onClick={() => onRestoreSaved(prof.id)} className="btn btn-sm btn-secondary whitespace-nowrap">
+                      <Heart className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" /><span>{tx('Save to Team')}</span>
+                    </button>
+                  )}
+                  <button type="button" onClick={() => onSelectProfessional(prof.id)} className="btn btn-sm btn-primary whitespace-nowrap">
+                    <span>{tx('Book Visit')}</span><ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </>} />
+              ))}
+            </ul>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {suggestedProviders.map(prof => (
               <article key={prof.id} className="app-card-interactive app-card-equal p-5 group">
@@ -534,6 +630,7 @@ export default function SavedTab({
               </article>
             ))}
           </div>
+          )}
         </section>
       )}
     </div>

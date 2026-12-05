@@ -9,6 +9,47 @@ const field = 'form-input text-xs';
 const lab = 'text-xs font-extrabold uppercase tracking-wider text-slate-500 block mb-1';
 const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString() : '—');
 
+// ───────── Same summary strip, chips, list and side panel as the Credential Queue ─────────
+const qStrip = 'ws-strip';
+const qTwoCol = 'ws-two-col';
+const qCard = 'ws-list-card';
+const qPanel = 'ws-panel';
+const qHead = 'ws-thead';
+function QStat({ label, value, note }: { label: string; value: React.ReactNode; note: React.ReactNode }) {
+  return (
+    <div className="ws-stat">
+      <p className="text-xs font-semibold text-slate-600">{label}</p>
+      <p className="text-2xl font-bold tabular-nums text-slate-900">{value}</p>
+      <p className="text-xs text-slate-600">{note}</p>
+    </div>
+  );
+}
+function QChip({ on, onClick, label, count }: { on: boolean; onClick: () => void; label: string; count?: number; key?: React.Key }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`ws-chip focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
+        on ? 'ws-chip-on' : 'ws-chip-off'
+      }`}
+    >
+      {label}
+      {count !== undefined && <span className={`ws-chip-count ${on ? 'bg-white/25 text-white' : 'bg-[color:var(--t-50)] text-[color:var(--t-800)]'}`}>{count}</span>}
+    </button>
+  );
+}
+function QSearch({ id, value, onChange, placeholder }: { id: string; value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <div className="relative">
+      <label htmlFor={id} className="sr-only">{placeholder}</label>
+      <Search className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+      <input id={id} type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
+        className="ws-search-input" />
+    </div>
+  );
+}
+
 export type LitSubTab = 'queue' | 'factsheets' | 'discovery';
 
 export const LIT_SUBS: { id: LitSubTab; label: string }[] = [
@@ -24,6 +65,9 @@ export interface AdminLiteratureProps {
 }
 
 type Status = 'candidate' | 'approved' | 'rejected' | 'withdrawn';
+const SHEET_LABEL: Record<string, string> = { candidate: 'To review', approved: 'Published', rejected: 'Rejected', withdrawn: 'Withdrawn' };
+const qLab = 'block text-xs font-semibold text-slate-700 mt-3';
+const qGhost = 'w-full min-h-[40px] bg-white border border-[color:var(--t-200)] hover:border-[color:var(--t-400)] text-[color:var(--t-700)] text-xs font-bold cursor-pointer';
 const TABS: [Status, string][] = [['candidate', 'To review'], ['approved', 'Published'], ['rejected', 'Rejected'], ['withdrawn', 'Withdrawn']];
 
 /** Admin review queue for medical literature pulled from PubMed. Nothing is public until approved here. */
@@ -56,6 +100,10 @@ export default function AdminLiterature({
   const [sheets, setSheets] = useState<any[]>([]);
   const [sheetTopic, setSheetTopic] = useState('');
   const [takeawayMs, setTakeawayMs] = useState<Record<string, string>>({});
+  const [paperQuery, setPaperQuery] = useState('');
+  const [sheetQuery, setSheetQuery] = useState('');
+  const [sheetFilter, setSheetFilter] = useState<Status | 'all'>('candidate');
+  const [sheetPick, setSheetPick] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const d = await fetch(`/api/admin/literature?status=${tab}`).then(r => r.json());
@@ -159,54 +207,68 @@ export default function AdminLiterature({
         </p>
       )}
 
-      {/* SUBTAB 1: RESEARCH PAPERS MODERATION QUEUE */}
-      {sub === 'queue' && (
+      {/* SUBTAB 1: RESEARCH PAPERS MODERATION QUEUE, laid out like the Credential Queue */}
+      {sub === 'queue' && (() => {
+        const q = paperQuery.trim().toLowerCase();
+        const shown = items.filter(p => !q || `${p.title} ${p.journal} ${p.condition}`.toLowerCase().includes(q));
+        const p = items.find(x => x.id === openId) || null;
+        return (
         <div className="space-y-5">
-          <div className="bg-white border border-[color:var(--t-200)] p-4 rounded-none flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="font-display text-base font-bold text-slate-900">{tx('PubMed Clinical Studies Queue')}</h3>
-              <p className="text-xs text-slate-500 font-semibold mt-0.5">{tx('Approve, reject, or edit clinical summaries and takeaways before public display.')}</p>
-            </div>
-            <div role="tablist" className="flex flex-wrap items-center gap-1.5">
-              {TABS.map(([id, text]) => (
-                <button
-                  key={id}
-                  role="tab"
-                  aria-selected={tab === id}
-                  onClick={() => setTab(id)}
-                  className={`px-3 py-1.5 text-xs font-black uppercase tracking-wider rounded-none cursor-pointer transition-all border ${
-                    tab === id
-                      ? 'bg-[color:var(--t-600)] border-[color:var(--t-700)] text-white shadow-none'
-                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
-                >
-                  <span>{text}</span>
-                  <span className={`ml-1.5 px-1.5 py-0.5 rounded-none text-2xs font-mono tabular-nums ${
-                    tab === id ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-                  }`}>
-                    {counts[id] ?? 0}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <section aria-label={tx('Papers at a glance')} className={qStrip}>
+            <QStat label={tx('To review')} value={counts.candidate ?? 0} note={counts.candidate ? tx('Waiting for a decision') : tx('No papers waiting')} />
+            <QStat label={tx('Published')} value={counts.approved ?? 0} note={tx('Shown on condition guides')} />
+            <QStat label={tx('Rejected')} value={counts.rejected ?? 0} note={tx('Not published')} />
+            <QStat label={tx('Withdrawn')} value={counts.withdrawn ?? 0} note={tx('Taken down after publishing')} />
+          </section>
 
-          {items.length === 0 ? (
-            <div className="bg-white border border-slate-200 p-12 text-xs text-slate-500 text-center flex flex-col items-center justify-center gap-3 rounded-none">
-              <BookOpenCheck className="h-10 w-10 text-slate-300" />
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-700">
-                  {tab === 'candidate' ? 'No research papers waiting for review.' : `No ${tab} papers found.`}
-                </h4>
-                <p className="text-xs text-slate-500">
-                  {tab === 'candidate' ? tx('Use the PubMed Discovery tab to query new medical conditions into the queue.') : tx('Papers will appear here once processed by moderators.')}
-                </p>
+          <div className={qTwoCol}>
+            <section aria-labelledby="papers-h" className={qCard}>
+              <h3 id="papers-h" className="sr-only">{tx('PubMed Clinical Studies Queue')}</h3>
+              <div className="p-4 space-y-3">
+                <QSearch id="paper-search" value={paperQuery} onChange={setPaperQuery} placeholder={tx('Search by title, journal or condition')} />
+                <div role="group" aria-label={tx('Paper status')} className="flex flex-wrap gap-2">
+                  {TABS.map(([id, text]) => <QChip key={id} on={tab === id} onClick={() => { setTab(id); setOpenId(null); }} label={tx(text)} count={counts[id] ?? 0} />)}
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 items-start">
-              {items.map(p => (
-                <article key={p.id} className="bg-white border border-slate-200 p-5 space-y-3 min-w-0 rounded-none shadow-none hover:border-[color:var(--t-200)] transition-colors">
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className={qHead}>
+                      <th scope="col" className="px-4 py-2">{tx('Paper')}</th>
+                      <th scope="col" className="px-4 py-2">{tx('Condition')}</th>
+                      <th scope="col" className="px-4 py-2">{tx('Published')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[color:var(--t-100)]">
+                    {shown.length === 0 && (
+                      <tr><td colSpan={3} className="px-4 py-10 text-center">
+                        <p className="text-sm font-bold text-slate-800">{items.length > 0 ? tx('No papers match') : tab === 'candidate' ? tx('No research papers waiting for review.') : `No ${tab} papers found.`}</p>
+                        <p className="text-xs text-slate-600 mt-1">{items.length > 0 ? tx('Try another search.') : tab === 'candidate' ? tx('Query PubMed on the right to bring new studies into this queue.') : tx('Papers will appear here once processed by moderators.')}</p>
+                      </td></tr>
+                    )}
+                    {shown.map(x => {
+                      const on = openId === x.id;
+                      return (
+                        <tr key={x.id} onClick={() => setOpenId(x.id)} className={`cursor-pointer transition-colors ${on ? 'ws-row-on' : 'hover:bg-slate-50'}`}>
+                          <td className="px-4 py-3 max-w-[380px]">
+                            <button type="button" onClick={() => setOpenId(x.id)} className="text-left cursor-pointer w-full">
+                              <span className="block text-sm font-bold text-slate-900 line-clamp-2 [overflow-wrap:anywhere]">{x.title}</span>
+                              <span className="block text-xs text-slate-600 truncate"><i>{x.journal}</i> · PMID {x.pmid}</span>
+                            </button>
+                          </td>
+                          <td className="px-4 py-3 text-slate-800">{x.condition}</td>
+                          <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{x.pubDate}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="px-4 py-2.5 text-xs text-slate-600 border-t border-[color:var(--t-200)]">{tx('Showing')} {shown.length} {tx('of')} {items.length} · {tx('oldest first')}</p>
+            </section>
+
+            {p ? (
+                <article key={p.id} aria-label={p.title} className="ws-panel space-y-3 min-w-0 rounded-none">
                   <div className="flex flex-wrap gap-1.5 text-xs font-bold">
                     <span className="bg-[color:var(--t-50)] border border-[color:var(--t-200)] px-2 py-0.5 text-[color:var(--t-700)]">{p.condition}</span>
                     {p.pubTypes.filter((t: string) => ['Systematic Review', 'Meta-Analysis', 'Randomized Controlled Trial', 'Practice Guideline', 'Guideline', 'Review'].includes(t)).map((t: string) => (
@@ -217,7 +279,7 @@ export default function AdminLiterature({
                   <p className="text-xs text-slate-600 [overflow-wrap:anywhere]">{p.authors} · <i>{p.journal}</i> · {p.pubDate} · PMID {p.pmid}{p.doi ? ` · doi:${p.doi}` : ''}</p>
                   <p className={`text-xs text-slate-700 leading-relaxed whitespace-pre-line ${openId === p.id ? '' : 'line-clamp-4'}`}>{p.abstract}</p>
                   <div className="flex flex-wrap items-center gap-3 text-xs">
-                    <button onClick={() => setOpenId(openId === p.id ? null : p.id)} className="font-bold text-[color:var(--t-700)] cursor-pointer hover:underline">{openId === p.id ? tx('Show less') : tx('Read full abstract')}</button>
+                    <button onClick={() => setOpenId(openId === p.id ? null : p.id)} className="font-bold text-[color:var(--t-700)] cursor-pointer hover:underline">{tx('Close')}</button>
                     <a href={p.url} target="_blank" rel="noopener noreferrer" className="font-bold text-[color:var(--t-700)] inline-flex items-center gap-1 hover:underline">{tx('Open on PubMed')} <ExternalLink className="h-3 w-3" /></a>
                     <span className="text-slate-400">Retraction check {when(p.retractionCheckedAt)}</span>
                   </div>
@@ -265,120 +327,250 @@ export default function AdminLiterature({
                   )}
                   {(p.status === 'rejected' || p.status === 'withdrawn') && p.adminNote && <p className="text-xs text-red-700 pt-2 border-t border-slate-100">Note: {p.adminNote}</p>}
                 </article>
-              ))}
-            </div>
-          )}
+            ) : (
+              <div className="space-y-5">
+                <form onSubmit={search} className={`${qPanel} space-y-3`} aria-labelledby="find-papers-h">
+                  <h3 id="find-papers-h" className="text-sm font-bold text-slate-900">{tx('Find new papers')}</h3>
+                  <p className="text-xs text-slate-600">{tx('Systematic reviews, meta-analyses, randomised trials and practice guidelines with abstracts.')}</p>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1" htmlFor="q-condition">{tx('Medical condition or research topic')}</label>
+                    <input id="q-condition" className={field} value={condition} onChange={e => setCondition(e.target.value)} placeholder={tx('e.g. Type 2 Diabetes, Paediatric Asthma, Hypertension')} required minLength={3} maxLength={80} />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700 block mb-1" htmlFor="q-years">{tx('Publication window')}</label>
+                    <CustomSelect id="q-years" className="form-select text-xs" value={years} onChange={e => setYears(Number(e.target.value))}>
+                      {[1, 3, 5, 10].map(y => <option key={y} value={y}>{y} year{y === 1 ? '' : 's'}</option>)}
+                    </CustomSelect>
+                  </div>
+                  <button disabled={busy} className="w-full min-h-[40px] bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] disabled:opacity-60 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-2">
+                    <Search className="h-4 w-4" aria-hidden="true" /> {busy ? tx('Searching…') : tx('Query PubMed')}
+                  </button>
+                </form>
+                <div className={`${qPanel} space-y-2`}>
+                  <h3 className="text-sm font-bold text-slate-900">{tx('Topic watchlist')}</h3>
+                  <p className="text-xs text-slate-600">{topics.length ? `${topics.length} ${topics.length === 1 ? tx('condition is') : tx('conditions are')} ${tx('checked on PubMed every week.')}` : tx('PubMed is checked weekly for tracked conditions. No conditions on the watchlist yet.')}</p>
+                  <button type="button" onClick={() => setSub('discovery')} className="w-full min-h-[40px] bg-white border border-[color:var(--t-200)] hover:border-[color:var(--t-400)] text-[color:var(--t-700)] text-xs font-bold cursor-pointer">{tx('Manage the watchlist')}</button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-      )}
+        );
+      })()}
 
-      {/* SUBTAB 2: MEDLINEPLUS FACT SHEETS */}
-      {sub === 'factsheets' && (
-        <div className="space-y-6">
-          <section className="bg-white border border-[color:var(--t-200)] p-5 space-y-4 rounded-none">
-            <div>
-              <h3 className="font-display text-base font-bold text-slate-900">{tx('MedlinePlus Condition Fact Sheets Ingestion')}</h3>
-              <p className="text-xs text-slate-500 font-semibold mt-0.5">{tx("Plain-language clinical condition overviews from the U.S. National Library of Medicine. They appear on the condition's guide page in MediCred once verified and approved.")}</p>
-            </div>
-            <form onSubmit={fetchSheet} className="flex flex-col sm:flex-row gap-3 max-w-xl">
-              <input className={field} value={sheetTopic} onChange={e => setSheetTopic(e.target.value)} placeholder={tx('Enter medical condition topic (e.g. Asthma, Hypertension, Diabetes)')} minLength={3} maxLength={80} required aria-label={tx('Fact sheet topic')} />
-              <button disabled={busy} className="bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] disabled:opacity-60 text-white text-xs font-black uppercase tracking-wider px-5 py-2.5 cursor-pointer shrink-0">
-                {busy ? tx('Fetching…') : tx('Fetch Fact Sheet')}
-              </button>
-            </form>
+      {/* SUBTAB 2: MEDLINEPLUS FACT SHEETS, laid out like the Credential Queue */}
+      {sub === 'factsheets' && (() => {
+        const n = (k: string) => sheets.filter(s => s.status === k).length;
+        const q = sheetQuery.trim().toLowerCase();
+        const shown = sheets
+          .filter(s => sheetFilter === 'all' || s.status === sheetFilter)
+          .filter(s => !q || `${s.title} ${s.topic}`.toLowerCase().includes(q));
+        const s = sheets.find(x => x.id === sheetPick) || null;
+        const covered = new Set(sheets.filter(x => x.status === 'approved').map(x => x.topic)).size;
+        const statusPill = (st: string) => (
+          <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${st === 'candidate' || st === 'approved' ? 'bg-[color:var(--t-50)] text-[color:var(--t-800)]' : 'bg-slate-100 text-slate-700'}`}>{tx(SHEET_LABEL[st] ?? st)}</span>
+        );
+        return (
+        <div className="space-y-5">
+          <section aria-label={tx('Fact sheets at a glance')} className={qStrip}>
+            <QStat label={tx('To review')} value={n('candidate')} note={tx('Fetched, not yet published')} />
+            <QStat label={tx('Published')} value={n('approved')} note={tx('Shown on condition guides')} />
+            <QStat label={tx('Rejected')} value={n('rejected')} note={n('withdrawn') ? `${n('withdrawn')} ${tx('more taken down after publishing')}` : tx('Not published')} />
+            <QStat label={tx('Conditions covered')} value={covered} note={tx('Topics with a published sheet')} />
           </section>
 
-          {sheets.length === 0 ? (
-            <div className="bg-white border border-slate-200 p-12 text-center text-slate-500 flex flex-col items-center justify-center gap-3 rounded-none">
-              <FileText className="h-10 w-10 text-slate-300" />
-              <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-700">{tx('No condition fact sheets in registry')}</h4>
-                <p className="text-xs text-slate-500">{tx('Fetch a condition above using MedlinePlus integration to review and publish to the patient guides.')}</p>
+          <div className={qTwoCol}>
+            <section aria-labelledby="sheets-h" className={qCard}>
+              <h3 id="sheets-h" className="sr-only">{tx('MedlinePlus fact sheets')}</h3>
+              <div className="p-4 space-y-3">
+                <QSearch id="sheet-search" value={sheetQuery} onChange={setSheetQuery} placeholder={tx('Search by condition or title')} />
+                <div role="group" aria-label={tx('Fact sheet status')} className="flex flex-wrap gap-2">
+                  {(['candidate', 'approved', 'rejected', 'withdrawn'] as const).map(k => <QChip key={k} on={sheetFilter === k} onClick={() => { setSheetFilter(k); setSheetPick(null); }} label={tx(SHEET_LABEL[k])} count={n(k)} />)}
+                  <QChip on={sheetFilter === 'all'} onClick={() => { setSheetFilter('all'); setSheetPick(null); }} label={tx('All')} count={sheets.length} />
+                </div>
               </div>
-            </div>
-          ) : (
-            <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-              {sheets.map(s => (
-                <li key={s.id} className="bg-white border border-slate-200 p-5 space-y-3 text-xs min-w-0 rounded-none shadow-none hover:border-[color:var(--t-200)] transition-colors">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                    <b className="text-xs font-black text-slate-900">{s.title}</b>
-                    <span className={`font-black uppercase text-2xs px-2.5 py-0.5 border rounded-none ${
-                      s.status === 'approved' ? 'text-emerald-700 border-emerald-200 bg-emerald-50' : 'text-slate-600 border-slate-200 bg-slate-50'
-                    }`}>
-                      {s.status} · {s.topic}
-                    </span>
-                  </div>
-                  <p className="text-slate-700 leading-relaxed line-clamp-4 font-semibold">{s.summary}</p>
-                  <a href={s.url} target="_blank" rel="noopener noreferrer" className="font-bold text-[color:var(--t-700)] inline-flex items-center gap-1 hover:underline">
-                    Open on MedlinePlus <ExternalLink className="h-3 w-3" />
-                  </a>
-                  <div className="flex gap-2 pt-2 border-t border-slate-100">
-                    {s.status !== 'approved' && <button onClick={() => sheetAct(s.id, 'approve')} className="bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-black uppercase tracking-wider px-3.5 py-2 cursor-pointer">{tx('Approve & publish')}</button>}
-                    {s.status === 'candidate' && <button onClick={() => sheetAct(s.id, 'reject')} className="border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold uppercase tracking-wider px-3.5 py-2 cursor-pointer">{tx('Reject')}</button>}
-                    {s.status === 'approved' && <button onClick={() => sheetAct(s.id, 'unpublish')} className="border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold uppercase tracking-wider px-3.5 py-2 cursor-pointer">{tx('Unpublish')}</button>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className={qHead}>
+                      <th scope="col" className="px-4 py-2">{tx('Fact sheet')}</th>
+                      <th scope="col" className="px-4 py-2">{tx('Condition')}</th>
+                      <th scope="col" className="px-4 py-2">{tx('Fetched')}</th>
+                      <th scope="col" className="px-4 py-2">{tx('Status')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[color:var(--t-100)]">
+                    {shown.length === 0 && (
+                      <tr><td colSpan={4} className="px-4 py-12 text-center">
+                        <FileText className="h-7 w-7 text-[color:var(--t-700)] mx-auto" aria-hidden="true" />
+                        <p className="text-sm font-bold text-slate-900 mt-2">{sheets.length === 0 || sheetFilter === 'candidate' ? tx('No fact sheets to review') : tx('No fact sheets here')}</p>
+                        <p className="text-xs text-slate-600 mt-1 max-w-[48ch] mx-auto">{sheets.length === 0 ? tx('Fetch a condition from MedlinePlus on the right. It comes here first, and patients only see it after you publish it.') : tx('Try another status or search.')}</p>
+                      </td></tr>
+                    )}
+                    {shown.map(x => {
+                      const on = sheetPick === x.id;
+                      return (
+                        <tr key={x.id} onClick={() => setSheetPick(x.id)} className={`cursor-pointer transition-colors ${on ? 'ws-row-on' : 'hover:bg-slate-50'}`}>
+                          <td className="px-4 py-3 max-w-[380px]">
+                            <button type="button" onClick={() => setSheetPick(x.id)} aria-pressed={on} className="text-left cursor-pointer w-full">
+                              <span className="block text-sm font-bold text-slate-900 [overflow-wrap:anywhere]">{x.title}</span>
+                              <span className="block text-xs text-slate-600 truncate">{x.summary}</span>
+                            </button>
+                          </td>
+                          <td className="px-4 py-3 text-slate-800 capitalize">{x.topic}</td>
+                          <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{when(x.createdAt)}</td>
+                          <td className="px-4 py-3">{statusPill(x.status)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="px-4 py-2.5 text-xs text-slate-600 border-t border-[color:var(--t-200)]">{tx('Showing')} {shown.length} {tx('of')} {sheets.length} · {tx('newest first')}</p>
+            </section>
 
-      {/* SUBTAB 3: PUBMED DISCOVERY & AUTOMATED TOPIC SYNC */}
-      {sub === 'discovery' && (
-        <div className="space-y-6">
-          <section className="bg-white border border-[color:var(--t-200)] p-5 grid grid-cols-1 gap-5 xl:grid-cols-[1fr_auto] items-end rounded-none">
-            <form onSubmit={search} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px_auto] items-end">
-              <div>
-                <label className={lab} htmlFor="lit-condition">{tx('Medical Condition or Research Topic')}</label>
-                <input id="lit-condition" className={field} value={condition} onChange={e => setCondition(e.target.value)} placeholder={tx('e.g. Type 2 Diabetes, Paediatric Asthma, Hypertension')} required minLength={3} maxLength={80} />
+            {s ? (
+              <aside key={s.id} aria-labelledby="sheet-pick-h" className={`${qPanel} space-y-4 text-xs min-w-0`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 id="sheet-pick-h" className="text-base font-bold text-slate-900 [overflow-wrap:anywhere]">{s.title}</h3>
+                    <p className="text-slate-600 mt-0.5">MedlinePlus · {tx(SHEET_LABEL[s.status] ?? s.status)}</p>
+                  </div>
+                  <button type="button" onClick={() => setSheetPick(null)} aria-label={tx('Close')} className="h-9 w-9 shrink-0 inline-flex items-center justify-center bg-white border border-[color:var(--t-200)] text-[color:var(--t-700)] text-base font-bold cursor-pointer">×</button>
+                </div>
+                <dl className="grid grid-cols-2 gap-px bg-[color:var(--t-200)] border border-[color:var(--t-200)]">
+                  <div className="bg-white px-3 py-2.5"><dt className="font-semibold text-slate-600">{tx('Condition')}</dt><dd className="font-bold text-slate-900 mt-0.5 capitalize">{s.topic}</dd></div>
+                  <div className="bg-white px-3 py-2.5"><dt className="font-semibold text-slate-600">{s.reviewedAt ? tx('Reviewed') : tx('Fetched')}</dt><dd className="font-bold text-slate-900 mt-0.5">{when(s.reviewedAt ?? s.createdAt)}</dd></div>
+                </dl>
+                <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line max-h-[360px] overflow-auto">{s.summary}</p>
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="font-bold text-[color:var(--t-700)] inline-flex items-center gap-1 hover:underline">{tx('Open on MedlinePlus')} <ExternalLink className="h-3 w-3" aria-hidden="true" /></a>
+                <div className="space-y-2 pt-4 border-t border-[color:var(--t-100)]">
+                  {s.status !== 'approved' && <button type="button" onClick={() => sheetAct(s.id, 'approve')} className="w-full min-h-[40px] bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold cursor-pointer">{tx('Publish to the condition guide')}</button>}
+                  {s.status === 'candidate' && <button type="button" onClick={() => sheetAct(s.id, 'reject')} className={qGhost}>{tx('Reject')}</button>}
+                  {s.status === 'approved' && <button type="button" onClick={() => sheetAct(s.id, 'unpublish')} className={qGhost}>{tx('Unpublish')}</button>}
+                </div>
+              </aside>
+            ) : (
+              <div className="space-y-5">
+                <form onSubmit={fetchSheet} className={qPanel} aria-labelledby="fetch-sheet-h">
+                  <h3 id="fetch-sheet-h" className="text-sm font-bold text-slate-900">{tx('Fetch a fact sheet')}</h3>
+                  <p className="text-xs text-slate-600 mt-1">{tx('Plain-language condition overviews from the U.S. National Library of Medicine.')}</p>
+                  <label className={qLab} htmlFor="sheet-topic">{tx('Medical condition')}</label>
+                  <input id="sheet-topic" className={`${field} mt-1.5`} value={sheetTopic} onChange={e => setSheetTopic(e.target.value)} placeholder={tx('Asthma, Hypertension, Diabetes')} minLength={3} maxLength={80} required />
+                  <button disabled={busy} className="w-full min-h-[40px] mt-4 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] disabled:opacity-60 text-white text-xs font-bold cursor-pointer">{busy ? tx('Fetching…') : tx('Fetch from MedlinePlus')}</button>
+                </form>
+                <div className={qPanel}>
+                  <h3 className="text-sm font-bold text-slate-900">{tx('How a fact sheet goes live')}</h3>
+                  <ol className="mt-3 space-y-2">
+                    {[tx('Fetch it here. It waits in To review.'), tx('Choose it in the list and read the summary against MedlinePlus.'), tx("Publish it to the condition's guide page, or reject it.")].map((t, i) => (
+                      <li key={i} className="grid grid-cols-[22px_1fr] gap-2 text-xs text-slate-700 leading-relaxed">
+                        <span className="h-[22px] w-[22px] rounded-full bg-[color:var(--t-50)] text-[color:var(--t-800)] font-mono text-2xs font-bold inline-flex items-center justify-center">{i + 1}</span>{t}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               </div>
-              <div>
-                <label className={lab} htmlFor="lit-years">{tx('Publication Window')}</label>
-                <CustomSelect id="lit-years" className="form-select text-xs" value={years} onChange={e => setYears(Number(e.target.value))}>
+            )}
+          </div>
+        </div>
+        );
+      })()}
+
+      {/* SUBTAB 3: PUBMED DISCOVERY & TOPIC SYNC, laid out like the Credential Queue */}
+      {sub === 'discovery' && (() => {
+        const lastRun = topics.reduce<string | null>((m, t) => (t.lastRunAt && (!m || t.lastRunAt > m) ? t.lastRunAt : m), null);
+        const addedLast = topics.reduce((sum, t) => sum + (t.lastAdded ?? 0), 0);
+        const published = counts.approved ?? 0;
+        return (
+        <div className="space-y-5">
+          <section aria-label={tx('Discovery at a glance')} className={qStrip}>
+            <QStat label={tx('Conditions watched')} value={topics.length} note={tx('Checked on PubMed weekly')} />
+            <QStat label={tx('Last watchlist sync')} value={lastRun ? when(lastRun) : tx('Never')} note={lastRun ? tx('Most recent check') : tx('No conditions synced yet')} />
+            <QStat label={tx('Added by the last sync')} value={addedLast} note={tx('Papers sent to the queue')} />
+            <QStat label={tx('Published papers monitored')} value={published} note={tx('Checked for retractions')} />
+          </section>
+
+          <div className={qTwoCol}>
+            <section aria-labelledby="watch-h" className={qCard}>
+              <div className="p-4 space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 id="watch-h" className="text-sm font-bold text-slate-900">{tx('Topic watchlist')}</h3>
+                    <p className="text-xs text-slate-600 mt-0.5">{tx('New papers for these conditions go to the Research Papers Queue for review.')}</p>
+                  </div>
+                  <button type="button" onClick={runTopics} disabled={busy || topics.length === 0} className="h-9 px-3 bg-white border border-[color:var(--t-200)] hover:border-[color:var(--t-400)] text-[color:var(--t-700)] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shrink-0">
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> {tx('Sync watchlist now')}
+                  </button>
+                </div>
+                <form onSubmit={addTopic} className="grid grid-cols-[1fr_auto] gap-2">
+                  <label htmlFor="new-topic" className="sr-only">{tx('Condition to track')}</label>
+                  <input id="new-topic" className="h-10 px-3.5 bg-white border border-slate-300 rounded-none text-xs font-medium text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-[color:var(--t-600)]" value={newTopic} onChange={e => setNewTopic(e.target.value)} placeholder={tx('Add a condition to track, e.g. Asthma, Glaucoma')} minLength={3} maxLength={80} required />
+                  <button className="h-10 px-4 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold cursor-pointer">{tx('Track condition')}</button>
+                </form>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className={qHead}>
+                      <th scope="col" className="px-4 py-2">{tx('Condition')}</th>
+                      <th scope="col" className="px-4 py-2">{tx('Window')}</th>
+                      <th scope="col" className="px-4 py-2">{tx('Last synced')}</th>
+                      <th scope="col" className="px-4 py-2">{tx('Added last run')}</th>
+                      <th scope="col" className="px-4 py-2"><span className="sr-only">{tx('Actions')}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[color:var(--t-100)]">
+                    {topics.length === 0 && (
+                      <tr><td colSpan={5} className="px-4 py-12 text-center">
+                        <Search className="h-7 w-7 text-[color:var(--t-700)] mx-auto" aria-hidden="true" />
+                        <p className="text-sm font-bold text-slate-900 mt-2">{tx('No conditions on the watchlist')}</p>
+                        <p className="text-xs text-slate-600 mt-1 max-w-[50ch] mx-auto">{tx('Track a condition above and PubMed is checked for it every week. You can also search once with Query PubMed on the right.')}</p>
+                      </td></tr>
+                    )}
+                    {topics.map(t => (
+                      <tr key={t.condition} className="hover:bg-slate-50">
+                        <td className="px-4 py-3 text-sm font-bold text-slate-900 capitalize">{t.condition}</td>
+                        <td className="px-4 py-3 text-slate-800">{t.years} {t.years === 1 ? tx('year') : tx('years')}</td>
+                        <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{t.lastRunAt ? when(t.lastRunAt) : tx('Waiting for first sync')}</td>
+                        <td className="px-4 py-3 tabular-nums text-slate-800">{t.lastRunAt ? (t.lastAdded ?? 0) : '—'}</td>
+                        <td className="px-4 py-3 text-right">
+                          <button type="button" onClick={() => removeTopic(t.condition)} aria-label={`${tx('Stop tracking')} ${t.condition}`} className="h-8 px-2.5 bg-white border border-slate-300 text-slate-700 font-semibold cursor-pointer hover:border-red-400 hover:text-red-800">{tx('Stop')}</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="px-4 py-2.5 text-xs text-slate-600 border-t border-[color:var(--t-200)]">{tx('Watching')} {topics.length} {topics.length === 1 ? tx('condition') : tx('conditions')} · {tx('A to Z')}</p>
+            </section>
+
+            <div className="space-y-5">
+              <form onSubmit={search} className={qPanel} aria-labelledby="query-pubmed-h">
+                <h3 id="query-pubmed-h" className="text-sm font-bold text-slate-900">{tx('Query PubMed')}</h3>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">{tx('One search now. Systematic reviews, meta-analyses, randomised trials and practice guidelines with abstracts go to the Research Papers Queue.')}</p>
+                <label className={qLab} htmlFor="lit-condition">{tx('Medical condition or research topic')}</label>
+                <input id="lit-condition" className={`${field} mt-1.5`} value={condition} onChange={e => setCondition(e.target.value)} placeholder={tx('Type 2 Diabetes, Paediatric Asthma')} required minLength={3} maxLength={80} />
+                <label className={qLab} htmlFor="lit-years">{tx('Publication window')}</label>
+                <CustomSelect id="lit-years" className="form-select text-xs mt-1.5" value={years} onChange={e => setYears(Number(e.target.value))}>
                   {[1, 3, 5, 10].map(y => <option key={y} value={y}>{y} year{y === 1 ? '' : 's'}</option>)}
                 </CustomSelect>
+                <button disabled={busy} className="w-full min-h-[40px] mt-4 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] disabled:opacity-60 text-white text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-2">
+                  <Search className="h-4 w-4" aria-hidden="true" /> {busy ? tx('Searching…') : tx('Query PubMed')}
+                </button>
+              </form>
+              <div className={qPanel}>
+                <h3 className="text-sm font-bold text-slate-900">{tx('Retraction monitor')}</h3>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">{tx('Checks every published paper against PubMed and withdraws any that has been retracted.')}</p>
+                <button type="button" onClick={recheck} disabled={busy || published === 0} className={`${qGhost} mt-4 inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed`}>
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" /> {tx('Check published papers')}
+                </button>
+                {published === 0 && <p className="text-xs text-slate-600 mt-2.5">{tx('Nothing is published yet, so there is nothing to check.')}</p>}
               </div>
-              <button disabled={busy} className="bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] disabled:opacity-60 text-white text-xs font-black uppercase tracking-wider px-5 py-2.5 cursor-pointer inline-flex items-center gap-2">
-                <Search className="h-4 w-4" /> {busy ? tx('Searching…') : tx('Query PubMed')}
-              </button>
-            </form>
-            <button onClick={recheck} disabled={busy || !(counts.approved > 0)} className="border border-slate-200 hover:bg-slate-50 text-xs font-bold uppercase tracking-wider px-4 py-2.5 cursor-pointer inline-flex items-center gap-2 disabled:opacity-50">
-              <RefreshCw className="h-4 w-4 text-[color:var(--t-600)]" /> Retraction Monitor
-            </button>
-            <p className="text-xs text-slate-500 font-semibold xl:col-span-2">
-              {tx('National Library of Medicine query filtering: Systematic reviews, meta-analyses, randomized clinical trials, and practice guidelines with abstracts are fetched. Retracted publications are automatically flagged.')}
-            </p>
-          </section>
-
-          <section className="bg-white border border-[color:var(--t-200)] p-5 space-y-4 rounded-none">
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="font-display text-base font-bold text-slate-900">{tx('Automated Topic Ingestion Watchlist')}</h3>
-                <p className="text-xs text-slate-500 font-semibold mt-0.5">PubMed is polled weekly for these clinical conditions; incoming literature is routed to the Research Papers Queue for moderation.</p>
-              </div>
-              <button onClick={runTopics} disabled={busy || topics.length === 0} className="border border-slate-200 hover:bg-slate-50 text-xs font-bold uppercase tracking-wider px-4 py-2 cursor-pointer inline-flex items-center gap-2 disabled:opacity-50">
-                <RefreshCw className="h-4 w-4 text-[color:var(--t-600)]" /> Sync Watchlist Now
-              </button>
             </div>
-
-            <ul className="flex flex-wrap gap-2">
-              {topics.length === 0 && <li className="text-xs text-slate-500 font-semibold py-2">{tx('No active conditions in automated watchlist.')}</li>}
-              {topics.map(t => (
-                <li key={t.condition} className="inline-flex items-center gap-2 border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold rounded-none">
-                  <b className="text-slate-800">{t.condition}</b>
-                  <span className="text-slate-500 text-xs font-mono">{t.lastRunAt ? `last synced ${when(t.lastRunAt)}, +${t.lastAdded ?? 0}` : 'pending initial sync'}</span>
-                  <button onClick={() => removeTopic(t.condition)} aria-label={`Stop tracking ${t.condition}`} className="text-slate-400 hover:text-red-700 cursor-pointer font-bold text-xs">×</button>
-                </li>
-              ))}
-            </ul>
-
-            <form onSubmit={addTopic} className="flex gap-2 max-w-md pt-1">
-              <input className={field} value={newTopic} onChange={e => setNewTopic(e.target.value)} placeholder={tx('Add condition to track (e.g. Asthma, Glaucoma)')} minLength={3} maxLength={80} required aria-label={tx('Condition to track')} />
-              <button className="bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-black uppercase tracking-wider px-5 cursor-pointer shrink-0">{tx('Track Condition')}</button>
-            </form>
-          </section>
+          </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

@@ -209,7 +209,7 @@ export default function PractitionerOnCall({ myUserId, embedded = false }: { myU
       {msg && <p className="text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 p-3">{msg}</p>}
 
       {me?.online && (
-        <section className="bg-white border border-[color:var(--t-200)] p-6 space-y-4 shadow-xs">
+        <section className="ws-panel space-y-4 shadow-xs">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-extrabold uppercase tracking-wider text-[color:var(--ink)] flex items-center gap-2">
               <span className="h-2 w-2 bg-emerald-500 rounded-full animate-pulse"></span>

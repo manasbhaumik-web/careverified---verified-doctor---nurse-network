@@ -21,7 +21,7 @@ const ctl = `w-full ${box}`;
 const area = 'w-full px-3 py-2.5 bg-white border border-[color:var(--t-200)] text-sm text-slate-900 placeholder:text-slate-500 hover:border-[color:var(--t-400)] leading-relaxed';
 const segCls = (on: boolean) =>
   `min-h-[36px] px-3.5 rounded-full border text-xs inline-flex items-center cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/50 ${
-    on ? 'bg-[color:var(--t-700)] border-[color:var(--t-700)] text-white font-bold' : 'bg-white border-[color:var(--t-200)] text-slate-800 font-semibold hover:border-[color:var(--t-400)]'
+    on ? 'ws-chip-on' : 'ws-chip-off'
   }`;
 
 function Select({ id, value, onChange, children, label }: { id: string; value: string; onChange: (v: string) => void; children: React.ReactNode; label?: string }) {

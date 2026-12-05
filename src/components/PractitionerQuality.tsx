@@ -193,14 +193,14 @@ function CpdSection({ cred, reload, say }: { cred: any; reload: () => void; say:
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-2 items-start">
       <div className="space-y-5 min-w-0">
-      <section className="bg-white border border-[color:var(--t-200)] p-6 space-y-3 shadow-xs">
+      <section className="ws-panel space-y-3 shadow-xs">
         <h3 className="text-sm font-extrabold uppercase tracking-wider text-[color:var(--ink)]">CPD Progress for {cred.year}</h3>
         <div className="h-3 bg-slate-100 border border-[color:var(--t-100)]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-[color:var(--t-600)] transition-all" style={{ width: `${pct}%` }} /></div>
         <p className="text-xs"><b className="tabular-nums font-mono text-base text-[color:var(--ink)]">{cred.pointsApproved}</b> of {cred.target} verified annual points{cred.pointsPending ? ` · ${cred.pointsPending} awaiting review` : ''}</p>
         <p className="text-xs text-[color:var(--ink-2)]">{tx('Annual points are audited against MMC / LJM renewal prerequisites before Annual Practising Certificate dispatch.')}</p>
       </section>
 
-      <form onSubmit={addCpd} className="bg-white border border-[color:var(--t-200)] p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 shadow-xs">
+      <form onSubmit={addCpd} className="ws-panel grid grid-cols-1 sm:grid-cols-2 gap-4 shadow-xs">
         <h3 className="text-sm font-extrabold uppercase tracking-wider text-[color:var(--ink)] sm:col-span-2">{tx('Log Continuous Professional Development')}</h3>
         <div className="sm:col-span-2"><label className={lab}>{tx('Activity Title')}</label><input className="w-full h-12 border border-[color:var(--t-200)] bg-[color:var(--t-bg)] focus:bg-white px-3.5 text-xs text-[color:var(--ink)] outline-none focus:border-[color:var(--t-600)] transition-colors" value={cpd.title} onChange={e => setCpd({ ...cpd, title: e.target.value })} required maxLength={150} placeholder={tx('e.g. National Cardiology Symposium 2026')} /></div>
         <div><label className={lab}>{tx('Category')}</label><CustomSelect className="form-select w-full h-12 border border-[color:var(--t-200)] bg-[color:var(--t-bg)] focus:bg-white px-3 text-xs text-[color:var(--ink)] outline-none focus:border-[color:var(--t-600)] transition-colors cursor-pointer" value={cpd.category} onChange={e => setCpd({ ...cpd, category: e.target.value })}>{['course', 'conference', 'publication', 'teaching', 'self-study'].map(c => <option key={c}>{c}</option>)}</CustomSelect></div>
@@ -213,7 +213,7 @@ function CpdSection({ cred, reload, say }: { cred: any; reload: () => void; say:
       </div>
       <div className="space-y-5 min-w-0">
 
-      <section className="bg-white border border-[color:var(--t-200)] p-6 shadow-xs space-y-3">
+      <section className="ws-panel shadow-xs space-y-3">
         <h3 className="text-sm font-extrabold uppercase tracking-wider text-[color:var(--ink)]">{tx('Your CPD entries')}</h3>
         {cred.entries.length === 0 ? <p className="text-xs text-slate-500">{tx('None yet.')}</p> : (
           <div className="overflow-x-auto">
@@ -227,7 +227,7 @@ function CpdSection({ cred, reload, say }: { cred: any; reload: () => void; say:
         )}
       </section>
 
-      <form onSubmit={addCert} className="bg-white border border-[color:var(--t-200)] p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 shadow-xs">
+      <form onSubmit={addCert} className="ws-panel grid grid-cols-1 sm:grid-cols-2 gap-4 shadow-xs">
         <h3 className="text-sm font-extrabold uppercase tracking-wider text-[color:var(--ink)] sm:col-span-2 flex items-center gap-2"><Award className="h-4 w-4 text-[color:var(--t-600)]" /> {tx('Specialty certificates')}</h3>
         <div><label className={lab}>{tx('Certificate')}</label><input className={field} value={cert.name} onChange={e => setCert({ ...cert, name: e.target.value })} required placeholder={tx('e.g. MRCP (UK)')} maxLength={150} /></div>
         <div><label className={lab}>{tx('Issued by')}</label><input className={field} value={cert.issuer} onChange={e => setCert({ ...cert, issuer: e.target.value })} required maxLength={150} /></div>
@@ -267,7 +267,7 @@ function PeerSection({ say }: { say: (ok: boolean, t: string) => void }) {
   const c = open?.content;
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 items-start">
-      <section className="bg-white border border-[color:var(--t-200)] p-6 space-y-3 min-w-0 shadow-xs">
+      <section className="ws-panel space-y-3 min-w-0 shadow-xs">
         <h3 className="text-sm font-extrabold uppercase tracking-wider text-[color:var(--ink)]">{tx('Cases for you to review')}</h3>
         <p className="text-xs text-slate-500">{tx('Colleagues\' work, with the patient and the author hidden. Treat what you read as confidential.')}</p>
         {tasks.length === 0 ? <p className="text-xs text-slate-500">{tx('Nothing assigned.')}</p> : (
@@ -299,7 +299,7 @@ function PeerSection({ say }: { say: (ok: boolean, t: string) => void }) {
         </section>
       )}
 
-      <section className="bg-white border border-[color:var(--t-200)] p-6 space-y-3 min-w-0 shadow-xs">
+      <section className="ws-panel space-y-3 min-w-0 shadow-xs">
         <h3 className="text-sm font-extrabold uppercase tracking-wider text-[color:var(--ink)]">{tx('Feedback on your own work')}</h3>
         {about.length === 0 ? <p className="text-xs text-slate-500">{tx('No peer feedback yet.')}</p> : about.map(a => (
           <article key={a.id} className="border border-[color:var(--t-200)] bg-[color:var(--t-bg)] p-3.5 text-xs space-y-1"><p className="font-bold text-[color:var(--ink)] flex items-center justify-between gap-2"><span>{a.subject_type === 'prescription' ? 'Prescription' : 'Consultation note'} · score {a.score}/5 · {a.outcome.replace(/_/g, ' ')}</span><span className="text-xs text-slate-400 font-mono font-normal">{day(a.completed_at)}</span></p>{a.comments && <p className="text-xs text-slate-700">{a.comments}</p>}</article>
@@ -323,7 +323,7 @@ function IncidentSection({ say }: { say: (ok: boolean, t: string) => void }) {
   };
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 items-start">
-      <form onSubmit={submit} className="bg-white border border-[color:var(--t-200)] p-6 space-y-4 shadow-xs">
+      <form onSubmit={submit} className="ws-panel space-y-4 shadow-xs">
         <h3 className="text-sm font-extrabold uppercase tracking-wider text-[color:var(--ink)]">{tx('Report a patient-safety incident or near miss')}</h3>
         <p className="text-xs text-slate-500">Reporting is how we learn. Do not include patient names; describe what happened. For anyone in immediate danger call 999 first.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -334,7 +334,7 @@ function IncidentSection({ say }: { say: (ok: boolean, t: string) => void }) {
         <textarea className="form-textarea text-xs border-[color:var(--t-200)] bg-[color:var(--t-bg)] focus:bg-white p-3" rows={4} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder={tx('What happened? (at least 20 characters)')} required minLength={20} maxLength={4000} aria-label={tx('Description')} />
         <button className="h-11 px-6 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-extrabold cursor-pointer transition-colors shadow-xs">{tx('Submit report')}</button>
       </form>
-      <section className="bg-white border border-[color:var(--t-200)] p-6 min-w-0 shadow-xs space-y-3"><h3 className="text-sm font-extrabold uppercase tracking-wider text-[color:var(--ink)]">{tx('Your reports')}</h3>
+      <section className="ws-panel min-w-0 shadow-xs space-y-3"><h3 className="text-sm font-extrabold uppercase tracking-wider text-[color:var(--ink)]">{tx('Your reports')}</h3>
         {mine.length === 0 ? <p className="text-xs text-slate-500">{tx('No reports yet.')}</p> : <ul className="divide-y divide-[color:var(--t-100)] text-xs">{mine.map(i => <li key={i.id} className="py-2.5 flex items-start justify-between gap-3"><div><b className="capitalize text-[color:var(--ink)]">{i.kind.replace(/_/g, ' ')}</b> · <span className="uppercase font-mono text-2xs font-bold">{i.severity}</span> <span className="text-xs text-slate-400 font-mono">{day(i.createdAt)}</span>{i.resolution && <p className="text-xs text-slate-600 mt-1">Outcome: {i.resolution}</p>}</div><span className={statusBadge(i.status)}>{tx(i.status)}</span></li>)}</ul>}</section>
     </div>
   );
