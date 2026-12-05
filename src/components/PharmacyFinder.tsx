@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Clock, MapPin, Phone, Pill, Search, Send, ShieldCheck, X, Thermometer, Truck, CheckCircle2 } from 'lucide-react';
 import DashboardHeader, { BannerKpis, FilterSelect } from '../shared/ui/DashboardHeader';
 import { useTr } from '../locale';
+import { ViewToggle, useDirectoryView } from '../shared/ui/ViewToggle';
 
 interface Pharmacy { id: string; name: string; address: string; city: string | null; phone: string | null; hours: string | null; services: string[]; deliveryMethods?: string[]; coldChain?: boolean; panelInsurers?: string[]; licenceVerified?: boolean; licenceExpiresOn?: string | null }
 interface Rx { id: string; code: string; status: string; validUntil: string; pharmacyId: string | null; fillStatus?: string | null; fillReason?: string | null; items: { name: string; strength?: string }[] }
@@ -23,6 +24,7 @@ export default function PharmacyFinder({ embedded = false, filterTab = 'all' }: 
   const [city, setCity] = useState(ALL);
   const [service, setService] = useState(ALL);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [view, setView] = useDirectoryView('pharmacies_view');
   const [chosen, setChosen] = useState('');
   const [msg, setMsg] = useState<{ id: string; ok: boolean; text: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -63,6 +65,39 @@ export default function PharmacyFinder({ embedded = false, filterTab = 'all' }: 
     setSending(false);
     if (d?.status === 'success') { setOpenId(null); setChosen(''); setShare(false); loadRx(); }
   };
+
+  /* Routing notices and the send-prescription form, shared by the grid cards and the list rows */
+  const rxNotices = (p: Pharmacy, sentHere: Rx[]) => (
+    <>
+      {sentHere.length > 0 && (
+        <p className="w-full text-xs font-bold text-emerald-900 bg-emerald-50 border border-emerald-300 rounded-none p-2.5">
+          {tx('Your prescription')} {sentHere.map(r => `${r.code}${r.fillStatus ? ` (${tx(FILL_LABEL[r.fillStatus] ?? r.fillStatus)}${r.fillStatus === 'cannot_fill' && r.fillReason ? `: ${r.fillReason}` : ''})` : ''}`).join(', ')} {sentHere.length === 1 ? tx('was routed here. Show the code at the counter or wait for pickup confirmation.') : tx('were routed here. Show the code at the counter or wait for pickup confirmation.')}
+        </p>
+      )}
+      {msg?.id === p.id && (
+        <p role="status" className={`w-full text-xs font-bold p-2.5 border rounded-none ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-300' : 'text-rose-900 bg-rose-50 border-rose-300'}`}>{msg.text}</p>
+      )}
+    </>
+  );
+  const rxForm = (p: Pharmacy) => (
+    <div className="w-full space-y-2.5 bg-[color:var(--t-bg)] border border-[color:var(--t-200)] p-3 rounded-none">
+      <label htmlFor={`rx-${p.id}`} className="text-xs font-black uppercase tracking-wider text-slate-700 block">{tx('Select active prescription to route')}</label>
+      <CustomSelect id={`rx-${p.id}`} value={chosen} onChange={e => setChosen(e.target.value)} className="form-select w-full border border-[color:var(--t-200)] bg-white px-3 h-10 text-xs font-semibold rounded-none outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 focus:border-[color:var(--t-600)]">
+        <option value="">{tx('Select prescription…')}</option>
+        {activeRx.map(r => (
+          <option key={r.id} value={r.id}>{r.code} · {r.items[0]?.name ?? tx('Prescription')}{r.items.length > 1 ? ` +${r.items.length - 1}` : ''} · {tx('valid until {date}', { date: fmt(r.validUntil) })}</option>
+        ))}
+      </CustomSelect>
+      <label className="flex items-start gap-2 text-xs text-slate-700 cursor-pointer font-medium">
+        <input type="checkbox" checked={share} onChange={e => setShare(e.target.checked)} className="mt-0.5 h-4 w-4 rounded-none accent-[color:var(--t-600)]" />
+        <span>{tx('Share my registered allergies and medication list with this pharmacy for contraindication checks')} <b>{tx('(recommended)')}</b>.</span>
+      </label>
+      <div className="flex items-center gap-2 pt-1">
+        <button type="button" onClick={() => send(p)} disabled={!chosen || sending} className="btn btn-sm btn-primary whitespace-nowrap flex-1">{sending ? tx('Routing…') : tx('Send Prescription')}</button>
+        <button type="button" onClick={() => { setOpenId(null); setChosen(''); }} className="btn btn-sm btn-secondary whitespace-nowrap">{tx('Cancel')}</button>
+      </div>
+    </div>
+  );
 
   return (
     <div className={embedded ? "w-full space-y-4" : "w-full space-y-0"}>
@@ -121,6 +156,9 @@ export default function PharmacyFinder({ embedded = false, filterTab = 'all' }: 
                 <option value={ALL}>{tx('Any Service ({n})', { n: services.length })}</option>
                 {services.map(s => <option key={s} value={s}>{tx(s)}</option>)}
               </FilterSelect>
+
+              {/* Grid / List view switch */}
+              <ViewToggle value={view} onChange={setView} className="ml-auto" />
             </div>
           </div>
 
@@ -177,6 +215,74 @@ export default function PharmacyFinder({ embedded = false, filterTab = 'all' }: 
               </div>
             )}
           </div>
+        ) : view === 'list' ? (
+          /* LIST VIEW: one row per pharmacy; the routing form opens under its row */
+          <ul aria-label={tx('Pharmacies')} className="bg-white border border-[color:var(--t-200)] divide-y divide-[color:var(--t-100)]">
+            {shown.map(p => {
+              const sentHere = activeRx.filter(r => r.pharmacyId === p.id);
+              const isOpen = openId === p.id;
+              return (
+                <li key={p.id} className="p-4 sm:px-5 space-y-3">
+                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_auto] gap-x-5 gap-y-3 lg:items-center">
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap gap-1.5">
+                        <span className="app-badge badge-success"><ShieldCheck className="h-3 w-3 shrink-0" />{tx('NPRA Licensed')}</span>
+                        {p.coldChain ? (
+                          <span className="app-badge badge-cyan"><Thermometer className="h-3 w-3 shrink-0" />{tx('Cold Chain')}</span>
+                        ) : (
+                          <span className="app-badge badge-neutral">{tx('Standard Storage')}</span>
+                        )}
+                      </div>
+                      <h3 className="font-display font-bold text-base text-slate-900 leading-snug">{p.name}</h3>
+                      <p className="text-xs text-slate-600 flex items-start gap-1.5">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-slate-400" aria-hidden="true" />
+                        <span>{p.address}{p.city && !p.address.toLowerCase().includes(p.city.toLowerCase()) ? `, ${tx(p.city)}` : ''}</span>
+                      </p>
+                    </div>
+
+                    <div className="min-w-0 text-xs text-slate-700 space-y-1">
+                      <span className="hidden lg:block text-2xs font-mono font-bold uppercase tracking-wider text-slate-500">{tx('Hours & contact')}</span>
+                      <p className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-hidden="true" />{p.hours ? tx(p.hours) : '09:00 AM – 10:00 PM'}</p>
+                      {p.phone && (
+                        <p className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-hidden="true" /><a href={`tel:${p.phone.replace(/[^+\d]/g, '')}`} className="font-mono font-medium text-slate-900 hover:text-[color:var(--t-700)] hover:underline">{p.phone}</a></p>
+                      )}
+                      {p.deliveryMethods && p.deliveryMethods.length > 0 && (
+                        <p className="flex items-start gap-1.5"><Truck className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" /><span>{p.deliveryMethods.map(m => tx(DELIVERY_LABEL[m] ?? m)).join(' · ')}</span></p>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 space-y-1.5">
+                      <span className="hidden lg:block text-2xs font-mono font-bold uppercase tracking-wider text-slate-500">{tx('Services')}</span>
+                      {p.services.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {p.services.map(sv => (
+                            <span key={sv} className="inline-flex px-2 py-0.5 rounded-full border border-[color:var(--t-200)] bg-[color:var(--t-50)] text-[color:var(--t-800)] text-xs font-semibold">{tx(sv)}</span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-500">{tx('Dispensary')}</p>
+                      )}
+                    </div>
+
+                    {!isOpen && (
+                      <button
+                        type="button"
+                        disabled={activeRx.length === 0}
+                        onClick={() => { setOpenId(p.id); setChosen(activeRx.length === 1 ? activeRx[0].id : ''); setMsg(null); }}
+                        className="btn btn-sm btn-primary whitespace-nowrap justify-self-start lg:justify-self-end"
+                        title={activeRx.length === 0 ? tx('You have no active prescription to route') : tx('Send prescription here')}
+                      >
+                        <Send className="h-3.5 w-3.5 shrink-0" />
+                        <span>{tx('Send Rx Here')}</span>
+                      </button>
+                    )}
+                  </div>
+                  {rxNotices(p, sentHere)}
+                  {isOpen && rxForm(p)}
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <section aria-label={tx('Pharmacies')} className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
             {shown.map(p => {
@@ -256,33 +362,10 @@ export default function PharmacyFinder({ embedded = false, filterTab = 'all' }: 
 
                   {/* Bottom-Aligned Routing Status & Action Area */}
                   <div className="app-card-footer mt-auto pt-3 flex flex-col gap-2.5">
-                    {sentHere.length > 0 && (
-                      <p className="w-full text-xs font-bold text-emerald-900 bg-emerald-50 border border-emerald-300 rounded-none p-2.5">
-                        {tx('Your prescription')} {sentHere.map(r => `${r.code}${r.fillStatus ? ` (${tx(FILL_LABEL[r.fillStatus] ?? r.fillStatus)}${r.fillStatus === 'cannot_fill' && r.fillReason ? `: ${r.fillReason}` : ''})` : ''}`).join(', ')} {sentHere.length === 1 ? tx('was routed here. Show the code at the counter or wait for pickup confirmation.') : tx('were routed here. Show the code at the counter or wait for pickup confirmation.')}
-                      </p>
-                    )}
-                    {msg?.id === p.id && (
-                      <p role="status" className={`w-full text-xs font-bold p-2.5 border rounded-none ${msg.ok ? 'text-emerald-900 bg-emerald-50 border-emerald-300' : 'text-rose-900 bg-rose-50 border-rose-300'}`}>{msg.text}</p>
-                    )}
+                    {rxNotices(p, sentHere)}
 
                     {isOpen ? (
-                      <div className="w-full space-y-2.5 bg-[color:var(--t-bg)] border border-[color:var(--t-200)] p-3 rounded-none">
-                        <label htmlFor={`rx-${p.id}`} className="text-xs font-black uppercase tracking-wider text-slate-700 block">{tx('Select active prescription to route')}</label>
-                        <CustomSelect id={`rx-${p.id}`} value={chosen} onChange={e => setChosen(e.target.value)} className="form-select w-full border border-[color:var(--t-200)] bg-white px-3 h-10 text-xs font-semibold rounded-none outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 focus:border-[color:var(--t-600)]">
-                          <option value="">{tx('Select prescription…')}</option>
-                          {activeRx.map(r => (
-                            <option key={r.id} value={r.id}>{r.code} · {r.items[0]?.name ?? tx('Prescription')}{r.items.length > 1 ? ` +${r.items.length - 1}` : ''} · {tx('valid until {date}', { date: fmt(r.validUntil) })}</option>
-                          ))}
-                        </CustomSelect>
-                        <label className="flex items-start gap-2 text-xs text-slate-700 cursor-pointer font-medium">
-                          <input type="checkbox" checked={share} onChange={e => setShare(e.target.checked)} className="mt-0.5 h-4 w-4 rounded-none accent-[color:var(--t-600)]" />
-                          <span>{tx('Share my registered allergies and medication list with this pharmacy for contraindication checks')} <b>{tx('(recommended)')}</b>.</span>
-                        </label>
-                        <div className="flex items-center gap-2 pt-1">
-                          <button type="button" onClick={() => send(p)} disabled={!chosen || sending} className="btn btn-sm btn-primary whitespace-nowrap flex-1">{sending ? tx('Routing…') : tx('Send Prescription')}</button>
-                          <button type="button" onClick={() => { setOpenId(null); setChosen(''); }} className="btn btn-sm btn-secondary whitespace-nowrap">{tx('Cancel')}</button>
-                        </div>
-                      </div>
+                      rxForm(p)
                     ) : (
                       <div className="w-full flex items-center justify-between gap-2">
                         <div className="min-w-0">

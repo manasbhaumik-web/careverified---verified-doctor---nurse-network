@@ -34,6 +34,7 @@ import {
   FileCheck
 } from 'lucide-react';
 import { useTr } from '../locale';
+import { useDialogA11y } from '../shared/ui/useDialogA11y';
 import DashboardHeader from '../shared/ui/DashboardHeader';
 import { MyCases } from './MedicalTourism';
 import { fetchMe } from '../sessionMe';
@@ -163,6 +164,7 @@ export default function MedicalAssistanceModule({
   const [guest, setGuest] = useState<{ code: string; email: string } | null>(null);
   const [step, setStep] = useState(1);
   const [showAcceptConfirm, setShowAcceptConfirm] = useState(false);
+  const acceptDialogRef = useDialogA11y(showAcceptConfirm, () => setShowAcceptConfirm(false));
   const [actionError, setActionError] = useState('');
 
   // Cases List State
@@ -1430,7 +1432,7 @@ export default function MedicalAssistanceModule({
       {/* MODAL: CONFIRM ACCEPTING A QUOTE */}
       {/* ========================================================================= */}
       {showAcceptConfirm && selectedCase?.latestQuote && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="accept-title">
+        <div ref={acceptDialogRef} className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="accept-title">
           <div className="bg-white border border-slate-300 max-w-md w-full p-6 space-y-4 shadow-xl">
             <h3 id="accept-title" className="font-extrabold text-lg text-slate-900">{tx('Accept this quote?')}</h3>
             <dl className="text-xs grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">

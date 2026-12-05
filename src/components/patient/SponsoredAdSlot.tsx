@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTr } from '../../locale';
+import { useDialogA11y } from '../../shared/ui/useDialogA11y';
 import { getAdsForTab, trackAdEvent, type AdCategory, type CommercialAd } from '../../data/commercialAds';
 
 interface SponsoredAdSlotProps {
@@ -38,6 +39,7 @@ export default function SponsoredAdSlot({ tab, variant, onNavigateTab, maxCards 
   const [activeIndex, setActiveIndex] = useState(0);
   const [selectedAd, setSelectedAd] = useState<CommercialAd | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const dialogRef = useDialogA11y(!!selectedAd, () => setSelectedAd(null));
 
   const rawAds = getAdsForTab(tab, variant === 'cards' ? maxCards : 3);
   const ads = rawAds.filter(a => !dismissedIds.includes(a.id));
@@ -92,7 +94,8 @@ export default function SponsoredAdSlot({ tab, variant, onNavigateTab, maxCards 
         // Two offers side by side on wide screens (the second is hidden below lg); "next" steps the pair along by one.
         const shown = ads.length > 1 ? [ads[activeIndex % ads.length], ads[(activeIndex + 1) % ads.length]] : [ads[0]];
         return (
-          <div className={`mt-5 grid gap-4 ${shown.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+          // A divider line keeps the sponsored offers apart from the page content above them
+          <div className={`mt-6 pt-6 border-t border-[color:var(--t-200)] grid gap-4 ${shown.length > 1 ? 'lg:grid-cols-2' : ''}`}>
             {shown.map((ad, i) => (
               <aside
                 key={ad.id}
@@ -178,7 +181,7 @@ export default function SponsoredAdSlot({ tab, variant, onNavigateTab, maxCards 
                 {tx('Sponsored')}
               </span>
             </div>
-            <span className="text-xs text-slate-500">{tx('MOH / KKLIU & Act 586 compliant partners')}</span>
+            <span className="text-xs text-slate-600">{tx('MOH / KKLIU & Act 586 compliant partners')}</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -279,6 +282,7 @@ export default function SponsoredAdSlot({ tab, variant, onNavigateTab, maxCards 
       {/* Partner Offer Details Modal */}
       {selectedAd && (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="partner-offer-title"

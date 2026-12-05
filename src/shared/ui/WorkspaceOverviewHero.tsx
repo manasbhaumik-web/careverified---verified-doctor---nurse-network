@@ -217,7 +217,7 @@ export default function WorkspaceOverviewHero<T extends string = string>({
 
           {/* Right Compact Actions */}
           {actions && (
-            <div className="flex flex-wrap items-center gap-2 shrink-0 [&>button]:shadow-sm">
+            <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full [&>button]:shadow-sm">
               {actions}
             </div>
           )}

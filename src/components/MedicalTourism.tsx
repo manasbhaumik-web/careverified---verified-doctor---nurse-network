@@ -3,6 +3,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plane, Search, FolderOpen, Info, BadgeCheck, Languages, Utensils, Car, HeartHandshake, Building2, Download, Trash2, Copy, Printer, AlertCircle, X } from 'lucide-react';
 import DashboardHeader, { FilterSelect } from '../shared/ui/DashboardHeader';
 import { formatMoney, formatDate, useTr } from '../locale';
+import { useDialogA11y } from '../shared/ui/useDialogA11y';
+import { ViewToggle, useDirectoryView } from '../shared/ui/ViewToggle';
 
 const jget = (url: string) => fetch(url).then(r => r.json());
 const jsend = (method: string, url: string, body?: unknown) =>
@@ -84,6 +86,7 @@ function Facilities({ onSent }: { onSent: (caseId: string) => void }) {
   const [all, setAll] = useState<any[] | null>(null);
   const [f, setF] = useState({ q: '', specialty: '', language: '', accreditation: '', service: '', abroad: '' });
   const [enquire, setEnquire] = useState<any | null>(null);
+  const [hospitalView, setHospitalView] = useDirectoryView('tourism_hospitals_view');
   useEffect(() => { jget('/api/tourism/facilities').then(d => setAll(d.status === 'success' ? d.data : [])).catch(() => setAll([])); }, []);
 
   const options = useMemo(() => {
@@ -189,9 +192,10 @@ function Facilities({ onSent }: { onSent: (caseId: string) => void }) {
             <p role="status" className="font-bold text-slate-800">
               {tx(shown.length === 1 ? '{n} hospital' : '{n} hospitals', { n: shown.length })}
             </p>
-            <span className="text-xs font-medium text-slate-500">
+            <span className="text-xs font-medium text-slate-500 flex-1 min-w-0">
               {tx('Licensed Malaysian hospitals with verified international patient desks')}
             </span>
+            <ViewToggle value={hospitalView} onChange={setHospitalView} />
           </div>
         </div>
       )}
@@ -209,6 +213,32 @@ function Facilities({ onSent }: { onSent: (caseId: string) => void }) {
         </div>
       )}
 
+      {hospitalView === 'list' ? (
+      <ul aria-label={tx('Hospitals')} className={shown.length ? 'bg-white border border-[color:var(--t-200)] divide-y divide-[color:var(--t-100)]' : 'hidden'}>
+        {shown.map(fa => (
+          <li key={fa.id} className="p-4 sm:px-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.7fr)_auto] gap-x-5 gap-y-2.5 lg:items-center">
+            <div className="min-w-0 space-y-1.5">
+              <h3 className="font-extrabold text-base flex items-center gap-2 text-slate-900"><Building2 className="h-4 w-4 text-[color:var(--t-600)] shrink-0" aria-hidden="true" />{fa.name}</h3>
+              <p className="text-xs text-slate-700">{[fa.city, fa.state].filter(Boolean).join(', ')}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {fa.licenceChecked && <span className="text-2xs font-bold px-2 py-0.5 border border-emerald-300 bg-emerald-50 text-emerald-900 inline-flex items-center gap-1"><BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />{tx('Licence checked')}</span>}
+                {fa.accreditations.map((a: any) => <span key={a.body} className="text-2xs font-bold px-2 py-0.5 border border-emerald-300 bg-emerald-50 text-emerald-900">{tx('{body} checked, valid to {date}', { body: a.body, date: formatDate(a.validUntil) })}</span>)}
+                {fa.mhtcMember && <span className="text-2xs font-bold px-2 py-0.5 border border-sky-300 bg-sky-50 text-sky-900">{tx('MHTC member')}</span>}
+                {fa.acceptsInternational && <span className="text-2xs font-bold px-2 py-0.5 border border-slate-300 bg-slate-50 text-slate-800">{tx('Welcomes international patients')}</span>}
+              </div>
+            </div>
+            <dl className="min-w-0 text-xs text-slate-800 space-y-1">
+              <div className="flex gap-2"><dt className="font-bold shrink-0">{tx('Specialties')}</dt><dd className="line-clamp-1">{fa.specialties.map((x: string) => tx(x)).join(', ') || tx('Not listed')}</dd></div>
+              <div className="flex gap-2"><dt className="font-bold shrink-0 inline-flex items-center gap-1"><Languages className="h-3.5 w-3.5" aria-hidden="true" />{tx('Languages')}</dt><dd className="line-clamp-1">{fa.languages.map((x: string) => tx(x)).join(', ') || tx('Not listed')}</dd></div>
+              {Object.entries(SERVICE_LABEL).some(([k]) => fa.services[k]) && (
+                <div className="flex gap-2"><dt className="font-bold shrink-0">{tx('Services')}</dt><dd className="line-clamp-1">{Object.entries(SERVICE_LABEL).filter(([k]) => fa.services[k]).map(([, l]) => tx(l)).join(', ')}</dd></div>
+              )}
+            </dl>
+            <div className="lg:justify-self-end"><button onClick={() => setEnquire(fa)} className={primaryBtn}>{tx('Request a quote')}</button></div>
+          </li>
+        ))}
+      </ul>
+      ) : (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {shown.map(fa => (
           <article key={fa.id} className={`${card} space-y-3 flex flex-col`}>
@@ -237,6 +267,7 @@ function Facilities({ onSent }: { onSent: (caseId: string) => void }) {
           </article>
         ))}
       </div>
+      )}
       {enquire && <EnquiryForm facility={enquire} onClose={() => setEnquire(null)} onSent={onSent} />}
     </div>
   );
@@ -248,11 +279,8 @@ function EnquiryForm({ facility, onClose, onSent }: { facility: any; onClose: ()
   const [needs, setNeeds] = useState<Record<string, boolean>>({});
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  // Focus moves into the form, Tab stays inside, Escape closes, focus returns to the button that opened it
+  const dialogRef = useDialogA11y(true, onClose);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setBusy(true);
     try {
@@ -261,7 +289,7 @@ function EnquiryForm({ facility, onClose, onSent }: { facility: any; onClose: ()
     } catch { setErr(tx('Network error. Please try again.')); } finally { setBusy(false); }
   };
   return (
-    <div className="fixed inset-0 z-[100] bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="enq-title">
+    <div ref={dialogRef} className="fixed inset-0 z-[100] bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="enq-title">
       <form onSubmit={submit} className="bg-white w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 space-y-4 border border-slate-300 shadow-2xl">
         <div>
           <h3 id="enq-title" className="text-lg font-extrabold text-slate-900">{tx('Request a quote from {name}', { name: facility.name })}</h3>

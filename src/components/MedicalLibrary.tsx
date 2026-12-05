@@ -7,6 +7,7 @@ import DashboardHeader, { BannerBadge, BannerKpis, FilterSelect } from '../share
 import PractitionerHeroBanner from './PractitionerHeroBanner';
 import WorkspaceHeader from '../shared/ui/WorkspaceHeader';
 import { UserAvatar } from '../avatars';
+import { ViewToggle, useDirectoryView } from '../shared/ui/ViewToggle';
 
 interface MedicalLibraryProps {
   articles: Article[];
@@ -211,6 +212,7 @@ export default function MedicalLibrary({
   const ms = readLang === 'ms' && !!openArticle?.contentMs;
   const [savedIds, setSavedIds] = useState<string[]>(readSaved);
   const [onlySaved, setOnlySaved] = useState(false);
+  const [libraryView, setLibraryView] = useDirectoryView('library_view');
   const [factSheets, setFactSheets] = useState<{ topic: string; title: string; summary: string; url: string }[]>([]);
   useEffect(() => {
     fetch('/api/fact-sheets').then(r => r.json()).then(d => d.status === 'success' && setFactSheets(d.data)).catch(() => {});
@@ -441,6 +443,9 @@ export default function MedicalLibrary({
                 className={`h-10 px-4 text-xs font-bold border inline-flex items-center gap-2 shrink-0 ml-auto cursor-pointer transition-colors ${onlySaved ? 'bg-[color:var(--t-600)] border-[color:var(--t-600)] text-white' : 'bg-white border-slate-300 text-[color:var(--ink)] hover:bg-[color:var(--t-50)]'}`}>
                 <Bookmark className="h-3.5 w-3.5" /> {tx('Saved ({n})', { n: savedIds.length })}
               </button>
+
+              {/* Grid / List view switch */}
+              <ViewToggle value={libraryView} onChange={setLibraryView} />
             </div>
           </div>
 
@@ -530,6 +535,36 @@ export default function MedicalLibrary({
                 <span className="text-xs text-slate-600">{tx(filtered.length === 1 ? 'Showing {n} article' : 'Showing {n} articles', { n: filtered.length })}</span>
               </div>
 
+              {libraryView === 'list' ? (
+              /* LIST VIEW: one row per article; on phones each row stacks */
+              <ul aria-label={tx('Articles')} className="bg-white border border-[color:var(--t-200)] divide-y divide-[color:var(--t-100)]">
+                {rest.map(art => (
+                  <li key={art.id} className="p-4 sm:px-5 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,210px)_auto] gap-x-5 gap-y-2.5 md:items-center">
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-2xs font-bold text-[color:var(--t-700)] bg-[color:var(--t-50)] border border-[color:var(--t-200)] px-2.5 py-0.5">{tx(art.category)}</span>
+                        <EvidenceBadge article={art} />
+                      </div>
+                      <h3 className="text-base font-bold leading-snug [overflow-wrap:anywhere]">
+                        <button type="button" onClick={() => setOpenArticle(art)} className="text-left text-[color:var(--ink)] hover:text-[color:var(--t-700)] hover:underline cursor-pointer">{art.title}</button>
+                      </h3>
+                      <p className="hidden md:block text-xs text-[color:var(--ink-2)] leading-relaxed truncate">{art.excerpt}</p>
+                    </div>
+                    <AuthorBadge article={art} />
+                    <div className="flex items-center md:flex-col md:items-end justify-between gap-2">
+                      <span className="text-xs text-slate-600 whitespace-nowrap">{art.date} · {tx('{n} min read', { n: readingMinutes(art) })}{art.citations?.length > 0 ? ` · ${tx(art.citations.length === 1 ? '{n} citation' : '{n} citations', { n: art.citations.length })}` : ''}</span>
+                      <button
+                        type="button"
+                        onClick={() => setOpenArticle(art)}
+                        className="hidden md:inline-flex items-center min-h-[40px] px-4 bg-white border border-[color:var(--t-200)] hover:bg-[color:var(--t-100)] text-[color:var(--ink)] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        {tx('Read article')}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              ) : (
               <section aria-label={tx('Articles')} className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {rest.map(art => (
                   <article key={art.id} className="bg-white border border-[color:var(--t-200)] shadow-xs hover:shadow-md hover:border-[color:var(--t-300)] transition-colors p-5 flex flex-col gap-3">
@@ -555,6 +590,7 @@ export default function MedicalLibrary({
                   </article>
                 ))}
               </section>
+              )}
             </>
           )}
         </div>

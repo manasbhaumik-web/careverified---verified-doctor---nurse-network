@@ -482,12 +482,7 @@ footer button.bg-slate-800:hover,
   text-decoration: none;
   border: 1px solid transparent;
 }
-.btn:focus-visible,
-button:focus-visible,
-a:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-500) 40%, transparent);
-}
+/* Keyboard focus ring: see the unlayered rule after this layer (WCAG 2.4.7 / 1.4.11) */
 .btn:disabled, .btn[aria-disabled="true"], button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -821,11 +816,12 @@ tbody td {
     justify-content: space-between;
   }
 }
+/* A section heading sits one step under the page title (20px), never above it */
 .section-header-title {
   font-family: var(--font-display, sans-serif);
-  font-weight: 900;
-  font-size: clamp(1.25rem, 1.12rem + 0.5vw, 1.5rem);
-  line-height: 1.25;
+  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1.3;
   color: var(--ink);
   display: flex;
   align-items: center;
@@ -892,6 +888,19 @@ tbody td {
   @apply w-full h-10 pl-10 pr-3 bg-white border border-slate-300 rounded-none text-xs font-medium text-[color:var(--ink)] placeholder:text-slate-500 focus:outline-none focus:border-[color:var(--t-600)];
 }
 } /* end @layer components */
+
+/* Keyboard focus ring, outside the layer on purpose so a focus-visible:outline-none utility cannot hide it.
+   Solid --t-600 with a 2px gap: over 3:1 against white and the page background (WCAG 2.4.7 / 1.4.11).
+   Dark areas set their own white ring further down (.dh-brand), which wins by specificity. */
+.btn:focus-visible,
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible {
+  outline: 2px solid var(--t-600);
+  outline-offset: 2px;
+}
 
 /* Outside the layer on purpose: beats an uppercase/tracking utility on a <th>, as [&>th]:normal-case did. */
 .ws-thead > th {

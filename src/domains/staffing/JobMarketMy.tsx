@@ -4,6 +4,7 @@ import { ShieldCheck, ShieldAlert, Building2, CalendarClock, Globe2, Search, X, 
 import { MY_STATES } from '../../identity';
 import { formatMoney, formatDate, useTr } from '../../locale';
 import { FilterSelect } from '../../shared/ui/DashboardHeader';
+import { ViewToggle, useDirectoryView } from '../../shared/ui/ViewToggle';
 
 const jget = (url: string) => fetch(url).then(r => r.json());
 const jsend = (method: string, url: string, body?: unknown) =>
@@ -210,6 +211,7 @@ export function LocumBoard({ role, jobs }: { role: string; jobs: any[] }) {
   const [f, setF] = useState({ state: '', role: '', specialty: '', maxRate: '', date: '' });
   const [msg, setMsg] = useState('');
   const [inviting, setInviting] = useState<string | null>(null);
+  const [locumView, setLocumView] = useDirectoryView('job_locums_view');
   const [inv, setInv] = useState({ message: '', jobId: '' });
 
   const loadMine = useCallback(async () => {
@@ -242,6 +244,34 @@ export function LocumBoard({ role, jobs }: { role: string; jobs: any[] }) {
 
   const apcValid = Boolean(apc?.validUntil && apc.validUntil >= new Date().toISOString().slice(0, 10));
   const hasLocumFilters = Boolean(f.state || f.role || f.specialty.trim() || f.maxRate || f.date);
+
+  /* The invitation form, shared by the locum cards and the list rows */
+  const inviteForm = (profileId: string) => (
+    <form onSubmit={e => sendInvite(e, profileId)} className="space-y-2.5 bg-[color:var(--t-bg)] border border-[color:var(--t-200)] p-3">
+      <textarea
+        className="border border-[color:var(--t-200)] p-2.5 text-xs font-semibold bg-white w-full outline-none focus:border-[color:var(--t-600)]"
+        rows={2}
+        required
+        minLength={10}
+        maxLength={500}
+        placeholder={tx('Describe the cover you need')}
+        value={inv.message}
+        onChange={e => setInv({ ...inv, message: e.target.value })}
+      />
+      <CustomSelect className={`${select} w-full`} value={inv.jobId} onChange={e => setInv({ ...inv, jobId: e.target.value })}>
+        <option value="">{tx('Not linked to a listing')}</option>
+        {jobs.map(j => <option key={j.id} value={j.id}>{j.title} · {j.hospitalName}</option>)}
+      </CustomSelect>
+      <div className="flex gap-2">
+        <button className="flex-1 h-9 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold cursor-pointer">
+          {tx('Send invitation')}
+        </button>
+        <button type="button" className="h-9 px-3 border border-[color:var(--t-200)] bg-white text-slate-700 font-bold cursor-pointer" onClick={() => setInviting(null)}>
+          {tx('Cancel')}
+        </button>
+      </div>
+    </form>
+  );
 
   return (
     <div className="space-y-5 text-xs">
@@ -491,6 +521,9 @@ export function LocumBoard({ role, jobs }: { role: string; jobs: any[] }) {
                     onChange={e => setF({ ...f, date: e.target.value })}
                   />
                 </label>
+
+                {/* Grid / List view switch */}
+                <ViewToggle value={locumView} onChange={setLocumView} className="ml-auto" />
               </div>
             </div>
 
@@ -515,6 +548,55 @@ export function LocumBoard({ role, jobs }: { role: string; jobs: any[] }) {
               <p className="text-sm font-black uppercase tracking-wider text-[color:var(--ink)]">{tx('No locums match')}</p>
               <p className="text-xs text-slate-500">{tx('Only verified practitioners with a valid annual practising certificate are listed.')}</p>
             </div>
+          ) : locumView === 'list' ? (
+            /* LIST VIEW: one row per locum; the invitation form opens under its row */
+            <ul aria-label={tx('Available locums')} className="bg-white border border-[color:var(--t-200)] divide-y divide-[color:var(--t-100)]">
+              {list.map(l => (
+                <li key={l.profileId} className="p-4 sm:px-5 space-y-3">
+                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1.4fr)_minmax(0,1.6fr)_auto] gap-x-5 gap-y-2.5 lg:items-center">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="font-display font-extrabold text-sm text-[color:var(--ink)]">{l.name}</p>
+                        <span className="tag-pill font-black uppercase px-2 py-0.5 bg-[color:var(--t-50)] text-[color:var(--t-700)] border border-[color:var(--t-200)]">{l.role}</span>
+                      </div>
+                      <p className="text-xs font-bold text-[color:var(--t-700)]">{l.specialization}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className={`text-2xs font-mono font-bold uppercase px-2 py-0.5 border ${
+                        l.apcStatus === 'expiring'
+                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      }`}>
+                        APC {l.apcStatus} to {l.apcValidUntil}
+                      </span>
+                      {l.minRate != null && (
+                        <span className="text-2xs font-mono font-bold px-2 py-0.5 bg-slate-50 text-slate-700 border border-slate-200">
+                          From {formatMoney(l.minRate)} / {l.ratePeriod}
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0 text-xs text-slate-600 space-y-0.5">
+                      <p className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-[color:var(--t-600)] shrink-0" /><span className="truncate">{l.states.join(', ')}</span></p>
+                      {(l.availableFrom || l.availableTo) && (
+                        <p className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-[color:var(--t-600)] shrink-0" /><span>Available {l.availableFrom ?? 'now'} to {l.availableTo ?? 'open'}</span></p>
+                      )}
+                      {l.note && <p className="text-slate-500 italic line-clamp-1" title={l.note}>"{l.note}"</p>}
+                    </div>
+                    {inviting !== l.profileId && (
+                      <button
+                        type="button"
+                        className="justify-self-start lg:justify-self-end h-9 px-4 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                        onClick={() => setInviting(l.profileId)}
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        <span>{tx('Invite')}</span>
+                      </button>
+                    )}
+                  </div>
+                  {inviting === l.profileId && inviteForm(l.profileId)}
+                </li>
+              ))}
+            </ul>
           ) : (
             <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {list.map(l => (
@@ -562,30 +644,7 @@ export function LocumBoard({ role, jobs }: { role: string; jobs: any[] }) {
 
                   <div className="pt-2.5 border-t border-[color:var(--t-100)] mt-auto">
                     {inviting === l.profileId ? (
-                      <form onSubmit={e => sendInvite(e, l.profileId)} className="space-y-2.5 bg-[color:var(--t-bg)] border border-[color:var(--t-200)] p-3">
-                        <textarea
-                          className="border border-[color:var(--t-200)] p-2.5 text-xs font-semibold bg-white w-full outline-none focus:border-[color:var(--t-600)]"
-                          rows={2}
-                          required
-                          minLength={10}
-                          maxLength={500}
-                          placeholder={tx('Describe the cover you need')}
-                          value={inv.message}
-                          onChange={e => setInv({ ...inv, message: e.target.value })}
-                        />
-                        <CustomSelect className={`${select} w-full`} value={inv.jobId} onChange={e => setInv({ ...inv, jobId: e.target.value })}>
-                          <option value="">{tx('Not linked to a listing')}</option>
-                          {jobs.map(j => <option key={j.id} value={j.id}>{j.title} · {j.hospitalName}</option>)}
-                        </CustomSelect>
-                        <div className="flex gap-2">
-                          <button className="flex-1 h-9 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-bold cursor-pointer">
-                            {tx('Send invitation')}
-                          </button>
-                          <button type="button" className="h-9 px-3 border border-[color:var(--t-200)] bg-white text-slate-700 font-bold cursor-pointer" onClick={() => setInviting(null)}>
-                            {tx('Cancel')}
-                          </button>
-                        </div>
-                      </form>
+                      inviteForm(l.profileId)
                     ) : (
                       <button
                         type="button"

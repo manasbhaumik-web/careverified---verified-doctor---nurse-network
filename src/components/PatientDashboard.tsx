@@ -7,7 +7,7 @@ import {
   AlertTriangle, Stethoscope, Pill, Activity, PhoneCall,
   HeartPulse, ShieldAlert, ChevronRight, ExternalLink, LifeBuoy,
   Send, X, Star, MapPin, Radio, AlertCircle, FileText, PackagePlus,
-  HeartHandshake, Plane, Store, UserCheck, Tag, FlaskConical, ClipboardList, Share2, LayoutDashboard
+  HeartHandshake, Plane, Store, UserCheck, Tag, FlaskConical, ClipboardList, Share2, LayoutDashboard,
 } from 'lucide-react';
 import { DoctorProfile, NurseProfile, Booking, PatientProfile, UserRole, Article, ConsultationMode } from '../types';
 import { INITIAL_ARTICLES } from '../data';
@@ -30,6 +30,8 @@ const WorkspaceHeader = <T extends string = string>(props: WorkspaceHeaderProps<
   <BaseWorkspaceHeader<T> variant="overview" {...props} />
 );
 import { patientApi } from './patient/api';
+import { useDialogA11y } from '../shared/ui/useDialogA11y';
+import { ViewToggle, useDirectoryView } from '../shared/ui/ViewToggle';
 import FamilyHomeCare from '../domains/homecare/FamilyHomeCare';
 import { classifyBp, fmtPatientDate as fmtDate, matchRecommendedSpecialists } from './patient/clinicalHelpers';
 
@@ -225,11 +227,14 @@ export default function PatientDashboard({
   const [registrySpecialty, setRegistrySpecialty] = useState('all');
   const [registryCity, setRegistryCity] = useState('all');
   const [registrySort, setRegistrySort] = useState<'rating' | 'experience' | 'fee_asc' | 'fee_desc'>('rating');
+  // Grid of cards (default) or a compact list; the choice is remembered on this device
+  const [registryView, setRegistryView] = useDirectoryView('registry_view');
 
   const [nursesSubTab, setNursesSubTab] = useState<'all' | 'homecare' | 'clinic'>('all');
   const [nursesQuery, setNursesQuery] = useState('');
   const [nursesSpecialty, setNursesSpecialty] = useState('all');
   const [nursesCity, setNursesCity] = useState('all');
+  const [nursesView, setNursesView] = useDirectoryView('nurses_view');
   const [nursesSort, setNursesSort] = useState<'rating' | 'experience' | 'fee_asc' | 'fee_desc'>('rating');
   const [pharmaciesSubTab, setPharmaciesSubTab] = useState<'all' | 'delivery' | 'open24'>('all');
   const [packagesSubTab, setPackagesSubTab] = useState<'packages' | 'promotions' | 'facilities'>('packages');
@@ -262,6 +267,8 @@ export default function PatientDashboard({
   const [dispatchBusy, setDispatchBusy] = useState<boolean>(false);
   const [dispatchResult, setDispatchResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [cancelModal, setCancelModal] = useState<{ type: 'booking' | 'consult'; booking?: Booking; consultId?: string } | null>(null);
+  const dispatchDialogRef = useDialogA11y(!!dispatchingRx, () => { setDispatchingRx(null); setDispatchResult(null); });
+  const cancelDialogRef = useDialogA11y(!!cancelModal, () => setCancelModal(null));
 
   // Care Concierge Support Tickets
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
@@ -1219,6 +1226,9 @@ export default function PatientDashboard({
                     <option value="fee_asc">{tx('Fee: Low to High')}</option>
                     <option value="fee_desc">{tx('Fee: High to Low')}</option>
                   </FilterSelect>
+
+                  {/* Grid / List view switch */}
+                  <ViewToggle value={registryView} onChange={setRegistryView} className="ml-auto" />
                 </div>
               </div>
 
@@ -1278,6 +1288,73 @@ export default function PatientDashboard({
                 <p className="text-sm font-black uppercase tracking-wider text-[color:var(--ink)]">{tx('No doctors match your current filter criteria')}</p>
                 <p className="text-xs text-slate-500">{tx('Try clearing your specialty or city filter to see all registered practitioners.')}</p>
               </div>
+            ) : registryView === 'list' ? (
+              /* LIST VIEW: one row per doctor; on phones each row stacks into a compact item */
+              <ul aria-label={tx('Doctors')} className="bg-white border border-[color:var(--t-200)] divide-y divide-[color:var(--t-100)]">
+                {filteredDoctors.map(prof => {
+                  const saved = savedIds.includes(prof.id);
+                  const modes = prof.consultationModes ?? [];
+                  return (
+                    <li key={prof.id} className="p-3 sm:px-5 sm:py-3.5 grid grid-cols-[44px_minmax(0,1fr)_auto] lg:grid-cols-[52px_minmax(0,2.2fr)_minmax(0,1.8fr)_88px_96px_auto] gap-x-3 lg:gap-x-4 gap-y-2 items-center">
+                      <span className="h-11 w-11 lg:h-[52px] lg:w-[52px] rounded-full overflow-hidden bg-[color:var(--t-100)] border-2 border-[color:var(--t-200)] self-start lg:self-center">
+                        <UserAvatar src={prof.avatar} role="doctor" alt="" className="w-full h-full object-cover" />
+                      </span>
+
+                      <div className="min-w-0">
+                        <button type="button" onClick={() => onSelectProfessional(prof.id)} className="block text-left text-sm font-bold text-slate-900 hover:text-[color:var(--t-700)] hover:underline cursor-pointer leading-snug">
+                          {prof.name}
+                        </button>
+                        <p className="text-xs font-semibold text-[color:var(--t-700)]">{tx(prof.specialization)}</p>
+                        <div className="flex flex-wrap gap-1.5 mt-1.5">
+                          {(prof.languages ?? []).length > 0 && (
+                            <span className="inline-flex px-2 py-0.5 rounded-full border border-[color:var(--t-200)] bg-[color:var(--t-50)] text-[color:var(--t-800)] text-xs font-semibold">{(prof.languages ?? []).join(' · ')}</span>
+                          )}
+                          {modes.map(m => (
+                            <span key={String(m)} className="inline-flex px-2 py-0.5 rounded-full border border-sky-200 bg-sky-50 text-sky-900 text-xs font-semibold">{tx(String(m))}</span>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Save: top-right on phones, in its own column on wide screens */}
+                      <button
+                        type="button"
+                        onClick={() => (saved ? removeSaved(prof.id) : restoreSaved(prof.id))}
+                        aria-pressed={saved}
+                        aria-label={saved ? tx('Remove from My Care Team') : tx('Save to My Care Team')}
+                        title={saved ? tx('Saved in My Care Team') : tx('Save to My Care Team')}
+                        className={`lg:hidden h-10 w-10 self-start inline-flex items-center justify-center border transition-colors cursor-pointer ${saved ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-white text-slate-500 border-[color:var(--t-200)] hover:text-rose-600 hover:border-rose-200'}`}
+                      >
+                        <Heart className={`h-4 w-4 ${saved ? 'fill-rose-600 text-rose-600' : ''}`} aria-hidden="true" />
+                      </button>
+
+                      <div className="hidden lg:block min-w-0 text-xs text-slate-700 leading-snug">
+                        <p className="font-semibold text-slate-900 truncate" title={prof.practiceAddress || prof.city}>{prof.practiceAddress || tx(prof.city)}</p>
+                        <p>{tx(prof.city)} · <span className="font-mono">{prof.licenseNumber}</span></p>
+                      </div>
+                      <p className="hidden lg:block text-xs text-slate-700"><b className="block text-sm text-slate-900">{tx('{n} Years', { n: prof.experienceYears })}</b>{tx('experience')}</p>
+                      <p className="hidden lg:block text-xs text-slate-700"><b className="block text-sm text-slate-900 tabular-nums">★ {prof.rating}</b>{prof.reviewCount ? tx('{n} reviews', { n: prof.reviewCount }) : tx('No reviews yet')}</p>
+
+                      {/* Phone summary line */}
+                      <p className="lg:hidden col-span-3 text-xs text-slate-700">{tx(prof.city)} · {tx('{n} Years', { n: prof.experienceYears })} · ★ {prof.rating}{prof.reviewCount ? ` (${prof.reviewCount})` : ''}</p>
+
+                      <div className="col-span-3 lg:col-span-1 flex items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-[color:var(--t-100)]">
+                        <button
+                          type="button"
+                          onClick={() => (saved ? removeSaved(prof.id) : restoreSaved(prof.id))}
+                          aria-pressed={saved}
+                          aria-label={saved ? tx('Remove from My Care Team') : tx('Save to My Care Team')}
+                          title={saved ? tx('Saved in My Care Team') : tx('Save to My Care Team')}
+                          className={`hidden lg:inline-flex h-10 w-10 items-center justify-center border transition-colors cursor-pointer ${saved ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-white text-slate-500 border-[color:var(--t-200)] hover:text-rose-600 hover:border-rose-200'}`}
+                        >
+                          <Heart className={`h-4 w-4 ${saved ? 'fill-rose-600 text-rose-600' : ''}`} aria-hidden="true" />
+                        </button>
+                        <span className="font-display font-black text-base text-[color:var(--ink)] tabular-nums whitespace-nowrap">RM {prof.fee}</span>
+                        <button type="button" onClick={() => onSelectProfessional(prof.id)} className="btn btn-sm btn-primary whitespace-nowrap">{tx('Book Visit')}</button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {filteredDoctors.map(prof => (
@@ -1474,6 +1551,9 @@ export default function PatientDashboard({
                     <option value="fee_asc">{tx('Rate: Low to High')}</option>
                     <option value="fee_desc">{tx('Rate: High to Low')}</option>
                   </FilterSelect>
+
+                  {/* Grid / List view switch */}
+                  <ViewToggle value={nursesView} onChange={setNursesView} className="ml-auto" />
                 </div>
               </div>
 
@@ -1524,6 +1604,72 @@ export default function PatientDashboard({
                 <p className="text-sm font-black uppercase tracking-wider text-[color:var(--ink)]">{tx('No clinical nurses match your filter criteria')}</p>
                 <p className="text-xs text-slate-500">{tx('Try resetting your specialty or city filter to browse all registered nurses.')}</p>
               </div>
+            ) : nursesView === 'list' ? (
+              /* LIST VIEW: one row per nurse; on phones each row stacks into a compact item */
+              <ul aria-label={tx('Nurses')} className="bg-white border border-[color:var(--t-200)] divide-y divide-[color:var(--t-100)]">
+                {filteredNurses.map(prof => {
+                  const saved = savedIds.includes(prof.id);
+                  const modes = prof.consultationModes ?? ['Home Visit'];
+                  const shifts = prof.shiftTypes ?? [];
+                  const saveBtn = (cls: string) => (
+                    <button
+                      type="button"
+                      onClick={() => (saved ? removeSaved(prof.id) : restoreSaved(prof.id))}
+                      aria-pressed={saved}
+                      aria-label={saved ? tx('Remove from My Care Team') : tx('Save to My Care Team')}
+                      title={saved ? tx('Saved in My Care Team') : tx('Save to My Care Team')}
+                      className={`${cls} h-10 w-10 items-center justify-center border transition-colors cursor-pointer ${saved ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-white text-slate-500 border-[color:var(--t-200)] hover:text-rose-600 hover:border-rose-200'}`}
+                    >
+                      <Heart className={`h-4 w-4 ${saved ? 'fill-rose-600 text-rose-600' : ''}`} aria-hidden="true" />
+                    </button>
+                  );
+                  return (
+                    <li key={prof.id} className="p-3 sm:px-5 sm:py-3.5 grid grid-cols-[44px_minmax(0,1fr)_auto] lg:grid-cols-[52px_minmax(0,2.2fr)_minmax(0,1.8fr)_88px_96px_auto] gap-x-3 lg:gap-x-4 gap-y-2 items-center">
+                      <span className="h-11 w-11 lg:h-[52px] lg:w-[52px] rounded-full overflow-hidden bg-[color:var(--t-100)] border-2 border-[color:var(--t-200)] self-start lg:self-center">
+                        <UserAvatar src={prof.avatar} role="nurse" alt="" className="w-full h-full object-cover" />
+                      </span>
+
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <button type="button" onClick={() => onSelectProfessional(prof.id)} className="text-left text-sm font-bold text-slate-900 hover:text-[color:var(--t-700)] hover:underline cursor-pointer leading-snug">
+                            {prof.name}
+                          </button>
+                          <span className="app-badge badge-success">{tx('LJM Certified')}</span>
+                        </div>
+                        <p className="text-xs font-semibold text-[color:var(--t-700)]">{tx(prof.specialization || 'Clinical Staff Nurse')}</p>
+                        <div className="flex flex-wrap gap-1.5 mt-1.5">
+                          {(prof.languages ?? []).length > 0 && (
+                            <span className="inline-flex px-2 py-0.5 rounded-full border border-[color:var(--t-200)] bg-[color:var(--t-50)] text-[color:var(--t-800)] text-xs font-semibold">{(prof.languages ?? []).join(' · ')}</span>
+                          )}
+                          {modes.map(m => (
+                            <span key={String(m)} className="inline-flex px-2 py-0.5 rounded-full border border-sky-200 bg-sky-50 text-sky-900 text-xs font-semibold">{tx(String(m))}</span>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Save: top-right on phones, beside the rate on wide screens */}
+                      {saveBtn('inline-flex lg:hidden self-start')}
+
+                      <div className="hidden lg:block min-w-0 text-xs text-slate-700 leading-snug space-y-0.5">
+                        <p className="font-semibold text-slate-900">{tx(prof.city)}</p>
+                        <p className="font-mono text-slate-600 truncate">{prof.licenseNumber}</p>
+                        {shifts.length > 0 && <p className="font-semibold text-[color:var(--t-800)] truncate" title={shifts.join(', ')}>{shifts.map(sh => tx(sh)).join(' · ')}</p>}
+                      </div>
+                      <p className="hidden lg:block text-xs text-slate-700"><b className="block text-sm text-slate-900">{tx('{n} Years', { n: prof.experienceYears })}</b>{tx('experience')}</p>
+                      <p className="hidden lg:block text-xs text-slate-700"><b className="block text-sm text-slate-900 tabular-nums">★ {prof.rating}</b>{prof.reviewCount ? tx('{n} reviews', { n: prof.reviewCount }) : tx('No reviews yet')}</p>
+
+                      {/* Phone summary line */}
+                      <p className="lg:hidden col-span-3 text-xs text-slate-700">{tx(prof.city)} · {tx('{n} Years', { n: prof.experienceYears })} · ★ {prof.rating}{prof.reviewCount ? ` (${prof.reviewCount})` : ''}{shifts.length > 0 ? ` · ${shifts.map(sh => tx(sh)).join(', ')}` : ''}</p>
+
+                      <div className="col-span-3 lg:col-span-1 flex items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-[color:var(--t-100)]">
+                        {saveBtn('hidden lg:inline-flex')}
+                        <span className="font-display font-black text-base text-[color:var(--ink)] tabular-nums whitespace-nowrap">RM {prof.fee || 60}<span className="text-xs font-normal text-slate-500">/hr</span></span>
+                        <button type="button" onClick={() => onSelectProfessional(prof.id)} className="btn btn-sm btn-primary whitespace-nowrap">{tx('Book Home Visit')}</button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {filteredNurses.map(prof => (
@@ -1618,6 +1764,7 @@ export default function PatientDashboard({
       {/* INLINE PHARMACY DISPATCH MODAL */}
       {dispatchingRx && (
         <div 
+          ref={dispatchDialogRef}
           role="dialog" 
           aria-modal="true" 
           aria-labelledby="dispatch-dialog-title" 
@@ -1774,6 +1921,7 @@ export default function PatientDashboard({
       {cancelModal && (
         <div 
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in"
+          ref={cancelDialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="cancel-dialog-title"

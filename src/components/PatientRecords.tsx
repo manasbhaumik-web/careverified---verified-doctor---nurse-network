@@ -124,6 +124,19 @@ export default function PatientRecords({
       <span className={`inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full border text-xs font-bold tabular-nums ${badge}`}>{count}</span>
     </div>
   );
+  // The same heading for the add forms, so they read as one family with the cards: icon tile, title, a short line, and an optional right-hand slot
+  const formHead = (Icon: React.ComponentType<{ className?: string }>, tile: string, title: string, sub: string, id: string, right?: React.ReactNode) => (
+    <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div className="flex items-center gap-3 min-w-0">
+        <span className={`h-9 w-9 shrink-0 flex items-center justify-center ${tile}`}><Icon className="h-4 w-4" aria-hidden="true" /></span>
+        <div className="min-w-0">
+          <h2 id={id} className="font-display font-bold text-base text-[color:var(--ink)]">{tx(title)}</h2>
+          <p className="text-xs text-slate-600">{tx(sub)}</p>
+        </div>
+      </div>
+      {right}
+    </div>
+  );
   const emptyState = (text: string, type: string) => (
     <div className="py-5 px-4 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
       <p className="text-xs text-slate-700 font-medium">{tx(text)}</p>
@@ -216,24 +229,25 @@ export default function PatientRecords({
               const d = await act(() => jpost('/api/records/items', item), 'Added.');
               if (d.status === 'success') setItem({ ...item, name: '', detail: '' });
             }}
-            className="bg-white border border-slate-200/90 shadow-sm p-4 sm:p-5 flex flex-col gap-4"
+            aria-labelledby="add-record-h"
+            className="bg-white border border-slate-200/90 shadow-sm p-5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-display font-extrabold text-base text-[color:var(--ink)]">{tx('Add to your record')}</h2>
-              <div role="group" aria-label={tx('Entry Type')} className="flex w-full sm:w-auto bg-[color:var(--t-50)] p-1 gap-1">
-                {([['allergy', 'Allergy'], ['condition', 'Condition'], ['medication', 'Medicine']] as const).map(([value, label]) => (
+            {formHead(Plus, 'bg-[color:var(--t-50)] text-[color:var(--t-700)]', 'Add to your record', 'It goes straight into the matching list below.', 'add-record-h',
+              <div role="group" aria-label={tx('Entry Type')} className="flex flex-wrap gap-2">
+                {([['allergy', 'Allergy', AlertTriangle], ['condition', 'Condition', Activity], ['medication', 'Medicine', Pill]] as const).map(([value, label, Icon]) => (
                   <button
                     key={value}
                     type="button"
                     aria-pressed={item.type === value}
                     onClick={() => setItem({ ...item, type: value })}
-                    className={`flex-1 sm:flex-none min-h-[44px] px-4 text-xs font-bold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 ${item.type === value ? 'bg-[color:var(--t-600)] text-white' : 'text-[color:var(--t-700)] hover:bg-white'}`}
+                    className={`ws-chip ${item.type === value ? 'ws-chip-on' : 'ws-chip-off'} min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40`}
                   >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                     {tx(label)}
                   </button>
                 ))}
               </div>
-            </div>
+            )}
 
             <div className="flex flex-wrap lg:flex-nowrap items-end gap-3">
               <label className="flex-1 min-w-[200px] w-full sm:w-auto text-xs font-bold text-slate-700">
@@ -244,7 +258,7 @@ export default function PatientRecords({
                   onChange={e => setItem({ ...item, name: e.target.value })}
                   required
                   maxLength={120}
-                  placeholder={tx(item.type === 'allergy' ? 'Allergy name (e.g. Penicillin)' : item.type === 'condition' ? 'Condition (e.g. Hypertension)' : 'Medicine name (e.g. Metformin)')}
+                  placeholder={tx(item.type === 'allergy' ? 'e.g. Penicillin' : item.type === 'condition' ? 'e.g. Hypertension' : 'e.g. Metformin')}
                   className="mt-1.5 block w-full border border-[color:var(--t-200)] bg-white px-3 h-11 text-xs font-semibold text-[color:var(--ink)] placeholder:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 focus:border-[color:var(--t-600)] transition-colors"
                 />
               </label>
@@ -255,17 +269,17 @@ export default function PatientRecords({
                   value={item.detail}
                   onChange={e => setItem({ ...item, detail: e.target.value })}
                   maxLength={300}
-                  placeholder={tx('Details (optional, e.g. severe rash, 5mg daily)')}
+                  placeholder={tx(item.type === 'allergy' ? 'e.g. severe rash' : item.type === 'condition' ? 'e.g. diagnosed 2019' : 'e.g. 5 mg daily')}
                   className="mt-1.5 block w-full border border-[color:var(--t-200)] bg-white px-3 h-11 text-xs font-medium text-[color:var(--ink)] placeholder:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 focus:border-[color:var(--t-600)] transition-colors"
                 />
               </label>
 
               <button
                 type="submit"
-                className="w-full sm:w-auto shrink-0 h-11 px-5 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-black transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                className="w-full sm:w-auto shrink-0 h-11 px-5 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] border border-[color:var(--t-700)] text-white text-xs font-extrabold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
               >
-                <Plus className="h-3.5 w-3.5" />
-                <span>{tx('Add Entry')}</span>
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{tx(item.type === 'allergy' ? 'Add allergy' : item.type === 'condition' ? 'Add condition' : 'Add medicine')}</span>
               </button>
             </div>
           </form>
@@ -341,12 +355,16 @@ export default function PatientRecords({
 
       {tab === 'vitals' && (
         <div className="space-y-4">
-          <form className="bg-white border-t-2 border-t-[color:var(--t-600)] border-x border-b border-[color:var(--t-200)] shadow-xs p-5 flex flex-wrap gap-x-4 gap-y-3 items-start" onSubmit={async e => {
+          <form aria-labelledby="add-reading-h" className="bg-white border border-slate-200/90 shadow-sm p-5" onSubmit={async e => {
             e.preventDefault();
             setVitalFlag(null);
             const d = await act(() => jpost('/api/records/vitals', { kind: vital.kind, value1: Number(vital.value1), value2: vital.kind === 'bp' ? Number(vital.value2) : undefined, takenAt: vital.takenAt ? new Date(vital.takenAt).toISOString() : undefined }), 'Reading saved.');
             if (d.status === 'success') { setVital({ ...vital, value1: '', value2: '', takenAt: localNow() }); setTrendKind(vital.kind); setVitalFlag(d.data.flag ? d.data.flag.text : null); }
           }}>
+            {formHead(Activity, 'bg-[color:var(--t-50)] text-[color:var(--t-700)]', 'Add a reading', 'Saved readings appear in the trend and the list below.', 'add-reading-h',
+              <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full border text-xs font-bold tabular-nums bg-[color:var(--t-50)] text-[color:var(--t-700)] border-[color:var(--t-200)]" aria-label={tx('{n} readings saved', { n: data.vitals.length })}>{data.vitals.length}</span>
+            )}
+            <div className="flex flex-wrap gap-x-4 gap-y-3 items-start">
             <label className="text-xs font-bold text-slate-700 w-full sm:w-56 sm:flex-none">{tx('Reading')}<CustomSelect className={`form-select ${field} block w-full mt-1.5`} value={vital.kind} onChange={e => setVital({ ...vital, kind: e.target.value, value1: '', value2: '' })}>{Object.entries(VITAL_LABEL).map(([k, l]) => <option key={k} value={k}>{tx(l)}</option>)}</CustomSelect><span className="block font-normal text-slate-700 mt-1">{tx('What you measured')}</span></label>
             <label className="text-xs font-bold text-slate-700 flex-1 min-w-[200px]">{tx(vital.kind === 'bp' ? 'Top number (systolic)' : 'Value')}
               <span className="flex items-center gap-2 mt-1.5">
@@ -368,7 +386,8 @@ export default function PatientRecords({
             </label>
             <div className="w-full sm:w-auto">
               <span className="hidden sm:block text-xs font-bold invisible" aria-hidden="true">{tx('Save')}</span>
-              <button className="w-full sm:w-auto sm:mt-1.5 h-11 px-6 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-extrabold cursor-pointer border border-[color:var(--t-700)] shadow-xs transition-colors">{tx('Save Reading')}</button>
+              <button className="w-full sm:w-auto sm:mt-1.5 h-11 px-5 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-extrabold cursor-pointer border border-[color:var(--t-700)] transition-colors inline-flex items-center justify-center gap-1.5"><Plus className="h-3.5 w-3.5" aria-hidden="true" />{tx('Save reading')}</button>
+            </div>
             </div>
           </form>
           {vitalFlag && <p role="alert" className="bg-red-50 border-2 border-red-300 text-red-900 text-xs font-bold p-3 flex gap-2"><AlertTriangle className="h-5 w-5 shrink-0" />{vitalFlag}</p>}
@@ -634,16 +653,17 @@ export default function PatientRecords({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <section className="lg:col-span-7 bg-white border-t-2 border-t-[color:var(--t-600)] border-x border-b border-[color:var(--t-200)] p-5 shadow-xs space-y-3">
-              <div className="flex items-center justify-between pb-2.5 border-b border-[color:var(--t-100)]">
-                <h3 className="font-display font-black text-sm text-[color:var(--ink)]">{tx('Currently sharing with')}</h3>
-                <span className="text-2xs font-mono font-bold px-2 py-0.5 bg-[color:var(--t-50)] text-[color:var(--t-700)] border border-[color:var(--t-200)]">
-                  {data.grants.length} {tx('Active')}
-                </span>
+            <section aria-labelledby="sharing-now-h" className="lg:col-span-7 bg-white border border-slate-200/90 shadow-sm p-5">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="h-9 w-9 shrink-0 flex items-center justify-center bg-[color:var(--t-50)] text-[color:var(--t-700)]"><Share2 className="h-4 w-4" aria-hidden="true" /></span>
+                  <h3 id="sharing-now-h" className="font-display font-bold text-base text-[color:var(--ink)] truncate">{tx('Currently sharing with')}</h3>
+                </div>
+                <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full border text-xs font-bold tabular-nums bg-[color:var(--t-50)] text-[color:var(--t-700)] border-[color:var(--t-200)]" aria-label={tx('{n} active', { n: data.grants.length })}>{data.grants.length}</span>
               </div>
               {data.grants.length === 0 ? (
-                <div className="py-6 px-4 bg-[color:var(--t-50)]/30 border border-dashed border-[color:var(--t-200)] text-center">
-                  <p className="text-xs text-slate-600 font-medium">{tx('Nobody currently has active access to your clinical record.')}</p>
+                <div className="py-5 px-4 bg-slate-50">
+                  <p className="text-xs text-slate-700 font-medium">{tx('Nobody currently has active access to your clinical record.')}</p>
                 </div>
               ) : (
                 <div className="divide-y divide-[color:var(--t-100)]">
@@ -669,10 +689,8 @@ export default function PatientRecords({
               )}
             </section>
 
-            <section className="lg:col-span-5 bg-white border-t-2 border-t-emerald-600 border-x border-b border-[color:var(--t-200)] p-5 shadow-xs space-y-3">
-              <h3 className="font-display font-black text-sm text-[color:var(--ink)] pb-2.5 border-b border-[color:var(--t-100)]">
-                {tx('Grant 30-Day Record Access')}
-              </h3>
+            <section aria-labelledby="share-record-h" className="lg:col-span-5 bg-white border border-slate-200/90 shadow-sm p-5">
+              {formHead(Plus, 'bg-emerald-50 text-emerald-700', 'Share your record', 'A doctor can read it for 30 days.', 'share-record-h')}
               {data.sharableWith.length > 0 ? (
                 <form
                   className="space-y-3"
@@ -699,8 +717,9 @@ export default function PatientRecords({
                   <button
                     type="submit"
                     disabled={!shareWith}
-                    className="w-full h-11 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] disabled:opacity-50 text-white text-xs font-extrabold px-5 cursor-pointer transition-colors"
+                    className="w-full h-11 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] border border-[color:var(--t-700)] disabled:opacity-50 text-white text-xs font-extrabold px-5 cursor-pointer transition-colors inline-flex items-center justify-center gap-1.5"
                   >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     {tx('Share for 30 days')}
                   </button>
                 </form>

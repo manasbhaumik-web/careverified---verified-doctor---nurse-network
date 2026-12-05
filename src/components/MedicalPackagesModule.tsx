@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useTr } from '../locale';
 import DashboardHeader, { bannerPrimaryBtn, FilterSelect } from '../shared/ui/DashboardHeader';
+import { ViewToggle, useDirectoryView } from '../shared/ui/ViewToggle';
 
 export interface MedicalPackage {
   id: string;
@@ -145,6 +146,7 @@ export default function MedicalPackagesModule({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedAudience, setSelectedAudience] = useState<'all' | 'local' | 'international'>('all');
+  const [packagesView, setPackagesView] = useDirectoryView('packages_view');
   const [sortBy, setSortBy] = useState<PackageSort>('featured');
 
   // Detail Modal / Booking state
@@ -404,6 +406,7 @@ export default function MedicalPackagesModule({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={tx('Search packages by procedure, health test, hospital, or city...')}
+                    aria-label={tx('Search packages')}
                     className="w-full pl-10 pr-9 h-11 bg-[color:var(--t-bg)] border border-[color:var(--t-200)] text-xs text-[color:var(--ink)] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t-500)]/40 focus:border-[color:var(--t-600)] focus:bg-white rounded-none transition-colors"
                   />
                   {searchQuery && (
@@ -468,6 +471,9 @@ export default function MedicalPackagesModule({
                       { value: 'saving', label: tx('Biggest Saving') },
                     ]}
                   />
+
+                  {/* Grid / List view switch */}
+                  <ViewToggle value={packagesView} onChange={setPackagesView} className="ml-auto" />
                 </div>
               </div>
 
@@ -531,6 +537,59 @@ export default function MedicalPackagesModule({
               </div>
             ) : (
               <div className="space-y-4">
+                {packagesView === 'list' ? (
+                <ul aria-label={tx('Packages')} className="bg-white border border-[color:var(--t-200)] divide-y divide-[color:var(--t-100)]">
+                  {visiblePackages.map((pkg) => {
+                    const openDetails = () => { setSelectedPackage(pkg); setAppliedPromo(null); setPromoError(null); setPromoSuccess(null); };
+                    return (
+                      <li key={pkg.id} className="p-3 sm:px-4 grid grid-cols-[72px_minmax(0,1fr)] lg:grid-cols-[96px_minmax(0,2fr)_minmax(0,1.6fr)_auto] gap-x-4 gap-y-2.5 items-center">
+                        <div className="relative h-[72px] w-[72px] lg:h-[72px] lg:w-24 overflow-hidden bg-[color:var(--t-100)] self-start lg:self-center">
+                          <PackageImage src={pkg.image_url} alt="" category={pkg.category} />
+                        </div>
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-extrabold uppercase tracking-wide text-[color:var(--t-700)]">{tx(pkg.category)}</span>
+                            {pkg.featured && <span className="text-xs font-bold text-[color:var(--t-900)] bg-[color:var(--t-100)] px-2 py-0.5">{tx('Featured')}</span>}
+                          </div>
+                          <button type="button" onClick={openDetails} className="block font-semibold text-sm leading-snug text-[color:var(--ink)] hover:text-[color:var(--t-700)] hover:underline text-left cursor-pointer">
+                            {pkg.title}
+                          </button>
+                          <span className="text-xs text-slate-600 flex items-start gap-1">
+                            <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0 text-slate-500" aria-hidden="true" />
+                            <span>{pkg.facility_name}, {tx(pkg.facility_city)}{pkg.duration ? ` · ${pkg.duration}` : ''}</span>
+                          </span>
+                        </div>
+                        <ul className="col-span-2 lg:col-span-1 space-y-1 min-w-0">
+                          {pkg.inclusions.slice(0, 2).map((inc, i) => (
+                            <li key={i} className="flex items-start gap-1.5 text-xs text-slate-700">
+                              <Check className="h-3.5 w-3.5 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+                              <span className="line-clamp-1">{inc}</span>
+                            </li>
+                          ))}
+                          {pkg.inclusions.length > 2 && (
+                            <li className="text-xs font-semibold text-[color:var(--t-700)]">{tx('+ {n} more in Details', { n: pkg.inclusions.length - 2 })}</li>
+                          )}
+                        </ul>
+                        <div className="col-span-2 lg:col-span-1 flex items-center justify-between lg:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-[color:var(--t-100)]">
+                          <span className="font-display font-black text-lg text-[color:var(--ink)] tabular-nums whitespace-nowrap">RM {pkg.priceMyr.toLocaleString()}</span>
+                          <div className="flex items-center gap-2">
+                            <button type="button" onClick={openDetails} className="text-xs font-bold px-3 h-9 bg-[color:var(--t-50)] hover:bg-[color:var(--t-600)] text-[color:var(--t-700)] hover:text-white border border-[color:var(--t-200)] transition-colors cursor-pointer">
+                              {tx('Details')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setBookingModal(pkg); setBookingMode('deposit'); setDepositReceipt(null); setBookFeedback(null); }}
+                              className="btn btn-sm btn-primary whitespace-nowrap"
+                            >
+                              {tx('Request this package')}
+                            </button>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+                ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {visiblePackages.map((pkg) => (
                     <article
@@ -622,6 +681,7 @@ export default function MedicalPackagesModule({
                     </article>
                   ))}
                 </div>
+                )}
               </div>
             )}
           </div>

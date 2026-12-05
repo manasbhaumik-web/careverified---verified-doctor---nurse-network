@@ -4,6 +4,7 @@ import { useTr } from '../../locale';
 import WorkspaceHeader from '../../shared/ui/WorkspaceHeader';
 import { BannerBadge, DashboardTab } from '../../shared/ui/DashboardHeader';
 import { LocumProfile } from './types';
+import { ViewToggle, useDirectoryView } from '../../shared/ui/ViewToggle';
 
 interface FacilityLocumsTabProps {
   embedded?: boolean;
@@ -31,6 +32,31 @@ export default function FacilityLocumsTab({
   onInviteLocum,
 }: FacilityLocumsTabProps) {
   const tx = useTr();
+  const [view, setView] = useDirectoryView('locums_view');
+  const apcBadge = (loc: LocumProfile) => {
+    const st = loc.apcStatus || 'valid';
+    const badgeStyle =
+      st === 'valid'
+        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+        : st === 'expiring'
+        ? 'bg-amber-100 text-amber-900 border-amber-300'
+        : st === 'expired'
+        ? 'bg-red-50 text-red-900 border-red-300'
+        : 'bg-slate-100 text-slate-600 border-slate-300';
+    const badgeLabel =
+      st === 'valid'
+        ? tx('APC Active')
+        : st === 'expiring'
+        ? tx('APC Expiring')
+        : st === 'expired'
+        ? tx('APC Expired')
+        : tx('APC Unverified');
+    return (
+      <span className={`px-2 py-0.5 text-2xs font-black uppercase tracking-wider border shrink-0 ${badgeStyle}`}>
+        {badgeLabel}
+      </span>
+    );
+  };
   return (
     <div className="space-y-4">
       <WorkspaceHeader
@@ -91,12 +117,52 @@ export default function FacilityLocumsTab({
             Nurses
           </button>
         </div>
+
+        {/* Grid / List view switch */}
+        <ViewToggle value={view} onChange={setView} />
       </div>
 
       {filteredLocums.length === 0 ? (
         <div className="bg-white border border-[color:var(--t-200)] p-12 text-center text-xs text-slate-500">
           {tx('No verified medical practitioners found matching search criteria.')}
         </div>
+      ) : view === 'list' ? (
+        /* LIST VIEW: one row per practitioner; on phones each row stacks */
+        <ul aria-label={tx('Practitioners')} className="bg-white border border-[color:var(--t-200)] divide-y divide-[color:var(--t-100)]">
+          {filteredLocums.map(loc => (
+            <li key={loc.profileId} className="p-4 sm:px-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.6fr)_minmax(0,1fr)_auto] gap-x-5 gap-y-2.5 lg:items-center">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-sm font-black text-slate-900">{loc.name}</span>
+                  <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 tag-pill font-extrabold uppercase">{loc.role}</span>
+                  {apcBadge(loc)}
+                </div>
+                <span className="text-xs text-[color:var(--t-700)] font-black block mt-0.5">{loc.specialization}</span>
+              </div>
+              <div className="min-w-0 text-xs text-slate-600 space-y-0.5">
+                <div>{tx('Registry:')} <strong className="font-mono text-slate-800">{loc.registry || tx('MMC Registered')}</strong></div>
+                <div>{tx('APC Expiry:')} <strong className="text-slate-800">{loc.apcValidUntil || '2029-12-31'}</strong></div>
+                <div className="truncate">{tx('Available:')} <strong className="text-slate-800">{loc.states?.join(', ') || loc.city || tx('Kuala Lumpur')}</strong></div>
+              </div>
+              <div className="min-w-0 text-xs">
+                {loc.minRate ? (
+                  <span className="font-black text-[color:var(--t-700)]">RM {loc.minRate} / {loc.ratePeriod || 'hour'}</span>
+                ) : (
+                  <span className="text-slate-500">{tx('Rate on request')}</span>
+                )}
+                {loc.note && <p className="text-slate-500 italic line-clamp-2 mt-0.5" title={loc.note}>"{loc.note}"</p>}
+              </div>
+              <button
+                type="button"
+                onClick={() => onInviteLocum(loc)}
+                className="justify-self-start lg:justify-self-end px-4 py-2 bg-[color:var(--t-600)] hover:bg-[color:var(--t-700)] text-white text-xs font-black uppercase tracking-wider border border-[color:var(--t-700)] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {tx('Invite to Shift')}
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredLocums.map(loc => (
@@ -117,30 +183,7 @@ export default function FacilityLocumsTab({
                       {loc.specialization}
                     </span>
                   </div>
-                  {(() => {
-                    const st = loc.apcStatus || 'valid';
-                    const badgeStyle =
-                      st === 'valid'
-                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                        : st === 'expiring'
-                        ? 'bg-amber-100 text-amber-900 border-amber-300'
-                        : st === 'expired'
-                        ? 'bg-red-50 text-red-900 border-red-300'
-                        : 'bg-slate-100 text-slate-600 border-slate-300';
-                    const badgeLabel =
-                      st === 'valid'
-                        ? tx('APC Active')
-                        : st === 'expiring'
-                        ? tx('APC Expiring')
-                        : st === 'expired'
-                        ? tx('APC Expired')
-                        : tx('APC Unverified');
-                    return (
-                      <span className={`px-2 py-0.5 text-2xs font-black uppercase tracking-wider border shrink-0 ${badgeStyle}`}>
-                        {badgeLabel}
-                      </span>
-                    );
-                  })()}
+                  {apcBadge(loc)}
                 </div>
 
                 <div className="text-xs space-y-1 text-slate-600">
